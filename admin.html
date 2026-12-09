@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Studio Admin — Giacomo Parravicini</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&family=IBM+Plex+Mono:wght@400;500&family=Inter:ital,wght@0,800;0,900;1,900&display=swap" rel="stylesheet">
+
+  <!-- Lettura EXIF leggera per GPS e data foto -->
+  <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #fafafa;
+      --card: #ffffff;
+      --ink: #0f0f0f;
+      --muted: #666666;
+      --line: #e2e2e2;
+
+      --c-giallo: #e6e72a;
+      --c-ottanio: #167d9a;
+      --c-rosso: #c7413d;
+      --c-blu: #0077b6;
+      --c-celeste: #81d4e6;
+      --c-lilla: #b9b4dc;
+      --c-arancione: #e34612;
+      --c-arancio-chiaro: #ff8e3c;
+      --c-ocra: #d2a42b;
+      --c-rosa: #ff86c3;
+      --c-grigio: #ececec;
+
+      --r-sm: 4px;
+      --r-md: 10px;
+      --r-lg: 16px;
+      --r-xl: 22px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 80px;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #ffffff;
+      border-bottom: 1px solid var(--line);
+      height: 58px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .brand-wrap img { height: 17px; display: block; }
+
+    .badge-admin {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.7rem;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--c-giallo);
+      border: 1px solid var(--ink);
+    }
+
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: "DM Sans", sans-serif;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--r-md);
+      corner-shape: squircle;
+      border: 1px solid var(--ink);
+      background: #ffffff;
+      color: var(--ink);
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) { background: #f2f2f2; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--ink);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: #262626;
+    }
+
+    .btn-sm { padding: 6px 11px; font-size: 0.78rem; }
+    .btn-danger { border-color: #b91c1c; color: #b91c1c; }
+    .btn-danger:hover:not(:disabled) { background: #fef2f2; }
+
+    /* Layout principale */
+    .container {
+      max-width: 1120px;
+      margin: 24px auto 0;
+      padding: 0 20px;
+    }
+
+    /* Box Login / Connessione GitHub */
+    .auth-card {
+      max-width: 520px;
+      margin: 48px auto;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--r-xl);
+      corner-shape: squircle;
+      padding: 28px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.05);
+    }
+
+    .auth-card h1 { font-size: 1.4rem; letter-spacing: -0.02em; margin-bottom: 8px; }
+    .auth-card p { font-size: 0.9rem; color: var(--muted); margin-bottom: 18px; }
+
+    /* Tab principali */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .tab-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid #cccccc;
+      background: #ffffff;
+      color: var(--ink);
+      font-family: "DM Sans", sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    /* Selettore tipo di pubblicazione (stile creator) */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .mode-card {
+      background: var(--card);
+      border: 1.5px solid #d4d4d4;
+      border-radius: var(--r-lg);
+      corner-shape: squircle;
+      padding: 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-card:hover { border-color: #777; }
+    .mode-card.active {
+      border-color: var(--ink);
+      background: #ffffff;
+      box-shadow: 0 0 0 1px var(--ink), 0 8px 20px rgba(0, 0, 0, 0.06);
+    }
+
+    .mode-title { font-size: 0.95rem; font-weight: 700; margin-bottom: 3px; }
+    .mode-desc { font-size: 0.78rem; color: var(--muted); line-height: 1.35; }
+
+    /* Griglia editor */
+    .editor-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--r-xl);
+      corner-shape: squircle;
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+
+    label.lbl {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--ink);
+    }
+
+    .hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="url"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      font-family: "DM Sans", sans-serif;
+      font-size: 0.9rem;
+      color: var(--ink);
+      background: #ffffff;
+      border: 1px solid #bdbdbd;
+      border-radius: var(--r-md);
+      corner-shape: squircle;
+      padding: 10px 12px;
+      transition: border-color 0.15s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--ink);
+    }
+
+    textarea.code-area {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.8rem;
+      min-height: 130px;
+      background: #141414;
+      color: #f3f3f3;
+      border-color: #141414;
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* Dropzone foto */
+    .dropzone {
+      border: 2px dashed #b8b8b8;
+      border-radius: var(--r-lg);
+      corner-shape: squircle;
+      padding: 24px 16px;
+      text-align: center;
+      background: #fcfcfc;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--ink);
+      background: #f4f4f4;
+    }
+
+    .dropzone strong { display: block; font-size: 0.95rem; margin-bottom: 4px; }
+    .dropzone span { font-size: 0.8rem; color: var(--muted); }
+
+    /* Griglia foto caricate */
+    .photo-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .photo-item {
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      corner-shape: squircle;
+      overflow: hidden;
+      background: #ffffff;
+      position: relative;
+    }
+
+    .photo-item.is-cover {
+      border: 2px solid var(--ink);
+    }
+
+    .photo-item img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-meta { padding: 8px; }
+    .photo-meta input {
+      padding: 5px 7px;
+      font-size: 0.75rem;
+      margin-bottom: 6px;
+    }
+
+    .photo-gps {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.66rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .photo-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .mini-btn {
+      font-family: "DM Sans", sans-serif;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid #cccccc;
+      background: #ffffff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .mini-btn.active { background: var(--ink); color: #ffffff; border-color: var(--ink); }
+    .mini-btn.del { color: #b91c1c; border-color: #fca5a5; }
+
+    /* Swatch colori */
+    .swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+
+    .swatch.active {
+      transform: scale(1.18);
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--ink);
+    }
+
+    .bg-giallo { background: var(--c-giallo); }
+    .bg-ottanio { background: var(--c-ottanio); }
+    .bg-rosso { background: var(--c-rosso); }
+    .bg-blu { background: var(--c-blu); }
+    .bg-celeste { background: var(--c-celeste); }
+    .bg-lilla { background: var(--c-lilla); }
+    .bg-arancione { background: var(--c-arancione); }
+    .bg-arancio-chiaro { background: var(--c-arancio-chiaro); }
+    .bg-ocra { background: var(--c-ocra); }
+    .bg-rosa { background: var(--c-rosa); }
+    .bg-grigio { background: var(--c-grigio); }
+
+    /* Anteprima live fascia */
+    .preview-sticky { position: sticky; top: 76px; }
+
+    .live-band {
+      border-radius: var(--r-xl);
+      corner-shape: squircle;
+      border: 1px solid rgba(0, 0, 0, 0.14);
+      padding: 22px;
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .live-ticket {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 4px;
+      background: #ffffff;
+      padding: 8px 10px;
+      border-radius: 12px;
+      corner-shape: squircle;
+      align-self: flex-start;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+    }
+
+    .live-center {
+      text-align: center;
+      margin: 18px auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .live-cover {
+      width: 120px;
+      height: 84px;
+      object-fit: cover;
+      border-radius: 12px;
+      corner-shape: squircle;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+    }
+
+    .live-title { line-height: 1.05; letter-spacing: -0.03em; word-break: break-word; }
+    .st-italic-light { font-family: "DM Sans", sans-serif; font-size: 2.3rem; font-weight: 300; font-style: italic; }
+    .st-bold-italic { font-family: "Inter", sans-serif; font-size: 2.3rem; font-weight: 900; font-style: italic; }
+    .st-thin-upright { font-family: "Bricolage Grotesque", sans-serif; font-size: 2.3rem; font-weight: 300; }
+    .st-heavy-caps { font-family: "Inter", sans-serif; font-size: 2.3rem; font-weight: 900; text-transform: uppercase; }
+
+    .live-sub { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    /* Lista post esistenti */
+    .post-row {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      corner-shape: squircle;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .post-row-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .post-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.2); flex-shrink: 0; }
+    .post-row-title { font-weight: 700; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .post-row-meta { font-family: "IBM Plex Mono", monospace; font-size: 0.74rem; color: var(--muted); }
+
+    /* Toast notifica */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 999;
+      background: var(--ink);
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: var(--r-lg);
+      corner-shape: squircle;
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+      display: none;
+      max-width: 380px;
+    }
+    .toast.show { display: block; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 900px) {
+      .mode-grid { grid-template-columns: repeat(2, 1fr); }
+      .editor-grid { grid-template-columns: 1fr; }
+      .preview-sticky { position: static; }
+    }
+
+    @media (max-width: 560px) {
+      .row-2 { grid-template-columns: 1fr; }
+      .post-row { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <a href="index.html" class="brand-wrap">
+      <img src="logo.svg" alt="Giacomo Parravicini">
+      <span class="badge-admin">ADMIN</span>
+    </a>
+
+    <div class="top-actions" id="top-actions">
+      <a href="index.html" class="btn btn-sm">Sito ↗</a>
+      <a href="mappamondo.html" class="btn btn-sm">Globo ↗</a>
+      <button class="btn btn-sm hidden" id="logout-btn">Esci</button>
+    </div>
+  </header>
+
+  <!-- LOGIN / CONNESSIONE REPO -->
+  <div class="container" id="auth-screen">
+    <div class="auth-card">
+      <h1>Il tuo Studio Personale</h1>
+      <p>Inserisci il tuo <strong>Personal Access Token</strong> di GitHub per pubblicare, modificare o eliminare post direttamente dal sito, senza aprire il repository.</p>
+
+      <div class="field">
+        <label class="lbl">Repository (owner/nome)</label>
+        <input type="text" id="gh-repo" value="parravicinigiacomo-code/parravicinigiacomo-code.github.io">
+      </div>
+
+      <div class="field">
+        <label class="lbl">Token GitHub</label>
+        <input type="password" id="gh-token" placeholder="github_pat_...">
+        <div class="hint">Permesso richiesto: <strong>Contents (Read and write)</strong> sul solo repository del sito.</div>
+      </div>
+
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;cursor:pointer;">
+          <input type="checkbox" id="gh-remember" checked>
+          Salva in questo browser
+        </label>
+      </div>
+
+      <button class="btn btn-primary" id="connect-btn" style="width:100%;margin-top:8px;">Connetti e carica archivio</button>
+    </div>
+  </div>
+
+  <!-- STUDIO PRINCIPALE -->
+  <div class="container hidden" id="studio-screen">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="create">+ Nuovo post</button>
+      <button class="tab-btn" data-tab="manage" id="tab-manage-btn">I miei post (0)</button>
+    </div>
+
+    <!-- TAB 1: CREA / MODIFICA -->
+    <div id="view-create">
+      <!-- Selettore tipo di pubblicazione -->
+      <div class="mode-grid">
+        <button type="button" class="mode-card active" data-mode="viaggio">
+          <div class="mode-title">1. Viaggio &amp; Foto</div>
+          <div class="mode-desc">Carica foto, legge GPS/data EXIF, crea fascia + pin sul Mappamondo 3D.</div>
+        </button>
+        <button type="button" class="mode-card" data-mode="progetto">
+          <div class="mode-title">2. Progetto &amp; File</div>
+          <div class="mode-desc">Tavole, book PDF, file Rhino (.3dm), software e download con peso.</div>
+        </button>
+        <button type="button" class="mode-card" data-mode="lab">
+          <div class="mode-title">3. Lab &amp; Demo App</div>
+          <div class="mode-desc">Codice, script e anteprima interattiva dell'app/strumento (iframe).</div>
+        </button>
+        <button type="button" class="mode-card" data-mode="wip">
+          <div class="mode-title">4. Quaderno / WIP</div>
+          <div class="mode-desc">Appunti veloci, ricerche e bozze in corso d'opera.</div>
+        </button>
+      </div>
+
+      <div class="editor-grid">
+        <!-- Colonna sinistra: form -->
+        <div>
+          <!-- Foto & Upload -->
+          <div class="panel">
+            <div class="panel-title">
+              <span>Foto &amp; Galleria</span>
+              <span style="font-size:0.75rem;color:var(--muted);font-weight:400;">Auto-compressione ~1800px</span>
+            </div>
+
+            <div class="dropzone" id="dropzone">
+              <strong>Trascina qui le foto o tocca per selezionarle</strong>
+              <span>Anche direttamente dal telefono · Legge in automatico data e coordinate GPS</span>
+              <input type="file" id="photo-input" accept="image/*" multiple style="display:none;">
+            </div>
+
+            <div class="photo-list" id="photo-list"></div>
+          </div>
+
+          <!-- Testi e metadati -->
+          <div class="panel">
+            <div class="panel-title"><span>Dettagli post</span></div>
+
+            <div class="row-2">
+              <div class="field">
+                <label class="lbl">Titolo (IT) *</label>
+                <input type="text" id="f-titolo" placeholder="Es. Anversa">
+              </div>
+              <div class="field">
+                <label class="lbl">Titolo (EN)</label>
+                <input type="text" id="f-titolo-en" placeholder="Es. Antwerp">
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label class="lbl">Sottotitolo</label>
+                <input type="text" id="f-sottotitolo" placeholder="Es. Architettura portuale, musei e scorci">
+              </div>
+              <div class="field">
+                <label class="lbl">Data (MM.YYYY)</label>
+                <input type="text" id="f-data" value="12.2026">
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label class="lbl">Tema</label>
+                <input type="text" id="f-tema" placeholder="Es. Viaggio, Rigenerazione, Strutture">
+              </div>
+              <div class="field">
+                <label class="lbl">Luogo</label>
+                <input type="text" id="f-luogo" placeholder="Es. Anversa, Belgio">
+              </div>
+            </div>
+
+            <!-- Campi specifici Progetto / Lab -->
+            <div class="row-2" id="extra-meta-fields">
+              <div class="field">
+                <label class="lbl">Strumenti / Software</label>
+                <input type="text" id="f-strumenti" placeholder="Es. Rhino, Grasshopper, Revit, Python">
+              </div>
+              <div class="field">
+                <label class="lbl">Stato</label>
+                <select id="f-stato">
+                  <option value="Completato">Completato</option>
+                  <option value="In corso / WIP">In corso / WIP</option>
+                  <option value="Archivio">Archivio</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="lbl">Abstract / Sintesi</label>
+              <textarea id="f-abstract" rows="2" placeholder="Una o due frasi che riassumono il post..."></textarea>
+            </div>
+
+            <div class="field">
+              <label class="lbl">Racconto / Note (ogni riga vuota crea un nuovo paragrafo)</label>
+              <textarea id="f-testo" rows="4" placeholder="Scrivi qui le note, il contesto o la descrizione..."></textarea>
+            </div>
+          </div>
+
+          <!-- Blocco Demo Interattiva + Codice (visibile in Lab & Progetto) -->
+          <div class="panel hidden" id="panel-demo-code">
+            <div class="panel-title"><span>Anteprima Interattiva &amp; Codice</span></div>
+
+            <div class="field">
+              <label class="lbl">URL Demo / Web-App interattiva (opzionale)</label>
+              <input type="url" id="f-demo-url" placeholder="https://...">
+              <div class="hint">Se incolli il link di una web-app o prototipo, chi visita la scheda potrà provarlo direttamente dentro la pagina.</div>
+            </div>
+
+            <div class="field">
+              <label class="lbl">Snippet Codice / Script (opzionale)</label>
+              <textarea class="code-area" id="f-code" placeholder="# Incolla qui script Python, Dynamo, shader o note tecniche..."></textarea>
+            </div>
+          </div>
+
+          <!-- Blocco Download / Materiali esterni (visibile in Progetto) -->
+          <div class="panel hidden" id="panel-downloads">
+            <div class="panel-title">
+              <span>Materiali scaricabili (PDF, Rhino .3dm, Drive)</span>
+              <button type="button" class="btn btn-sm" id="add-dl-btn">+ Aggiungi file</button>
+            </div>
+            <div class="hint" style="margin-bottom:10px;">Per file Rhino (.3dm), PDF pesanti o cartelle Drive: incolla il link e specifica il peso (es. 48 MB).</div>
+            <div id="dl-rows"></div>
+          </div>
+
+          <!-- Stile visivo della fascia -->
+          <div class="panel">
+            <div class="panel-title"><span>Stile Fascia &amp; Tipografia</span></div>
+
+            <div class="field">
+              <label class="lbl">Colore fascia</label>
+              <div class="swatches" id="swatches">
+                <button type="button" class="swatch bg-giallo active" data-color="giallo" title="Giallo"></button>
+                <button type="button" class="swatch bg-ottanio" data-color="ottanio" title="Ottanio"></button>
+                <button type="button" class="swatch bg-rosso" data-color="rosso" title="Rosso"></button>
+                <button type="button" class="swatch bg-blu" data-color="blu" title="Blu"></button>
+                <button type="button" class="swatch bg-celeste" data-color="celeste" title="Celeste"></button>
+                <button type="button" class="swatch bg-lilla" data-color="lilla" title="Lilla"></button>
+                <button type="button" class="swatch bg-arancione" data-color="arancione" title="Arancione"></button>
+                <button type="button" class="swatch bg-arancio-chiaro" data-color="arancio-chiaro" title="Arancio chiaro"></button>
+                <button type="button" class="swatch bg-ocra" data-color="ocra" title="Ocra"></button>
+                <button type="button" class="swatch bg-rosa" data-color="rosa" title="Rosa"></button>
+                <button type="button" class="swatch bg-grigio" data-color="grigio" title="Grigio"></button>
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label class="lbl">Stile carattere titolo</label>
+                <select id="f-stile">
+                  <option value="italic-light">Corsivo leggero</option>
+                  <option value="bold-italic">Bold corsivo</option>
+                  <option value="heavy-caps">Maiuscolo pesante</option>
+                  <option value="thin-upright">Sottile dritto</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="lbl">Altezza fascia in lista</label>
+                <select id="f-layout">
+                  <option value="hero">Hero grande (con copertina)</option>
+                  <option value="compact">Fascia compatta</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field hidden" id="globe-sync-field">
+              <label style="display:flex;align-items:center;gap:8px;font-size:0.85rem;font-weight:500;cursor:pointer;">
+                <input type="checkbox" id="f-sync-globe" checked>
+                Crea anche i pin sul Mappamondo 3D (dove c'è il GPS o coordinate)
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Colonna destra: Anteprima dal vivo + Pubblica -->
+        <div class="preview-sticky">
+          <div class="panel">
+            <div class="panel-title"><span>Anteprima dal vivo</span></div>
+
+            <div class="live-band bg-giallo" id="live-band">
+              <div class="live-ticket">
+                <span id="pv-date">12.2026</span>
+                <span id="pv-tags">Viaggio · Anversa</span>
+              </div>
+
+              <div class="live-center">
+                <img class="live-cover hidden" id="pv-cover" src="" alt="">
+                <div class="live-title st-italic-light" id="pv-title">Anversa</div>
+                <div class="live-sub" id="pv-sub"></div>
+              </div>
+
+              <div></div>
+            </div>
+
+            <div style="display:flex;gap:10px;">
+              <button type="button" class="btn" id="reset-form-btn" style="flex:0 0 auto;">Svuota</button>
+              <button type="button" class="btn btn-primary" id="publish-btn" style="flex:1;">Pubblica sul sito</button>
+            </div>
+            <div class="hint" id="publish-status" style="margin-top:8px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: GESTIONE POST ESISTENTI -->
+    <div id="view-manage" class="hidden">
+      <div class="panel">
+        <div class="panel-title"><span>Post pubblicati nell'archivio</span></div>
+        <div id="posts-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Stato applicazione
+    let ghConfig = { repo: "", token: "" };
+    let siteConfig = {};
+    let cvData = {};
+    let archivioItems = [];
+    let viaggiPins = [];
+
+    let editingId = null;
+    let currentMode = "viaggio";
+    let selectedColor = "giallo";
+    let photos = []; // { id, name, dataUrl, base64, caption, lat, lng, dateStr, isCover }
+    let downloads = [];
+
+    const $ = id => document.getElementById(id);
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 3600);
+    }
+
+    function slugify(str) {
+      return (str || "post")
+        .toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "post";
+    }
+
+    // ================= GITHUB API HELPERS =================
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    function base64ToUtf8(b64) {
+      const bin = atob(b64.replace(/\n/g, ""));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    async function ghGetFile(path) {
+      const url = `https://api.github.com/repos/${ghConfig.repo}/contents/${path}`;
+      const res = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${ghConfig.token}`,
+          Accept: "application/vnd.github+json"
+        }
+      });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`Errore lettura ${path} (${res.status})`);
+      return await res.json();
+    }
+
+    async function ghPutFile(path, contentBase64, message, sha = null) {
+      const url = `https://api.github.com/repos/${ghConfig.repo}/contents/${path}`;
+      const body = { message, content: contentBase64 };
+      if (sha) body.sha = sha;
+      const res = await fetch(url, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${ghConfig.token}`,
+          Accept: "application/vnd.github+json",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Errore salvataggio ${path}: ${errText.slice(0, 140)}`);
+      }
+      return await res.json();
+    }
+
+    async function ghDeleteFile(path, sha, message) {
+      const url = `https://api.github.com/repos/${ghConfig.repo}/contents/${path}`;
+      const res = await fetch(url, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${ghConfig.token}`,
+          Accept: "application/vnd.github+json",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ message, sha })
+      });
+      if (!res.ok && res.status !== 404) throw new Error(`Errore eliminazione ${path}`);
+    }
+
+    // Estrae SITE_CONFIG, CV_DATA, ARCHIVIO da archivio.js in modo sicuro
+    function parseArchivioJs(code) {
+      const fn = new Function(`${code}\nreturn { SITE_CONFIG, CV_DATA, ARCHIVIO };`);
+      return fn();
+    }
+
+    function parseViaggiJs(code) {
+      if (!code || !code.trim()) return [];
+      const fn = new Function(`${code}\nreturn typeof VIAGGI_PINS !== "undefined" ? VIAGGI_PINS : [];`);
+      return fn();
+    }
+
+    function serializeArchivioJs() {
+      return [
+        `const SITE_CONFIG = ${JSON.stringify(siteConfig, null, 2)};`,
+        ``,
+        `const CV_DATA = ${JSON.stringify(cvData, null, 2)};`,
+        ``,
+        `const ARCHIVIO = ${JSON.stringify(archivioItems, null, 2)};`
+      ].join("\n");
+    }
+
+    function serializeViaggiJs() {
+      return `const VIAGGI_PINS = ${JSON.stringify(viaggiPins, null, 2)};\n`;
+    }
+
+    // ================= LOGIN =================
+    function initSavedAuth() {
+      const savedRepo = localStorage.getItem("gh_repo");
+      const savedToken = localStorage.getItem("gh_token");
+      if (savedRepo) $("gh-repo").value = savedRepo;
+      if (savedToken) $("gh-token").value = savedToken;
+    }
+
+    $("connect-btn").addEventListener("click", async () => {
+      const repo = $("gh-repo").value.trim();
+      const token = $("gh-token").value.trim();
+      if (!repo || !token) return showToast("Inserisci repository e token");
+
+      ghConfig = { repo, token };
+      if ($("gh-remember").checked) {
+        localStorage.setItem("gh_repo", repo);
+        localStorage.setItem("gh_token", token);
+      }
+
+      $("connect-btn").disabled = true;
+      $("connect-btn").textContent = "Connessione in corso...";
+
+      try {
+        const archFile = await ghGetFile("archivio.js");
+        if (!archFile) throw new Error("archivio.js non trovato nel repo");
+        const parsed = parseArchivioJs(base64ToUtf8(archFile.content));
+        siteConfig = parsed.SITE_CONFIG || {};
+        cvData = parsed.CV_DATA || {};
+        archivioItems = Array.isArray(parsed.ARCHIVIO) ? parsed.ARCHIVIO : [];
+
+        const viagFile = await ghGetFile("viaggi.js");
+        viaggiPins = viagFile ? parseViaggiJs(base64ToUtf8(viagFile.content)) : [];
+
+        $("auth-screen").classList.add("hidden");
+        $("studio-screen").classList.remove("hidden");
+        $("logout-btn").classList.remove("hidden");
+
+        updateManageTab();
+        applyModeUI(currentMode);
+        updateLivePreview();
+        showToast("Connesso al repository");
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        $("connect-btn").disabled = false;
+        $("connect-btn").textContent = "Connetti e carica archivio";
+      }
+    });
+
+    $("logout-btn").addEventListener("click", () => {
+      localStorage.removeItem("gh_token");
+      location.reload();
+    });
+
+    initSavedAuth();
+
+    // ================= TABS & MODALITÀ =================
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        $("view-create").classList.toggle("hidden", tab !== "create");
+        $("view-manage").classList.toggle("hidden", tab !== "manage");
+        if (tab === "manage") renderPostsList();
+      });
+    });
+
+    function applyModeUI(mode) {
+      currentMode = mode;
+      document.querySelectorAll(".mode-card").forEach(c => {
+        c.classList.toggle("active", c.dataset.mode === mode);
+      });
+
+      const isViaggio = mode === "viaggio";
+      const isProgetto = mode === "progetto";
+      const isLab = mode === "lab";
+
+      $("globe-sync-field").classList.toggle("hidden", !isViaggio);
+      $("panel-downloads").classList.toggle("hidden", !isProgetto);
+      $("panel-demo-code").classList.toggle("hidden", !(isLab || isProgetto));
+      $("extra-meta-fields").classList.toggle("hidden", isViaggio);
+
+      if (!editingId) {
+        if (isViaggio && !$("f-tema").value) $("f-tema").value = "Viaggio";
+        if (isProgetto && !$("f-tema").value) $("f-tema").value = "Architettura";
+        if (isLab && !$("f-tema").value) $("f-tema").value = "Strumenti & Codice";
+        if (mode === "wip") $("f-stato").value = "In corso / WIP";
+      }
+      updateLivePreview();
+    }
+
+    document.querySelectorAll(".mode-card").forEach(card => {
+      card.addEventListener("click", () => applyModeUI(card.dataset.mode));
+    });
+
+    // ================= COMPRESSIONE FOTO + EXIF GPS =================
+    function compressImageFile(file, maxSide = 1800, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSide || height > maxSide) {
+              if (width >= height) {
+                height = Math.round((height * maxSide) / width);
+                width = maxSide;
+              } else {
+                width = Math.round((width * maxSide) / height);
+                height = maxSide;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL("image/jpeg", quality);
+            const base64 = dataUrl.split(",")[1];
+            resolve({ dataUrl, base64 });
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function extractExifMeta(file) {
+      let lat = null, lng = null, dateStr = "";
+      try {
+        if (window.exifr) {
+          const gps = await exifr.gps(file).catch(() => null);
+          if (gps && typeof gps.latitude === "number" && typeof gps.longitude === "number") {
+            lat = Number(gps.latitude.toFixed(5));
+            lng = Number(gps.longitude.toFixed(5));
+          }
+          const exif = await exifr.parse(file, ["DateTimeOriginal", "CreateDate"]).catch(() => null);
+          const dt = exif?.DateTimeOriginal || exif?.CreateDate;
+          if (dt instanceof Date && !isNaN(dt)) {
+            const mm = String(dt.getMonth() + 1).padStart(2, "0");
+            dateStr = `${mm}.${dt.getFullYear()}`;
+          }
+        }
+      } catch (_) {}
+      return { lat, lng, dateStr };
+    }
+
+    async function handleFilesSelected(fileList) {
+      const files = Array.from(fileList || []).filter(f => f.type.startsWith("image/"));
+      if (!files.length) return;
+
+      showToast(`Elaborazione di ${files.length} foto...`);
+
+      for (const file of files) {
+        const [{ dataUrl, base64 }, exif] = await Promise.all([
+          compressImageFile(file),
+          extractExifMeta(file)
+        ]);
+
+        if (exif.dateStr && !editingId) {
+          $("f-data").value = exif.dateStr;
+        }
+
+        const hasCover = photos.some(p => p.isCover);
+        photos.push({
+          id: "ph_" + Math.random().toString(36).slice(2, 8),
+          name: file.name,
+          dataUrl,
+          base64,
+          caption: "",
+          lat: exif.lat,
+          lng: exif.lng,
+          dateStr: exif.dateStr || $("f-data").value || "12.2026",
+          isCover: !hasCover
+        });
+      }
+
+      renderPhotosList();
+      updateLivePreview();
+      showToast(`${files.length} foto pronte`);
+    }
+
+    const dropzone = $("dropzone");
+    const photoInput = $("photo-input");
+
+    dropzone.addEventListener("click", () => photoInput.click());
+    photoInput.addEventListener("change", e => handleFilesSelected(e.target.files));
+    dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", e => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      handleFilesSelected(e.dataTransfer.files);
+    });
+
+    function renderPhotosList() {
+      const list = $("photo-list");
+      list.innerHTML = photos.map((p, idx) => `
+        <div class="photo-item ${p.isCover ? "is-cover" : ""}">
+          <img src="${p.dataUrl || p.existingUrl}" alt="">
+          <div class="photo-meta">
+            <input type="text" value="${p.caption || ""}" placeholder="Didascalia..." oninput="photos[${idx}].caption = this.value">
+            <div class="photo-gps">${(p.lat != null && p.lng != null) ? `GPS ${p.lat.toFixed(2)}, ${p.lng.toFixed(2)}` : "Senza GPS"}</div>
+            <div class="photo-actions">
+              <button type="button" class="mini-btn ${p.isCover ? "active" : ""}" onclick="setCoverPhoto(${idx})">${p.isCover ? "Copertina" : "Copertina"}</button>
+              <button type="button" class="mini-btn del" onclick="removePhoto(${idx})">×</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.setCoverPhoto = function(idx) {
+      photos.forEach((p, i) => p.isCover = i === idx);
+      renderPhotosList();
+      updateLivePreview();
+    };
+
+    window.removePhoto = function(idx) {
+      const wasCover = photos[idx].isCover;
+      photos.splice(idx, 1);
+      if (wasCover && photos.length) photos[0].isCover = true;
+      renderPhotosList();
+      updateLivePreview();
+    };
+
+    // ================= DOWNLOADS DINAMICI =================
+    $("add-dl-btn").addEventListener("click", () => {
+      downloads.push({ titolo: "", url: "", peso: "", data: $("f-data").value || "12.2026" });
+      renderDownloads();
+    });
+
+    function renderDownloads() {
+      $("dl-rows").innerHTML = downloads.map((d, i) => `
+        <div class="panel" style="padding:12px;margin-bottom:10px;background:#fafafa;">
+          <div class="row-2" style="margin-bottom:8px;">
+            <input type="text" placeholder="Nome file / tavola (es. Modello Rhino 3D)" value="${d.titolo}" oninput="downloads[${i}].titolo = this.value">
+            <input type="text" placeholder="Peso (es. 42 MB)" value="${d.peso}" oninput="downloads[${i}].peso = this.value">
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input type="url" placeholder="Link Google Drive / PDF / Release..." value="${d.url}" oninput="downloads[${i}].url = this.value">
+            <button type="button" class="btn btn-sm btn-danger" onclick="downloads.splice(${i},1);renderDownloads();">×</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // ================= ANTEPRIMA DAL VIVO =================
+    document.querySelectorAll(".swatch").forEach(sw => {
+      sw.addEventListener("click", () => {
+        document.querySelectorAll(".swatch").forEach(s => s.classList.remove("active"));
+        sw.classList.add("active");
+        selectedColor = sw.dataset.color;
+        updateLivePreview();
+      });
+    });
+
+    ["f-titolo", "f-sottotitolo", "f-data", "f-tema", "f-stile", "f-layout"].forEach(id => {
+      $(id).addEventListener("input", updateLivePreview);
+      $(id).addEventListener("change", updateLivePreview);
+    });
+
+    function updateLivePreview() {
+      const band = $("live-band");
+      band.className = `live-band bg-${selectedColor}`;
+
+      const titleText = $("f-titolo").value.trim() || "Titolo post";
+      const subText = $("f-sottotitolo").value.trim();
+      const dateText = $("f-data").value.trim() || "12.2026";
+      const temaText = $("f-tema").value.trim() || currentMode;
+      const styleClass = $("f-stile").value;
+      const showCover = $("f-layout").value === "hero";
+
+      $("pv-date").textContent = dateText;
+      $("pv-tags").textContent = `${temaText}`;
+      $("pv-title").className = `live-title st-${styleClass}`;
+      $("pv-title").textContent = titleText;
+      $("pv-sub").textContent = subText;
+
+      const coverPhoto = photos.find(p => p.isCover) || photos[0];
+      const pvCover = $("pv-cover");
+      if (showCover && coverPhoto && (coverPhoto.dataUrl || coverPhoto.existingUrl)) {
+        pvCover.src = coverPhoto.dataUrl || coverPhoto.existingUrl;
+        pvCover.classList.remove("hidden");
+      } else {
+        pvCover.classList.add("hidden");
+      }
+    }
+
+    // ================= RESET & MODIFICA =================
+    function resetEditor() {
+      editingId = null;
+      photos = [];
+      downloads = [];
+      $("f-titolo").value = "";
+      $("f-titolo-en").value = "";
+      $("f-sottotitolo").value = "";
+      $("f-data").value = "12.2026";
+      $("f-tema").value = "";
+      $("f-luogo").value = "";
+      $("f-strumenti").value = "";
+      $("f-abstract").value = "";
+      $("f-testo").value = "";
+      $("f-demo-url").value = "";
+      $("f-code").value = "";
+      $("publish-status").textContent = "";
+      renderPhotosList();
+      renderDownloads();
+      applyModeUI("viaggio");
+    }
+
+    $("reset-form-btn").addEventListener("click", resetEditor);
+
+    window.editPost = function(id) {
+      const item = archivioItems.find(x => x.id === id);
+      if (!item) return;
+
+      editingId = item.id;
+      $("f-titolo").value = item.titolo || "";
+      $("f-titolo-en").value = item.titolo_en || "";
+      $("f-sottotitolo").value = item.sottotitolo || "";
+      $("f-data").value = item.data || "12.2026";
+      $("f-tema").value = item.tema || "";
+      $("f-luogo").value = item.luogo || "";
+      $("f-strumenti").value = item.strumenti || "";
+      $("f-stato").value = item.stato || "Completato";
+      $("f-abstract").value = item.abstract || "";
+      $("f-testo").value = (item.testo || []).join("\n\n");
+      $("f-demo-url").value = item.demoUrl || "";
+      $("f-code").value = item.codice || "";
+      $("f-stile").value = item.stileTitolo || "italic-light";
+      $("f-layout").value = item.layout || "hero";
+
+      selectedColor = item.colore || "giallo";
+      document.querySelectorAll(".swatch").forEach(s => s.classList.toggle("active", s.dataset.color === selectedColor));
+
+      photos = (item.galleria || []).map((g, i) => ({
+        id: "ex_" + i,
+        name: g.url.split("/").pop(),
+        existingUrl: g.url,
+        base64: null,
+        caption: g.caption || "",
+        lat: g.lat ?? null,
+        lng: g.lng ?? null,
+        dateStr: item.data,
+        isCover: g.url === item.copertina || i === 0
+      }));
+
+      downloads = (item.downloads || []).map(d => ({ ...d }));
+
+      const mode = item.tipo === "Viaggio" ? "viaggio" : (item.tipo === "Codice / App" ? "lab" : (item.tipo === "Idea / WIP" ? "wip" : "progetto"));
+      applyModeUI(mode);
+      renderPhotosList();
+      renderDownloads();
+      updateLivePreview();
+
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === "create"));
+      $("view-create").classList.remove("hidden");
+      $("view-manage").classList.add("hidden");
+      showToast(`Modifica: ${item.titolo}`);
+    };
+
+    // ================= PUBBLICAZIONE SU GITHUB =================
+    $("publish-btn").addEventListener("click", async () => {
+      const titolo = $("f-titolo").value.trim();
+      if (!titolo) return showToast("Inserisci almeno un titolo");
+
+      $("publish-btn").disabled = true;
+      $("publish-status").textContent = "Caricamento foto e aggiornamento archivio...";
+
+      try {
+        const postId = editingId || `${slugify(titolo)}-${Date.now().toString(36).slice(-4)}`;
+        const folderPath = `img/posts/${postId}`;
+        const galleriaSalvata = [];
+        let copertinaUrl = "";
+
+        for (let i = 0; i < photos.length; i++) {
+          const p = photos[i];
+          let finalUrl = p.existingUrl;
+
+          if (p.base64) {
+            const fileName = `${String(i + 1).padStart(2, "0")}.jpg`;
+            const filePath = `${folderPath}/${fileName}`;
+            const existingFile = await ghGetFile(filePath);
+            await ghPutFile(filePath, p.base64, `Foto ${fileName} per ${titolo}`, existingFile?.sha || null);
+            finalUrl = filePath;
+          }
+
+          if (p.isCover || !copertinaUrl) copertinaUrl = finalUrl;
+          galleriaSalvata.push({
+            url: finalUrl,
+            caption: p.caption || titolo,
+            lat: p.lat,
+            lng: p.lng
+          });
+        }
+
+        const dataStr = $("f-data").value.trim() || "12.2026";
+        const annoStr = (dataStr.match(/\d{4}/) || ["2026"])[0];
+        const tipoMap = {
+          viaggio: "Viaggio",
+          progetto: "Progetto Uni",
+          lab: "Codice / App",
+          wip: "Idea / WIP"
+        };
+
+        const paragraphs = $("f-testo").value
+          .split(/\n\s*\n/)
+          .map(s => s.trim())
+          .filter(Boolean);
+
+        const newItem = {
+          id: postId,
+          anno: annoStr,
+          data: dataStr,
+          tipo: tipoMap[currentMode],
+          tema: $("f-tema").value.trim() || tipoMap[currentMode],
+          stato: $("f-stato").value || "Completato",
+          luogo: $("f-luogo").value.trim() || titolo,
+          strumenti: $("f-strumenti").value.trim() || "",
+          colore: selectedColor,
+          layout: $("f-layout").value,
+          stileTitolo: $("f-stile").value,
+          titolo,
+          titolo_en: $("f-titolo-en").value.trim() || titolo,
+          sottotitolo: $("f-sottotitolo").value.trim() || "",
+          abstract: $("f-abstract").value.trim() || $("f-sottotitolo").value.trim() || titolo,
+          testo: paragraphs.length ? paragraphs : [$("f-abstract").value.trim() || titolo],
+          demoUrl: $("f-demo-url").value.trim() || "",
+          codice: $("f-code").value || "",
+          copertina: copertinaUrl,
+          didascaliaCopertina: titolo,
+          galleria: galleriaSalvata,
+          downloads: downloads.filter(d => d.titolo && d.url)
+        };
+
+        const existingIdx = archivioItems.findIndex(x => x.id === postId);
+        if (existingIdx >= 0) {
+          archivioItems[existingIdx] = newItem;
+        } else {
+          archivioItems.unshift(newItem);
+        }
+
+        // Aggiorna archivio.js
+        const archFile = await ghGetFile("archivio.js");
+        await ghPutFile("archivio.js", utf8ToBase64(serializeArchivioJs()), `Pubblica/aggiorna ${titolo}`, archFile?.sha);
+
+        // Se è un viaggio e ha coordinate GPS nelle foto, aggiorna anche viaggi.js per il Mappamondo 3D
+        if (currentMode === "viaggio" && $("f-sync-globe").checked) {
+          const geoPhotos = galleriaSalvata.filter(g => typeof g.lat === "number" && typeof g.lng === "number");
+          if (geoPhotos.length) {
+            viaggiPins = viaggiPins.filter(p => p.linkArchivio !== postId);
+            const hexMap = {
+              giallo: "#e6e72a", ottanio: "#167d9a", rosso: "#c7413d",
+              blu: "#0077b6", celeste: "#81d4e6", lilla: "#b9b4dc",
+              arancione: "#e34612", "arancio-chiaro": "#ff8e3c", ocra: "#d2a42b",
+              rosa: "#ff86c3", grigio: "#cccccc"
+            };
+            geoPhotos.forEach((gp, idx) => {
+              viaggiPins.push({
+                id: `${postId}-${idx + 1}`,
+                viaggio: titolo,
+                citta: $("f-luogo").value.trim() || titolo,
+                titolo: gp.caption || titolo,
+                data: dataStr,
+                lat: gp.lat,
+                lng: gp.lng,
+                colore: hexMap[selectedColor] || "#e6e72a",
+                foto: gp.url,
+                linkArchivio: postId
+              });
+            });
+
+            const viagFile = await ghGetFile("viaggi.js");
+            await ghPutFile("viaggi.js", utf8ToBase64(serializeViaggiJs()), `Aggiorna pin globo per ${titolo}`, viagFile?.sha || null);
+          }
+        }
+
+        updateManageTab();
+        $("publish-status").textContent = "Pubblicato! Il sito si aggiornerà tra circa 30–60 secondi.";
+        showToast("Pubblicato con successo");
+        if (!editingId) resetEditor();
+      } catch (err) {
+        $("publish-status").textContent = "";
+        showToast(err.message);
+      } finally {
+        $("publish-btn").disabled = false;
+      }
+    });
+
+    // ================= GESTIONE POST =================
+    function updateManageTab() {
+      $("tab-manage-btn").textContent = `I miei post (${archivioItems.length})`;
+    }
+
+    function renderPostsList() {
+      const box = $("posts-list");
+      if (!archivioItems.length) {
+        box.innerHTML = `<p class="hint">Nessun post presente.</p>`;
+        return;
+      }
+
+      box.innerHTML = archivioItems.map(item => `
+        <div class="post-row">
+          <div class="post-row-info">
+            <span class="post-dot bg-${item.colore || "grigio"}"></span>
+            <div>
+              <div class="post-row-title">${item.titolo}</div>
+              <div class="post-row-meta">${item.data} · ${item.tipo} · ${(item.galleria || []).length} foto</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-sm" onclick="editPost('${item.id}')">Modifica</button>
+            <button type="button" class="btn btn-sm btn-danger" onclick="deletePost('${item.id}')">Elimina</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.deletePost = async function(id) {
+      const item = archivioItems.find(x => x.id === id);
+      if (!item) return;
+      if (!confirm(`Vuoi davvero eliminare "${item.titolo}"?`)) return;
+
+      try {
+        archivioItems = archivioItems.filter(x => x.id !== id);
+        const hadPins = viaggiPins.some(p => p.linkArchivio === id);
+        if (hadPins) {
+          viaggiPins = viaggiPins.filter(p => p.linkArchivio !== id);
+        }
+
+        const archFile = await ghGetFile("archivio.js");
+        await ghPutFile("archivio.js", utf8ToBase64(serializeArchivioJs()), `Elimina ${item.titolo}`, archFile?.sha);
+
+        if (hadPins) {
+          const viagFile = await ghGetFile("viaggi.js");
+          if (viagFile) {
+            await ghPutFile("viaggi.js", utf8ToBase64(serializeViaggiJs()), `Rimuovi pin ${item.titolo}`, viagFile.sha);
+          }
+        }
+
+        updateManageTab();
+        renderPostsList();
+        showToast("Post eliminato");
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+  </script>
+</body>
+</html>
