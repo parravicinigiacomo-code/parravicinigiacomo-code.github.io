@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mappamondo 3D — Giacomo Parravicini</title>
+
+  <!-- Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Librerie 3D Globe -->
+  <script src="https://unpkg.com/topojson-client@3"></script>
+  <script src="https://unpkg.com/globe.gl"></script>
+
+  <style>
+    :root {
+      --bg: #ffffff;
+      --ink: #0f0f0f;
+      --muted: #5c5c5c;
+      --line: #dcdcdc;
+
+      /* Scala raccordi G2 (Squircle) */
+      --r-sm: 4px;
+      --r-md: 11px;
+      --r-lg: 18px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #fafafa;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ================= HEADER ================= */
+    .topbar {
+      position: relative;
+      z-index: 200;
+      background: #ffffff;
+      border-bottom: 1px solid var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 28px;
+      gap: 20px;
+      min-height: 66px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .brand img {
+      height: 22px;
+      width: auto;
+      display: block;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 0.92rem;
+      font-weight: 500;
+      padding-bottom: 2px;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      transition: border-color 0.15s ease;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      border-bottom-color: var(--ink);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .lang-btn {
+      height: 38px;
+      padding: 0 13px;
+      border: 1px solid #999999;
+      border-radius: var(--r-md);
+      corner-shape: squircle;
+      background: #ffffff;
+      color: var(--ink);
+      font-family: "DM Sans", sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .lang-btn:hover { border-color: var(--ink); background: #f5f5f5; }
+
+    .btn-black {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--ink);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: var(--r-md);
+      corner-shape: squircle;
+      white-space: nowrap;
+      border: 1px solid var(--ink);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .btn-black:hover { background: #ffffff; color: var(--ink); }
+
+    /* ================= AREA MAPPAMONDO FULLSCREEN ================= */
+    .globe-stage {
+      position: relative;
+      width: 100%;
+      height: calc(100vh - 66px);
+      background-color: #fafafa;
+      background-image: radial-gradient(#d0d0d0 1.1px, transparent 1.1px);
+      background-size: 22px 22px;
+      overflow: hidden;
+    }
+
+    .globe-viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    .globe-viewport:active { cursor: grabbing; }
+
+    /* HUD superiore flottante */
+    .globe-hud-top {
+      position: absolute;
+      top: 20px;
+      left: 28px;
+      right: 28px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .globe-chips {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      pointer-events: auto;
+      padding: 2px 0;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .globe-chips::-webkit-scrollbar { display: none; }
+
+    .globe-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: "DM Sans", sans-serif;
+      font-size: 0.83rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--r-md);
+      corner-shape: squircle;
+      border: 1px solid #bdbdbd;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--ink);
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .globe-chip:hover {
+      border-color: var(--ink);
+      background: #ffffff;
+    }
+
+    .globe-chip.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .globe-chip-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+      display: inline-block;
+    }
+
+    .globe-chip.active .globe-chip-dot {
+      border-color: rgba(255, 255, 255, 0.6);
+    }
+
+    .globe-back {
+      pointer-events: auto;
+      flex-shrink: 0;
+    }
+
+    /* Legenda discreta in basso a destra */
+    .globe-hud-hint {
+      position: absolute;
+      right: 28px;
+      bottom: 22px;
+      z-index: 20;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--line);
+      padding: 6px 11px;
+      border-radius: 9px;
+      corner-shape: squircle;
+      pointer-events: none;
+    }
+
+    /* ================= PIN MINIMALI + HOVER PREVIEW ================= */
+    .map-pin {
+      position: relative;
+      pointer-events: auto;
+      cursor: pointer;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+    }
+
+    .map-pin:hover { z-index: 100; }
+
+    .pin-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px rgba(15, 15, 15, 0.55), 0 2px 6px rgba(0, 0, 0, 0.18);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .map-pin:hover .pin-dot {
+      transform: scale(1.35);
+      box-shadow: 0 0 0 1.5px #0f0f0f, 0 4px 12px rgba(0, 0, 0, 0.24);
+    }
+
+    /* Mini anteprima copertina album (Squircle G2) */
+    .pin-preview {
+      position: absolute;
+      bottom: calc(100% + 12px);
+      left: 50%;
+      transform: translateX(-50%) translateY(6px);
+      width: 196px;
+      background: #ffffff;
+      border: 1px solid #d0d0d0;
+      border-radius: var(--r-lg);
+      corner-shape: squircle;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.14);
+    }
+
+    .map-pin:hover .pin-preview {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .pin-preview-img-box {
+      position: relative;
+      width: 100%;
+      height: 112px;
+      background: #ececec;
+      overflow: hidden;
+    }
+
+    .pin-preview-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .pin-preview-date {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.65rem;
+      color: var(--ink);
+    }
+
+    .pin-preview-badge {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.66rem;
+      font-weight: 500;
+      color: var(--ink);
+      border: 1px solid rgba(0, 0, 0, 0.18);
+    }
+
+    .pin-preview-title {
+      padding: 9px 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ================= SCHEDA ALBUM APERTA ================= */
+    .globe-card {
+      position: absolute;
+      left: 28px;
+      bottom: 24px;
+      width: 330px;
+      max-width: calc(100% - 56px);
+      background: #ffffff;
+      color: var(--ink);
+      border: 1px solid #d0d0d0;
+      border-radius: 22px;
+      corner-shape: squircle;
+      overflow: hidden;
+      z-index: 35;
+      display: none;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.14);
+    }
+
+    .globe-card.open { display: block; }
+
+    .globe-card-img-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #ececec;
+      cursor: zoom-in;
+      overflow: hidden;
+    }
+
+    .globe-card-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .globe-card-close {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 30px;
+      height: 30px;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      border-radius: 9px;
+      corner-shape: squircle;
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .globe-card-body { padding: 14px 16px 16px; }
+
+    .globe-card-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .globe-card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 4px;
+    }
+
+    .globe-card-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .globe-card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .globe-card-btn {
+      font-family: "DM Sans", sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 8px 13px;
+      border: 1px solid var(--ink);
+      border-radius: 10px;
+      corner-shape: squircle;
+      background: var(--ink);
+      color: #ffffff;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .globe-card-btn.secondary { background: #ffffff; color: var(--ink); }
+    .globe-card-btn:hover { opacity: 0.86; }
+
+    /* ================= LIGHTBOX ================= */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 10, 10, 0.94);
+      z-index: 999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 92vw;
+      max-height: 80vh;
+      object-fit: contain;
+      border-radius: 12px;
+      corner-shape: squircle;
+    }
+    .lightbox-cap { color: #dddddd; margin-top: 14px; font-size: 0.9rem; text-align: center; }
+    .lb-close, .lb-prev, .lb-next {
+      position: fixed;
+      background: #ffffff;
+      color: var(--ink);
+      border: none;
+      font-size: 1.2rem;
+      font-weight: 700;
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      corner-shape: squircle;
+      cursor: pointer;
+    }
+    .lb-close { top: 20px; right: 24px; }
+    .lb-prev { left: 24px; top: 50%; transform: translateY(-50%); }
+    .lb-next { right: 24px; top: 50%; transform: translateY(-50%); }
+
+    /* ================= MOBILE ================= */
+    @media (max-width: 860px) {
+      .topbar {
+        padding: 10px 16px 0;
+        flex-wrap: wrap;
+        gap: 0;
+        min-height: auto;
+      }
+      .brand { order: 1; padding-bottom: 10px; }
+      .brand img { height: 16px; }
+      .topbar-right { order: 2; gap: 6px; padding-bottom: 10px; }
+      .lang-btn { height: 34px; padding: 0 9px; font-size: 0.78rem; }
+      .btn-black { padding: 7px 11px; font-size: 0.8rem; }
+
+      .nav-links {
+        order: 3;
+        width: calc(100% + 32px);
+        margin: 0 -16px;
+        padding: 8px 16px;
+        gap: 18px;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        border-top: 1px solid var(--line);
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .nav-links::-webkit-scrollbar { display: none; }
+      .nav-links a { font-size: 0.86rem; }
+
+      .globe-stage { height: calc(100vh - 96px); }
+      .globe-hud-top { top: 12px; left: 12px; right: 12px; gap: 8px; }
+      .globe-chip { padding: 6px 11px; font-size: 0.78rem; }
+      .globe-hud-hint { display: none; }
+      .globe-card { left: 14px; bottom: 14px; width: calc(100% - 28px); }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <a href="index.html#archivio" class="brand" aria-label="Giacomo Parravicini">
+      <img src="logo.svg" alt="GIACOMO PARRAVICINI">
+    </a>
+
+    <nav class="nav-links">
+      <a href="index.html#archivio" data-i18n="nav_archivio">Archivio</a>
+      <a href="index.html#progetti" data-i18n="nav_progetti">Progetti</a>
+      <a href="index.html#viaggi" class="active" data-i18n="nav_viaggi">Viaggi</a>
+      <a href="index.html#lab" data-i18n="nav_lab">Lab &amp; Codice</a>
+      <a href="index.html#wip" data-i18n="nav_wip">Quaderno / WIP</a>
+    </nav>
+
+    <div class="topbar-right">
+      <button class="lang-btn" id="lang-toggle" title="Switch Language">IT</button>
+      <a href="index.html#cv" class="btn-black">CV / Info</a>
+    </div>
+  </header>
+
+  <main class="globe-stage">
+    <div class="globe-hud-top">
+      <a href="index.html#viaggi" class="btn-black globe-back" data-i18n="back_travels">← Viaggi</a>
+      <div class="globe-chips" id="globe-chips"></div>
+    </div>
+
+    <div class="globe-viewport" id="globe-viewport"></div>
+
+    <div class="globe-hud-hint" data-i18n="globe_hint">Trascina per ruotare · Passa sui pin per l'anteprima</div>
+
+    <div class="globe-card" id="globe-card">
+      <div class="globe-card-img-wrap" id="gc-img-wrap">
+        <img id="gc-img" src="" alt="">
+        <button class="globe-card-close" id="globe-card-close" aria-label="Chiudi">×</button>
+      </div>
+      <div class="globe-card-body">
+        <div class="globe-card-meta">
+          <span id="gc-date"></span>
+          <span id="gc-coords"></span>
+        </div>
+        <div class="globe-card-title" id="gc-title"></div>
+        <div class="globe-card-sub" id="gc-sub"></div>
+        <div class="globe-card-actions">
+          <button class="globe-card-btn" id="gc-full-btn">Apri galleria</button>
+          <a class="globe-card-btn secondary" id="gc-story-btn" href="index.html#archivio">Scheda completa →</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox">
+    <button class="lb-close" id="lb-close" aria-label="Chiudi">×</button>
+    <button class="lb-prev" id="lb-prev" aria-label="Precedente">←</button>
+    <img id="lb-img" src="" alt="">
+    <div class="lightbox-cap" id="lb-cap"></div>
+    <button class="lb-next" id="lb-next" aria-label="Successiva">→</button>
+  </div>
+
+  <!-- Database Pin Viaggi -->
+  <script src="viaggi.js"></script>
+
+  <script>
+    const I18N = {
+      it: {
+        nav_archivio: "Archivio",
+        nav_progetti: "Progetti",
+        nav_viaggi: "Viaggi",
+        nav_lab: "Lab & Codice",
+        nav_wip: "Quaderno / WIP",
+        back_travels: "← Viaggi",
+        world_view: "Tutti gli album",
+        globe_hint: "Trascina per ruotare · Passa sui pin per l'anteprima",
+        photos_lower: "foto",
+        open_gallery: "Apri galleria",
+        open_story: "Scheda completa →"
+      },
+      en: {
+        nav_archivio: "Archive",
+        nav_progetti: "Projects",
+        nav_viaggi: "Travels",
+        nav_lab: "Lab & Code",
+        nav_wip: "Notebook / WIP",
+        back_travels: "← Travels",
+        world_view: "All albums",
+        globe_hint: "Drag to rotate · Hover pins for cover preview",
+        photos_lower: "photos",
+        open_gallery: "Open gallery",
+        open_story: "Full story →"
+      }
+    };
+
+    let lang = localStorage.getItem("site_lang") || "it";
+    const t = key => I18N[lang][key] || key;
+
+    const pins = (typeof VIAGGI_PINS !== "undefined" && Array.isArray(VIAGGI_PINS)) ? VIAGGI_PINS : [];
+    let currentGallery = [];
+    let currentLbIndex = 0;
+    let activeTrip = "all";
+    let worldInstance = null;
+
+    function buildAlbums(list) {
+      const map = new Map();
+      list.forEach(pin => {
+        const key = pin.viaggio || pin.citta || pin.id;
+        if (!map.has(key)) {
+          map.set(key, {
+            isAlbum: true,
+            viaggio: key,
+            citta: pin.citta || key,
+            titolo: key,
+            data: pin.data,
+            lat: pin.lat,
+            lng: pin.lng,
+            colore: pin.colore || "#e6e72a",
+            foto: pin.foto,
+            fotocamera: pin.fotocamera,
+            linkArchivio: pin.linkArchivio || "",
+            photos: []
+          });
+        }
+        const alb = map.get(key);
+        alb.photos.push(pin);
+        if (!alb.linkArchivio && pin.linkArchivio) alb.linkArchivio = pin.linkArchivio;
+      });
+
+      map.forEach(alb => {
+        alb.lat = alb.photos.reduce((s, p) => s + p.lat, 0) / alb.photos.length;
+        alb.lng = alb.photos.reduce((s, p) => s + p.lng, 0) / alb.photos.length;
+      });
+      return Array.from(map.values());
+    }
+
+    const albums = buildAlbums(pins);
+
+    function applyI18n() {
+      document.documentElement.lang = lang;
+      document.getElementById("lang-toggle").textContent = lang.toUpperCase();
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.getElementById("gc-story-btn").textContent = t("open_story");
+      renderChips();
+    }
+
+    function renderChips() {
+      const chipsWrap = document.getElementById("globe-chips");
+      chipsWrap.innerHTML = `
+        <button class="globe-chip ${activeTrip === "all" ? "active" : ""}" data-trip="all">
+          ${t("world_view")} (${albums.length})
+        </button>
+        ${albums.map(alb => `
+          <button class="globe-chip ${activeTrip === alb.viaggio ? "active" : ""}" data-trip="${alb.viaggio}">
+            <span class="globe-chip-dot" style="background:${alb.colore}"></span>
+            ${alb.viaggio}
+          </button>
+        `).join("")}
+      `;
+
+      chipsWrap.querySelectorAll(".globe-chip").forEach(btn => {
+        btn.addEventListener("click", () => selectTrip(btn.dataset.trip));
+      });
+    }
+
+    document.getElementById("lang-toggle").addEventListener("click", () => {
+      lang = lang === "it" ? "en" : "it";
+      localStorage.setItem("site_lang", lang);
+      applyI18n();
+      if (worldInstance) {
+        const data = activeTrip === "all" ? albums : pins.filter(p => p.viaggio === activeTrip);
+        worldInstance.htmlElementsData(data);
+      }
+    });
+
+    // ================= INIZIALIZZAZIONE GLOBO DOT-MATRIX =================
+    const DEFAULT_POV = { lat: 49.0, lng: 5.5, altitude: 0.95 };
+
+    function initGlobe() {
+      const container = document.getElementById("globe-viewport");
+      if (!container || typeof Globe === "undefined") return;
+
+      const isMobile = window.innerWidth < 768;
+
+      worldInstance = Globe()(container)
+        .width(container.clientWidth)
+        .height(container.clientHeight)
+        .backgroundColor("rgba(0,0,0,0)")
+        .showAtmosphere(true)
+        .atmosphereColor("#dcdcd6")
+        .atmosphereAltitude(0.08)
+        .showGraticules(true)
+        // Continenti a matrice di punti (stile Stripe / architettonico)
+        .hexPolygonResolution(isMobile ? 3 : 4)
+        .hexPolygonMargin(0.58)
+        .hexPolygonUseDots(true)
+        .hexPolygonColor(() => "#7a7a76")
+        .hexPolygonAltitude(0.003)
+        // Pin HTML minimali + Hover preview
+        .htmlLat("lat")
+        .htmlLng("lng")
+        .htmlAltitude(0.014)
+        .htmlElement(d => {
+          const el = document.createElement("div");
+          el.className = "map-pin";
+          const countText = d.isAlbum ? `${d.photos.length} ${t("photos_lower")}` : d.data;
+
+          el.innerHTML = `
+            <div class="pin-preview">
+              <div class="pin-preview-img-box">
+                <img class="pin-preview-img" src="${d.foto}" alt="${d.titolo}">
+                <span class="pin-preview-date">${d.data}</span>
+                <span class="pin-preview-badge" style="background:${d.colore || '#e6e72a'}">${countText}</span>
+              </div>
+              <div class="pin-preview-title">${d.titolo}</div>
+            </div>
+            <div class="pin-dot" style="background:${d.colore || '#e6e72a'}"></div>
+          `;
+
+          el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (d.isAlbum) {
+              selectTrip(d.viaggio, d.photos[0]);
+            } else {
+              const group = pins.filter(p => p.viaggio === d.viaggio);
+              worldInstance.pointOfView({ lat: d.lat, lng: d.lng, altitude: 0.48 }, 800);
+              openGlobeCard(d, group);
+            }
+          });
+
+          return el;
+        });
+
+      // Sfera bianco caldo opaco con leggero stacco sullo sfondo #fafafa
+      const globeMat = worldInstance.globeMaterial();
+      if (globeMat && globeMat.color) {
+        globeMat.color.set("#f4f4f0");
+        if (globeMat.emissive) {
+          globeMat.emissive.set("#ecece8");
+          globeMat.emissiveIntensity = 0.55;
+        }
+        globeMat.shininess = 0;
+      }
+
+      worldInstance.htmlElementsData(albums);
+      worldInstance.pointOfView(DEFAULT_POV, 0);
+
+      // Carica le geometrie dei paesi per generare i punti
+      fetch("https://unpkg.com/world-atlas@2/countries-110m.json")
+        .then(res => res.json())
+        .then(worldData => {
+          const countries = topojson.feature(worldData, worldData.objects.countries).features;
+          worldInstance.hexPolygonsData(countries);
+        })
+        .catch(() => {});
+
+      window.addEventListener("resize", () => {
+        if (!worldInstance) return;
+        worldInstance.width(container.clientWidth);
+        worldInstance.height(container.clientHeight);
+      });
+    }
+
+    function selectTrip(tripName, focusPin = null) {
+      activeTrip = tripName;
+      renderChips();
+      if (!worldInstance) return;
+
+      if (tripName === "all") {
+        worldInstance.htmlElementsData(albums);
+        worldInstance.pointOfView(DEFAULT_POV, 850);
+        document.getElementById("globe-card").classList.remove("open");
+      } else {
+        const group = pins.filter(p => p.viaggio === tripName);
+        worldInstance.htmlElementsData(group);
+        if (group.length) {
+          const target = focusPin || group[0];
+          worldInstance.pointOfView({ lat: target.lat, lng: target.lng, altitude: 0.52 }, 850);
+          openGlobeCard(target, group);
+        }
+      }
+    }
+
+    function openGlobeCard(pin, groupPins) {
+      const card = document.getElementById("globe-card");
+      document.getElementById("gc-img").src = pin.foto;
+      document.getElementById("gc-date").textContent = `${pin.data} · ${groupPins.length} ${t("photos_lower")}`;
+      document.getElementById("gc-coords").textContent = `${pin.lat.toFixed(3)}°N, ${pin.lng.toFixed(3)}°E`;
+      document.getElementById("gc-title").textContent = pin.titolo;
+      document.getElementById("gc-sub").textContent = `${pin.citta}${pin.fotocamera ? " · " + pin.fotocamera : ""}`;
+
+      const openFull = () => {
+        currentGallery = groupPins.map(p => ({
+          url: p.foto,
+          caption: `${p.titolo} — ${p.citta} (${p.data})`
+        }));
+        const idx = Math.max(0, groupPins.findIndex(p => p.id === pin.id));
+        openLightbox(idx);
+      };
+
+      document.getElementById("gc-img-wrap").onclick = openFull;
+      document.getElementById("gc-full-btn").onclick = openFull;
+      document.getElementById("gc-full-btn").textContent = `${t("open_gallery")} (${groupPins.length})`;
+
+      const storyBtn = document.getElementById("gc-story-btn");
+      if (pin.linkArchivio) {
+        storyBtn.style.display = "inline-block";
+        storyBtn.href = `index.html#item/${pin.linkArchivio}`;
+      } else {
+        storyBtn.style.display = "none";
+      }
+
+      card.classList.add("open");
+    }
+
+    document.getElementById("globe-card-close").onclick = () => {
+      document.getElementById("globe-card").classList.remove("open");
+    };
+
+    // ================= LIGHTBOX =================
+    const lb = document.getElementById("lightbox");
+    const lbImg = document.getElementById("lb-img");
+    const lbCap = document.getElementById("lb-cap");
+
+    function openLightbox(index) {
+      currentLbIndex = index;
+      updateLightbox();
+      lb.classList.add("open");
+    }
+
+    function updateLightbox() {
+      const item = currentGallery[currentLbIndex];
+      if (!item) return;
+      lbImg.src = item.url;
+      lbCap.textContent = `${currentLbIndex + 1} / ${currentGallery.length} — ${item.caption || ""}`;
+    }
+
+    document.getElementById("lb-close").onclick = () => lb.classList.remove("open");
+    document.getElementById("lb-prev").onclick = () => {
+      currentLbIndex = (currentLbIndex - 1 + currentGallery.length) % currentGallery.length;
+      updateLightbox();
+    };
+    document.getElementById("lb-next").onclick = () => {
+      currentLbIndex = (currentLbIndex + 1) % currentGallery.length;
+      updateLightbox();
+    };
+    document.addEventListener("keydown", e => {
+      if (!lb.classList.contains("open")) return;
+      if (e.key === "Escape") lb.classList.remove("open");
+      if (e.key === "ArrowLeft") document.getElementById("lb-prev").click();
+      if (e.key === "ArrowRight") document.getElementById("lb-next").click();
+    });
+
+    applyI18n();
+    initGlobe();
+  </script>
+</body>
+</html>
