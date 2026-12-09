@@ -675,12 +675,23 @@
 
     const albums = buildAlbums(pins);
 
-    // ================= MOTORE 3D THREE.JS + SUDDIVISIONE ATOMICA IN GPU =================
+    // ================= MOTORE 3D THREE.JS + 4 LIVELLI ATOMICI AUTONOMI =================
     const R = 100;
+    const MIN_DIST = 112;
+    const MAX_DIST = 420;
+    const isMobile = window.innerWidth < 768;
+
     let scene, camera, renderer, controls;
     let activePinNodes = [];
     let flyAnim = null;
     let atomicDotMaterial = null;
+
+    // Stato zoom inerziale morbido
+    let wheelTargetDist = null;
+
+    // Stato animazione autonoma dei puntini (sempre agganciata a 0, 1, 2 o 3)
+    let targetLevel = 1;
+    let currentAnimLevel = 1.0;
 
     function latLngToVec3(lat, lng, radius) {
       const phi = (90 - lat) * (Math.PI / 180);
@@ -692,7 +703,8 @@
       );
     }
 
-    function flyTo(lat, lng, distance, duration = 900) {
+    function flyTo(lat, lng, distance, duration = 950) {
+      wheelTargetDist = null;
       const startPos = camera.position.clone();
       const endPos = latLngToVec3(lat, lng, distance);
       flyAnim = { startPos, endPos, startTime: performance.now(), duration };
@@ -741,7 +753,7 @@
       scene.add(new THREE.LineSegments(geom, mat));
     }
 
-    // Genera un'unica mesh gerarchica 1 -> 4 -> 16: allo zoom i punti si dividono e scorrono in posizione
+    // 4 livelli gerarchici esatti: 1 -> 4 -> 16 -> 64 (0.22° al livello massimo su PC)
     function addAtomicSubdivisionDots(landGeoJson) {
       const W = 4096;
       const H = 2048;
@@ -756,51 +768,59 @@
       ctx.fill("evenodd");
 
       const imgData = ctx.getImageData(0, 0, W, H).data;
-      const isMobile = window.innerWidth < 768;
 
-      // Gerarchia esatta in potenze di 2: 1 punto grande -> 4 medi -> 16 fini
-      const LAT_COARSE = isMobile ? 1.6 : 1.2;
-      const LAT_FINE = LAT_COARSE / 4;
-      const coarseStepDist = (LAT_COARSE * Math.PI / 180) * R;
+      // Su PC: 1.76° -> 0.88° -> 0.44° -> 0.22° (4 livelli)
+      // Su Mobile: 2.24° -> 1.12° -> 0.56° -> 0.28° (4 livelli leggeri)
+      const LAT_0 = isMobile ? 2.24 : 1.76;
+      const LAT_3 = LAT_0 / 8;
+      const stepDist0 = (LAT_0 * Math.PI / 180) * R;
       const dotR = R + 0.28;
 
       const p0List = [];
       const p1List = [];
       const p2List = [];
+      const p3List = [];
 
-      const maxBands = Math.floor(80 / LAT_COARSE);
+      const maxBands = Math.floor(80 / LAT_0);
 
       for (let b = -maxBands; b < maxBands; b++) {
-        const latCoarse = (b + 0.5) * LAT_COARSE;
-        const ringCirc = 2 * Math.PI * R * Math.cos(latCoarse * Math.PI / 180);
-        const coarseCols = Math.max(4, Math.round(ringCirc / coarseStepDist));
-        const coarseLngStep = 360 / coarseCols;
+        const lat0 = (b + 0.5) * LAT_0;
+        const ringCirc = 2 * Math.PI * R * Math.cos(lat0 * Math.PI / 180);
+        const cols0 = Math.max(4, Math.round(ringCirc / stepDist0));
+        const lngStep0 = 360 / cols0;
 
-        for (let c = 0; c < coarseCols; c++) {
-          const lngCoarse = -180 + (c + 0.5) * coarseLngStep;
-          const v0 = latLngToVec3(latCoarse, lngCoarse, dotR);
+        for (let c = 0; c < cols0; c++) {
+          const lng0 = -180 + (c + 0.5) * lngStep0;
+          const v0 = latLngToVec3(lat0, lng0, dotR);
 
-          // 2x2 sottocelle medie dentro ogni cella coarse
-          for (let my = 0; my < 2; my++) {
-            const latMid = b * LAT_COARSE + (my + 0.5) * (LAT_COARSE / 2);
-            for (let mx = 0; mx < 2; mx++) {
-              const lngMid = -180 + (c + (mx + 0.5) / 2) * coarseLngStep;
-              const v1 = latLngToVec3(latMid, lngMid, dotR);
+          for (let y1 = 0; y1 < 2; y1++) {
+            const lat1 = b * LAT_0 + (y1 + 0.5) * (LAT_0 / 2);
+            for (let x1 = 0; x1 < 2; x1++) {
+              const lng1 = -180 + (c + (x1 + 0.5) / 2) * lngStep0;
+              const v1 = latLngToVec3(lat1, lng1, dotR);
 
-              // 2x2 sottocelle fini dentro ogni cella media
-              for (let fy = 0; fy < 2; fy++) {
-                const latFine = b * LAT_COARSE + (my * 2 + fy + 0.5) * LAT_FINE;
-                const py = Math.min(H - 1, Math.max(0, Math.floor(((90 - latFine) / 180) * H)));
+              for (let y2 = 0; y2 < 2; y2++) {
+                const lat2 = b * LAT_0 + (y1 * 2 + y2 + 0.5) * (LAT_0 / 4);
+                for (let x2 = 0; x2 < 2; x2++) {
+                  const lng2 = -180 + (c + (x1 * 2 + x2 + 0.5) / 4) * lngStep0;
+                  const v2 = latLngToVec3(lat2, lng2, dotR);
 
-                for (let fx = 0; fx < 2; fx++) {
-                  const lngFine = -180 + (c + (mx * 2 + fx + 0.5) / 4) * coarseLngStep;
-                  const px = Math.min(W - 1, Math.max(0, Math.floor(((lngFine + 180) / 360) * W)));
+                  for (let y3 = 0; y3 < 2; y3++) {
+                    const lat3 = b * LAT_0 + (y1 * 4 + y2 * 2 + y3 + 0.5) * LAT_3;
+                    const py = Math.min(H - 1, Math.max(0, Math.floor(((90 - lat3) / 180) * H)));
 
-                  if (imgData[(py * W + px) * 4 + 3] > 128) {
-                    const v2 = latLngToVec3(latFine, lngFine, dotR);
-                    p0List.push(v0.x, v0.y, v0.z);
-                    p1List.push(v1.x, v1.y, v1.z);
-                    p2List.push(v2.x, v2.y, v2.z);
+                    for (let x3 = 0; x3 < 2; x3++) {
+                      const lng3 = -180 + (c + (x1 * 4 + x2 * 2 + x3 + 0.5) / 8) * lngStep0;
+                      const px = Math.min(W - 1, Math.max(0, Math.floor(((lng3 + 180) / 360) * W)));
+
+                      if (imgData[(py * W + px) * 4 + 3] > 128) {
+                        const v3 = latLngToVec3(lat3, lng3, dotR);
+                        p0List.push(v0.x, v0.y, v0.z);
+                        p1List.push(v1.x, v1.y, v1.z);
+                        p2List.push(v2.x, v2.y, v2.z);
+                        p3List.push(v3.x, v3.y, v3.z);
+                      }
+                    }
                   }
                 }
               }
@@ -809,62 +829,67 @@
         }
       }
 
-      const baseGeom = new THREE.CircleGeometry(1, 10);
+      const baseGeom = new THREE.CircleGeometry(1, 8);
       const instGeom = new THREE.InstancedBufferGeometry();
       instGeom.index = baseGeom.index;
       instGeom.attributes.position = baseGeom.attributes.position;
       instGeom.setAttribute("aPos0", new THREE.InstancedBufferAttribute(new Float32Array(p0List), 3));
       instGeom.setAttribute("aPos1", new THREE.InstancedBufferAttribute(new Float32Array(p1List), 3));
       instGeom.setAttribute("aPos2", new THREE.InstancedBufferAttribute(new Float32Array(p2List), 3));
+      instGeom.setAttribute("aPos3", new THREE.InstancedBufferAttribute(new Float32Array(p3List), 3));
       instGeom.instanceCount = p0List.length / 3;
 
-      const rCoarse = isMobile ? 0.64 : 0.48;
-      const rMid = rCoarse * 0.52;
-      const rFine = rCoarse * 0.27;
+      const r0 = isMobile ? 0.72 : 0.62;
+      const r1 = r0 * 0.52;
+      const r2 = r0 * 0.27;
+      const r3 = r0 * 0.145;
 
       atomicDotMaterial = new THREE.ShaderMaterial({
         uniforms: {
-          uZoom: { value: 0.5 },
+          uLevel: { value: 1.0 },
           uSphereRadius: { value: dotR },
-          uRadii: { value: new THREE.Vector3(rCoarse, rMid, rFine) },
-          uColor0: { value: new THREE.Color(0x646970) },
-          uColor1: { value: new THREE.Color(0x767c84) },
-          uColor2: { value: new THREE.Color(0xa2a8b2) }
+          uRadii: { value: new THREE.Vector4(r0, r1, r2, r3) },
+          uColor0: { value: new THREE.Color(0x62676e) },
+          uColor1: { value: new THREE.Color(0x747a82) },
+          uColor2: { value: new THREE.Color(0x90969f) },
+          uColor3: { value: new THREE.Color(0xadb3bc) }
         },
         vertexShader: `
           attribute vec3 aPos0;
           attribute vec3 aPos1;
           attribute vec3 aPos2;
+          attribute vec3 aPos3;
 
-          uniform float uZoom;
+          uniform float uLevel;
           uniform float uSphereRadius;
-          uniform vec3 uRadii;
+          uniform vec4 uRadii;
           uniform vec3 uColor0;
           uniform vec3 uColor1;
           uniform vec3 uColor2;
+          uniform vec3 uColor3;
 
           varying vec3 vColor;
 
           void main() {
-            // Due suddivisioni fluide con "zone di aggancio" stabili (zero moire)
-            float t1 = smoothstep(0.08, 0.40, uZoom);
-            float t2 = smoothstep(0.60, 0.92, uZoom);
+            float t1 = smoothstep(0.0, 1.0, uLevel);
+            float t2 = smoothstep(1.0, 2.0, uLevel);
+            float t3 = smoothstep(2.0, 3.0, uLevel);
 
-            // Posizione che scivola esattamente sulla superficie sferica
             vec3 p = mix(aPos0, aPos1, t1);
             p = mix(p, aPos2, t2);
+            p = mix(p, aPos3, t3);
+
             vec3 n = normalize(p);
             vec3 center = n * uSphereRadius;
 
-            // Raggio che si riduce in sincrono con la suddivisione
             float rad = mix(uRadii.x, uRadii.y, t1);
             rad = mix(rad, uRadii.z, t2);
+            rad = mix(rad, uRadii.w, t3);
 
-            // Colore che si schiarisce allo zoom per esaltare i pin
             vec3 col = mix(uColor0, uColor1, t1);
-            vColor = mix(col, uColor2, t2);
+            col = mix(col, uColor2, t2);
+            vColor = mix(col, uColor3, t3);
 
-            // Base tangente alla sfera per orientare il cerchio piatto sulla superficie
             vec3 upRef = abs(n.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
             vec3 right = normalize(cross(upRef, n));
             vec3 up = cross(n, right);
@@ -888,12 +913,33 @@
       scene.add(mesh);
     }
 
-    function updateAtomicZoom() {
+    // Calcola il livello target discreto (0, 1, 2 o 3) con isteresi e anima sempre fino in fondo
+    function updateAtomicLevel() {
       if (!atomicDotMaterial) return;
       const dist = camera.position.length();
-      // dist 310 -> 0.0 (coarse), dist 225 -> 0.5 (medium stabile), dist 140 -> 1.0 (fine)
-      const norm = THREE.MathUtils.clamp((310 - dist) / (310 - 140), 0, 1);
-      atomicDotMaterial.uniforms.uZoom.value = norm;
+
+      // Soglie con leggera isteresi per evitare oscillazioni sui bordi
+      if (targetLevel === 0) {
+        if (dist < 260) targetLevel = 1;
+      } else if (targetLevel === 1) {
+        if (dist > 275) targetLevel = 0;
+        else if (dist < 185) targetLevel = 2;
+      } else if (targetLevel === 2) {
+        if (dist > 200) targetLevel = 1;
+        else if (dist < 138) targetLevel = 3;
+      } else if (targetLevel === 3) {
+        if (dist > 148) targetLevel = 2;
+      }
+
+      // Animazione autonoma morbida: prosegue sempre fino a raggiungere il numero intero (0, 1, 2, 3)
+      const diff = targetLevel - currentAnimLevel;
+      if (Math.abs(diff) < 0.002) {
+        currentAnimLevel = targetLevel;
+      } else {
+        currentAnimLevel += diff * 0.14;
+      }
+
+      atomicDotMaterial.uniforms.uLevel.value = currentAnimLevel;
     }
 
     function renderPinsDOM(items) {
@@ -924,7 +970,7 @@
             selectTrip(d.viaggio, d.photos[0]);
           } else {
             const group = pins.filter(p => p.viaggio === d.viaggio);
-            flyTo(d.lat, d.lng, 145, 850);
+            flyTo(d.lat, d.lng, 128, 900);
             openGlobeCard(d, group);
           }
         });
@@ -991,9 +1037,24 @@
       controls.enableDamping = true;
       controls.dampingFactor = 0.06;
       controls.rotateSpeed = 0.55;
-      controls.minDistance = 128;
-      controls.maxDistance = 420;
-      controls.addEventListener("start", () => { flyAnim = null; });
+      controls.minDistance = MIN_DIST;
+      controls.maxDistance = MAX_DIST;
+      controls.addEventListener("start", () => {
+        flyAnim = null;
+        wheelTargetDist = null;
+      });
+
+      // Zoom inerziale morbido sulla rotellina (lascia intatto il pinch-to-zoom su telefono)
+      renderer.domElement.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        flyAnim = null;
+
+        const baseDist = wheelTargetDist !== null ? wheelTargetDist : camera.position.length();
+        const delta = Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 120);
+        const factor = 1 + delta * 0.0018;
+        wheelTargetDist = THREE.MathUtils.clamp(baseDist * factor, MIN_DIST, MAX_DIST);
+      }, { passive: false, capture: true });
 
       renderPinsDOM(albums);
       flyTo(48.5, 6.5, 225, 1100);
@@ -1024,10 +1085,18 @@
           const dir = flyAnim.startPos.clone().normalize().lerp(flyAnim.endPos.clone().normalize(), ease).normalize();
           camera.position.copy(dir.multiplyScalar(curDist));
           if (progress >= 1) flyAnim = null;
+        } else if (wheelTargetDist !== null) {
+          const curDist = camera.position.length();
+          const nextDist = curDist + (wheelTargetDist - curDist) * 0.09;
+          camera.position.setLength(nextDist);
+          if (Math.abs(wheelTargetDist - nextDist) < 0.08) {
+            camera.position.setLength(wheelTargetDist);
+            wheelTargetDist = null;
+          }
         }
 
         controls.update();
-        updateAtomicZoom();
+        updateAtomicLevel();
         renderer.render(scene, camera);
         updatePinPositions();
       }
@@ -1084,7 +1153,7 @@
         renderPinsDOM(group);
         if (group.length) {
           const target = focusPin || group[0];
-          flyTo(target.lat, target.lng, 145, 900);
+          flyTo(target.lat, target.lng, 130, 950);
           openGlobeCard(target, group);
         }
       }
