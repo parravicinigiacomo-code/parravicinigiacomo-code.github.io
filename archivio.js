@@ -333,32 +333,6 @@ const ARCHIVIO = [
     "downloads": []
   },
   {
-    "id": "prova01craizy-4gor",
-    "anno": "2026",
-    "data": "12.2026",
-    "tipo": "Progetto Uni",
-    "tema": "Viaggio",
-    "stato": "In corso / WIP",
-    "luogo": "marocco",
-    "strumenti": "",
-    "colore": "lilla",
-    "layout": "compact",
-    "stileTitolo": "heavy-caps",
-    "titolo": "prova01craizy",
-    "titolo_en": "pssss",
-    "sottotitolo": "arcobaleno",
-    "abstract": "asdfsa",
-    "testo": [
-      "asdfsafsdf"
-    ],
-    "demoUrl": "",
-    "codice": "",
-    "copertina": "",
-    "didascaliaCopertina": "prova01craizy",
-    "galleria": [],
-    "downloads": []
-  },
-  {
     "id": "rigenerazione-urbana-abattoir",
     "layout": "hero",
     "colore": "giallo",
