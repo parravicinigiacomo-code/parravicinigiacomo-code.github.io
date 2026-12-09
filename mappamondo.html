@@ -675,12 +675,12 @@
 
     const albums = buildAlbums(pins);
 
-    // ================= MOTORE 3D THREE.JS PURO + LOD A 5 LIVELLI =================
+    // ================= MOTORE 3D THREE.JS + SUDDIVISIONE ATOMICA IN GPU =================
     const R = 100;
     let scene, camera, renderer, controls;
     let activePinNodes = [];
     let flyAnim = null;
-    let lodLayers = []; // 5 livelli di dettaglio progressivi
+    let atomicDotMaterial = null;
 
     function latLngToVec3(lat, lng, radius) {
       const phi = (90 - lat) * (Math.PI / 180);
@@ -741,56 +741,8 @@
       scene.add(new THREE.LineSegments(geom, mat));
     }
 
-    // Costruisce un singolo livello LOD su griglia ordinata per paralleli
-    function buildLodMesh(imgData, W, H, cfg, levelIdx) {
-      const stepDist = (cfg.latStep * Math.PI / 180) * R;
-      const landPoints = [];
-
-      for (let lat = -80; lat <= 80; lat += cfg.latStep) {
-        const latRad = lat * (Math.PI / 180);
-        const ringCircumference = 2 * Math.PI * R * Math.cos(latRad);
-        const count = Math.max(1, Math.round(ringCircumference / stepDist));
-        const lngStep = 360 / count;
-        const py = Math.min(H - 1, Math.max(0, Math.floor(((90 - lat) / 180) * H)));
-
-        for (let i = 0; i < count; i++) {
-          const lng = -180 + i * lngStep;
-          const px = Math.min(W - 1, Math.max(0, Math.floor(((lng + 180) / 360) * W)));
-          if (imgData[(py * W + px) * 4 + 3] > 128) {
-            landPoints.push({ lat, lng });
-          }
-        }
-      }
-
-      const dotGeom = new THREE.CircleGeometry(cfg.dotRadius, 8);
-      const dotMat = new THREE.MeshBasicMaterial({
-        color: cfg.color,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        side: THREE.FrontSide
-      });
-
-      const instanced = new THREE.InstancedMesh(dotGeom, dotMat, landPoints.length);
-      const dummy = new THREE.Object3D();
-      const layerR = R + 0.25 + levelIdx * 0.015; // Leggero offset per evitare z-fighting nel crossfade
-
-      for (let i = 0; i < landPoints.length; i++) {
-        const pos = latLngToVec3(landPoints[i].lat, landPoints[i].lng, layerR);
-        dummy.position.copy(pos);
-        dummy.lookAt(pos.clone().multiplyScalar(2));
-        dummy.updateMatrix();
-        instanced.setMatrixAt(i, dummy.matrix);
-      }
-
-      instanced.instanceMatrix.needsUpdate = true;
-      instanced.visible = false;
-      scene.add(instanced);
-      return { mesh: instanced, mat: dotMat };
-    }
-
-    // Genera i 5 livelli progressivi in modo asincrono (UI sempre reattiva)
-    function initFiveLevelLOD(landGeoJson) {
+    // Genera un'unica mesh gerarchica 1 -> 4 -> 16: allo zoom i punti si dividono e scorrono in posizione
+    function addAtomicSubdivisionDots(landGeoJson) {
       const W = 4096;
       const H = 2048;
       const canvas = document.createElement("canvas");
@@ -806,76 +758,142 @@
       const imgData = ctx.getImageData(0, 0, W, H).data;
       const isMobile = window.innerWidth < 768;
 
-      // 5 livelli: dal globale (0) allo zoom ravvicinato (4), progressivamente più fitti, fini e chiari
-      const levels = isMobile ? [
-        { latStep: 0.95, dotRadius: 0.37, color: 0x6c7178 },
-        { latStep: 0.76, dotRadius: 0.29, color: 0x7c828a },
-        { latStep: 0.60, dotRadius: 0.23, color: 0x8d939c },
-        { latStep: 0.48, dotRadius: 0.18, color: 0x9ea4ad },
-        { latStep: 0.38, dotRadius: 0.14, color: 0xaeb4bd }
-      ] : [
-        { latStep: 0.85, dotRadius: 0.34, color: 0x6c7178 },
-        { latStep: 0.65, dotRadius: 0.26, color: 0x7c828a },
-        { latStep: 0.50, dotRadius: 0.20, color: 0x8d939c },
-        { latStep: 0.38, dotRadius: 0.15, color: 0x9ea4ad },
-        { latStep: 0.28, dotRadius: 0.11, color: 0xaeb4bd }
-      ];
+      // Gerarchia esatta in potenze di 2: 1 punto grande -> 4 medi -> 16 fini
+      const LAT_COARSE = isMobile ? 1.6 : 1.2;
+      const LAT_FINE = LAT_COARSE / 4;
+      const coarseStepDist = (LAT_COARSE * Math.PI / 180) * R;
+      const dotR = R + 0.28;
 
-      lodLayers = new Array(levels.length).fill(null);
+      const p0List = [];
+      const p1List = [];
+      const p2List = [];
 
-      // Livello 1 subito (è quello vicino allo zoom iniziale)
-      lodLayers[1] = buildLodMesh(imgData, W, H, levels[1], 1);
-      updateLODVisibility();
+      const maxBands = Math.floor(80 / LAT_COARSE);
 
-      // Carica gli altri 4 livelli a piccoli intervalli per non bloccare mai l'animazione
-      const order = [0, 2, 3, 4];
-      order.forEach((idx, step) => {
-        setTimeout(() => {
-          lodLayers[idx] = buildLodMesh(imgData, W, H, levels[idx], idx);
-          updateLODVisibility();
-        }, (step + 1) * 80);
-      });
-    }
+      for (let b = -maxBands; b < maxBands; b++) {
+        const latCoarse = (b + 0.5) * LAT_COARSE;
+        const ringCirc = 2 * Math.PI * R * Math.cos(latCoarse * Math.PI / 180);
+        const coarseCols = Math.max(4, Math.round(ringCirc / coarseStepDist));
+        const coarseLngStep = 360 / coarseCols;
 
-    // Dissolvenza incrociata continua tra i 5 livelli in base alla distanza della camera
-    function updateLODVisibility() {
-      if (!lodLayers.length) return;
+        for (let c = 0; c < coarseCols; c++) {
+          const lngCoarse = -180 + (c + 0.5) * coarseLngStep;
+          const v0 = latLngToVec3(latCoarse, lngCoarse, dotR);
 
-      const dist = camera.position.length();
-      const MAX_DIST = 280; // Livello 0 (globale)
-      const MIN_DIST = 132; // Livello 4 (zoom massimo)
+          // 2x2 sottocelle medie dentro ogni cella coarse
+          for (let my = 0; my < 2; my++) {
+            const latMid = b * LAT_COARSE + (my + 0.5) * (LAT_COARSE / 2);
+            for (let mx = 0; mx < 2; mx++) {
+              const lngMid = -180 + (c + (mx + 0.5) / 2) * coarseLngStep;
+              const v1 = latLngToVec3(latMid, lngMid, dotR);
 
-      const norm = THREE.MathUtils.clamp((MAX_DIST - dist) / (MAX_DIST - MIN_DIST), 0, 1);
-      const exactLevel = norm * (lodLayers.length - 1);
-      let lowIdx = Math.floor(exactLevel);
-      let highIdx = Math.min(lodLayers.length - 1, lowIdx + 1);
-      const frac = exactLevel - lowIdx;
+              // 2x2 sottocelle fini dentro ogni cella media
+              for (let fy = 0; fy < 2; fy++) {
+                const latFine = b * LAT_COARSE + (my * 2 + fy + 0.5) * LAT_FINE;
+                const py = Math.min(H - 1, Math.max(0, Math.floor(((90 - latFine) / 180) * H)));
 
-      // Fallback se un livello ad alta risoluzione è ancora in caricamento nei primi 300ms
-      while (lowIdx > 0 && !lodLayers[lowIdx]) lowIdx--;
-      while (highIdx > 0 && !lodLayers[highIdx]) highIdx--;
+                for (let fx = 0; fx < 2; fx++) {
+                  const lngFine = -180 + (c + (mx * 2 + fx + 0.5) / 4) * coarseLngStep;
+                  const px = Math.min(W - 1, Math.max(0, Math.floor(((lngFine + 180) / 360) * W)));
 
-      for (let i = 0; i < lodLayers.length; i++) {
-        const layer = lodLayers[i];
-        if (!layer) continue;
-
-        if (lowIdx === highIdx) {
-          const isCur = i === lowIdx;
-          layer.mesh.visible = isCur;
-          layer.mat.opacity = isCur ? 1 : 0;
-        } else if (i === lowIdx) {
-          const op = 1 - frac;
-          layer.mesh.visible = op > 0.01;
-          layer.mat.opacity = op;
-        } else if (i === highIdx) {
-          const op = frac;
-          layer.mesh.visible = op > 0.01;
-          layer.mat.opacity = op;
-        } else {
-          layer.mesh.visible = false;
-          layer.mat.opacity = 0;
+                  if (imgData[(py * W + px) * 4 + 3] > 128) {
+                    const v2 = latLngToVec3(latFine, lngFine, dotR);
+                    p0List.push(v0.x, v0.y, v0.z);
+                    p1List.push(v1.x, v1.y, v1.z);
+                    p2List.push(v2.x, v2.y, v2.z);
+                  }
+                }
+              }
+            }
+          }
         }
       }
+
+      const baseGeom = new THREE.CircleGeometry(1, 10);
+      const instGeom = new THREE.InstancedBufferGeometry();
+      instGeom.index = baseGeom.index;
+      instGeom.attributes.position = baseGeom.attributes.position;
+      instGeom.setAttribute("aPos0", new THREE.InstancedBufferAttribute(new Float32Array(p0List), 3));
+      instGeom.setAttribute("aPos1", new THREE.InstancedBufferAttribute(new Float32Array(p1List), 3));
+      instGeom.setAttribute("aPos2", new THREE.InstancedBufferAttribute(new Float32Array(p2List), 3));
+      instGeom.instanceCount = p0List.length / 3;
+
+      const rCoarse = isMobile ? 0.64 : 0.48;
+      const rMid = rCoarse * 0.52;
+      const rFine = rCoarse * 0.27;
+
+      atomicDotMaterial = new THREE.ShaderMaterial({
+        uniforms: {
+          uZoom: { value: 0.5 },
+          uSphereRadius: { value: dotR },
+          uRadii: { value: new THREE.Vector3(rCoarse, rMid, rFine) },
+          uColor0: { value: new THREE.Color(0x646970) },
+          uColor1: { value: new THREE.Color(0x767c84) },
+          uColor2: { value: new THREE.Color(0xa2a8b2) }
+        },
+        vertexShader: `
+          attribute vec3 aPos0;
+          attribute vec3 aPos1;
+          attribute vec3 aPos2;
+
+          uniform float uZoom;
+          uniform float uSphereRadius;
+          uniform vec3 uRadii;
+          uniform vec3 uColor0;
+          uniform vec3 uColor1;
+          uniform vec3 uColor2;
+
+          varying vec3 vColor;
+
+          void main() {
+            // Due suddivisioni fluide con "zone di aggancio" stabili (zero moire)
+            float t1 = smoothstep(0.08, 0.40, uZoom);
+            float t2 = smoothstep(0.60, 0.92, uZoom);
+
+            // Posizione che scivola esattamente sulla superficie sferica
+            vec3 p = mix(aPos0, aPos1, t1);
+            p = mix(p, aPos2, t2);
+            vec3 n = normalize(p);
+            vec3 center = n * uSphereRadius;
+
+            // Raggio che si riduce in sincrono con la suddivisione
+            float rad = mix(uRadii.x, uRadii.y, t1);
+            rad = mix(rad, uRadii.z, t2);
+
+            // Colore che si schiarisce allo zoom per esaltare i pin
+            vec3 col = mix(uColor0, uColor1, t1);
+            vColor = mix(col, uColor2, t2);
+
+            // Base tangente alla sfera per orientare il cerchio piatto sulla superficie
+            vec3 upRef = abs(n.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+            vec3 right = normalize(cross(upRef, n));
+            vec3 up = cross(n, right);
+
+            vec3 worldPos = center + (right * position.x + up * position.y) * rad;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(worldPos, 1.0);
+          }
+        `,
+        fragmentShader: `
+          varying vec3 vColor;
+          void main() {
+            gl_FragColor = vec4(vColor, 1.0);
+          }
+        `,
+        transparent: false,
+        side: THREE.FrontSide
+      });
+
+      const mesh = new THREE.Mesh(instGeom, atomicDotMaterial);
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+    }
+
+    function updateAtomicZoom() {
+      if (!atomicDotMaterial) return;
+      const dist = camera.position.length();
+      // dist 310 -> 0.0 (coarse), dist 225 -> 0.5 (medium stabile), dist 140 -> 1.0 (fine)
+      const norm = THREE.MathUtils.clamp((310 - dist) / (310 - 140), 0, 1);
+      atomicDotMaterial.uniforms.uZoom.value = norm;
     }
 
     function renderPinsDOM(items) {
@@ -906,7 +924,7 @@
             selectTrip(d.viaggio, d.photos[0]);
           } else {
             const group = pins.filter(p => p.viaggio === d.viaggio);
-            flyTo(d.lat, d.lng, 152, 800);
+            flyTo(d.lat, d.lng, 145, 850);
             openGlobeCard(d, group);
           }
         });
@@ -984,7 +1002,7 @@
         .then(res => res.json())
         .then(worldData => {
           const land = topojson.feature(worldData, worldData.objects.land);
-          initFiveLevelLOD(land);
+          addAtomicSubdivisionDots(land);
         })
         .catch(err => console.error("Errore caricamento mappa:", err));
 
@@ -1009,7 +1027,7 @@
         }
 
         controls.update();
-        updateLODVisibility();
+        updateAtomicZoom();
         renderer.render(scene, camera);
         updatePinPositions();
       }
@@ -1066,7 +1084,7 @@
         renderPinsDOM(group);
         if (group.length) {
           const target = focusPin || group[0];
-          flyTo(target.lat, target.lng, 155, 850);
+          flyTo(target.lat, target.lng, 145, 900);
           openGlobeCard(target, group);
         }
       }
