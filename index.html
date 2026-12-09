@@ -5,10 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Giacomo Parravicini — Archivio &amp; Portfolio</title>
 
-  <!-- Font: DM Sans (UI pulita), Inter Black & Bricolage Grotesque (Titoli), IBM Plex Mono (Date/Ticket) -->
+  <!-- Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,300&family=IBM+Plex+Mono:wght@400;500&family=Inter:ital,wght@0,800;0,900;1,900&display=swap" rel="stylesheet">
+
+  <!-- Librerie 3D Globe (Modulo 2) -->
+  <script src="https://unpkg.com/topojson-client@3"></script>
+  <script src="https://unpkg.com/globe.gl"></script>
 
   <style>
     :root {
@@ -57,7 +61,6 @@
       min-height: 66px;
     }
 
-    /* Logo vettoriale SVG */
     .brand {
       display: inline-flex;
       align-items: center;
@@ -114,10 +117,7 @@
       transition: border-color 0.15s, background 0.15s;
     }
 
-    .icon-btn:hover {
-      border-color: var(--ink);
-      background: #f5f5f5;
-    }
+    .icon-btn:hover { border-color: var(--ink); background: #f5f5f5; }
 
     .lang-btn {
       height: 38px;
@@ -133,10 +133,7 @@
       transition: border-color 0.15s, background 0.15s;
     }
 
-    .lang-btn:hover {
-      border-color: var(--ink);
-      background: #f5f5f5;
-    }
+    .lang-btn:hover { border-color: var(--ink); background: #f5f5f5; }
 
     .btn-black {
       background: var(--ink);
@@ -152,19 +149,10 @@
       transition: background 0.15s, color 0.15s;
     }
 
-    .btn-black:hover {
-      background: #ffffff;
-      color: var(--ink);
-    }
+    .btn-black:hover { background: #ffffff; color: var(--ink); }
 
     /* Search Bar Mode */
-    .search-bar-wrap {
-      display: none;
-      flex: 1;
-      align-items: center;
-      gap: 16px;
-    }
-
+    .search-bar-wrap { display: none; flex: 1; align-items: center; gap: 16px; }
     .search-input-box {
       flex: 1;
       display: flex;
@@ -175,7 +163,6 @@
       padding: 7px 14px;
       background: #ffffff;
     }
-
     .search-input-box input {
       border: none;
       outline: none;
@@ -185,7 +172,6 @@
       color: var(--ink);
       background: transparent;
     }
-
     .search-close-btn {
       background: none;
       border: none;
@@ -197,15 +183,9 @@
       cursor: pointer;
       padding: 4px;
     }
-
     .topbar.search-open .nav-links,
-    .topbar.search-open .topbar-right {
-      display: none;
-    }
-
-    .topbar.search-open .search-bar-wrap {
-      display: flex;
-    }
+    .topbar.search-open .topbar-right { display: none; }
+    .topbar.search-open .search-bar-wrap { display: flex; }
 
     /* ================= MARQUEE INFINITO ================= */
     .marquee-bar {
@@ -216,23 +196,17 @@
       padding: 9px 0;
       user-select: none;
     }
-
     .marquee-track {
       display: flex;
       width: max-content;
       gap: 10px;
       animation: marqueeScroll 38s linear infinite;
     }
-
-    .marquee-bar:hover .marquee-track {
-      animation-play-state: paused;
-    }
-
+    .marquee-bar:hover .marquee-track { animation-play-state: paused; }
     @keyframes marqueeScroll {
       0% { transform: translateX(0); }
       100% { transform: translateX(-50%); }
     }
-
     .marquee-pill {
       display: inline-flex;
       align-items: center;
@@ -247,11 +221,7 @@
       white-space: nowrap;
       transition: transform 0.15s ease;
     }
-
-    .marquee-pill:hover {
-      transform: translateY(-1px);
-    }
-
+    .marquee-pill:hover { transform: translateY(-1px); }
     .marquee-date {
       font-family: "IBM Plex Mono", monospace;
       font-size: 0.72rem;
@@ -261,18 +231,8 @@
     }
 
     /* ================= INTRO + FILTER BAR ================= */
-    .intro-block {
-      padding: 36px 28px 20px;
-      max-width: 820px;
-    }
-
-    .intro-eyebrow {
-      font-size: 0.85rem;
-      font-weight: 500;
-      color: var(--muted);
-      margin-bottom: 12px;
-    }
-
+    .intro-block { padding: 36px 28px 20px; max-width: 820px; }
+    .intro-eyebrow { font-size: 0.85rem; font-weight: 500; color: var(--muted); margin-bottom: 12px; }
     .intro-text {
       font-size: clamp(1.15rem, 2vw, 1.5rem);
       line-height: 1.38;
@@ -308,12 +268,7 @@
       cursor: pointer;
       transition: border-color 0.15s;
     }
-
-    .filter-select:hover,
-    .filter-select:focus {
-      border-color: var(--ink);
-      outline: none;
-    }
+    .filter-select:hover, .filter-select:focus { border-color: var(--ink); outline: none; }
 
     .filter-check {
       display: inline-flex;
@@ -325,14 +280,7 @@
       cursor: pointer;
       user-select: none;
     }
-
-    .filter-check input {
-      width: 18px;
-      height: 18px;
-      accent-color: var(--ink);
-      cursor: pointer;
-    }
-
+    .filter-check input { width: 18px; height: 18px; accent-color: var(--ink); cursor: pointer; }
     .filter-count {
       margin-left: auto;
       font-family: "IBM Plex Mono", monospace;
@@ -340,32 +288,167 @@
       color: var(--muted);
     }
 
-    /* ================= BANNER VIAGGI (MODULO 2 READY) ================= */
-    .globe-banner {
-      background: #111111;
+    /* ================= MODULO 2: MAPPAMONDO 3D ================= */
+    .globe-section {
+      position: relative;
+      background: #0d0d0d;
       color: #ffffff;
-      padding: 22px 28px;
+      border-bottom: 1px solid var(--ink);
+      overflow: hidden;
+    }
+
+    .globe-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 28px;
+      border-bottom: 1px solid #262626;
+      background: #111111;
+    }
+
+    .globe-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .globe-chip {
+      font-family: "DM Sans", sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 3px;
+      border: 1px solid #444444;
+      background: transparent;
+      color: #eeeeee;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .globe-chip:hover,
+    .globe-chip.active {
+      background: #ffffff;
+      color: var(--ink);
+      border-color: #ffffff;
+    }
+
+    .globe-hint {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.74rem;
+      color: #999999;
+    }
+
+    .globe-viewport {
+      position: relative;
+      width: 100%;
+      height: 580px;
+      cursor: grab;
+    }
+
+    .globe-viewport:active { cursor: grabbing; }
+
+    /* Scheda foto flottante quando clicchi un pin */
+    .globe-card {
+      position: absolute;
+      left: 28px;
+      bottom: 28px;
+      width: 330px;
+      max-width: calc(100% - 56px);
+      background: #ffffff;
+      color: var(--ink);
+      border: 1.5px solid var(--ink);
+      border-radius: 4px;
+      overflow: hidden;
+      z-index: 20;
+      display: none;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .globe-card.open { display: block; }
+
+    .globe-card-img-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #1a1a1a;
+      cursor: zoom-in;
+      overflow: hidden;
+    }
+
+    .globe-card-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .globe-card-close {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 3px;
+      background: #ffffff;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .globe-card-body { padding: 14px 16px 16px; }
+
+    .globe-card-meta {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 16px;
-      border-bottom: 1px solid var(--ink);
-    }
-
-    .globe-banner p {
-      font-size: 0.92rem;
-      color: #cccccc;
-      margin-top: 4px;
-    }
-
-    .globe-badge {
       font-family: "IBM Plex Mono", monospace;
-      font-size: 0.78rem;
-      border: 1px solid #ffffff;
-      padding: 6px 12px;
-      text-transform: uppercase;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 6px;
     }
+
+    .globe-card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 4px;
+    }
+
+    .globe-card-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .globe-card-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .globe-card-btn {
+      font-family: "DM Sans", sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 7px 11px;
+      border: 1px solid var(--ink);
+      border-radius: 3px;
+      background: var(--ink);
+      color: #ffffff;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .globe-card-btn.secondary {
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    .globe-card-btn:hover { opacity: 0.85; }
 
     /* ================= COLOR BLOCKING BANDS ================= */
     .band {
@@ -376,7 +459,6 @@
       transition: filter 0.15s ease;
       border-bottom: 1px solid rgba(0, 0, 0, 0.12);
     }
-
     .band:hover { filter: brightness(0.97); }
 
     .bg-giallo { background: var(--c-giallo); }
@@ -391,7 +473,6 @@
     .bg-rosa { background: var(--c-rosa); }
     .bg-grigio { background: var(--c-grigio); }
 
-    /* Ticket bianco in alto a sinistra */
     .ticket {
       display: inline-flex;
       flex-direction: column;
@@ -401,20 +482,13 @@
       border-radius: 3px;
       align-self: flex-start;
     }
-
     .ticket-date {
       font-family: "IBM Plex Mono", monospace;
       font-size: 0.78rem;
       font-weight: 500;
       letter-spacing: 0.01em;
     }
-
-    .ticket-tags {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
+    .ticket-tags { display: flex; gap: 6px; flex-wrap: wrap; }
     .tag-box {
       font-size: 0.76rem;
       font-weight: 500;
@@ -425,7 +499,6 @@
       line-height: 1.3;
     }
 
-    /* FASCIA HERO */
     .band-hero {
       min-height: 440px;
       padding: 28px;
@@ -433,7 +506,6 @@
       flex-direction: column;
       justify-content: space-between;
     }
-
     .band-hero-center {
       text-align: center;
       margin: 28px auto 48px;
@@ -443,7 +515,6 @@
       align-items: center;
       gap: 20px;
     }
-
     .hero-thumb {
       max-width: 220px;
       max-height: 150px;
@@ -451,40 +522,11 @@
       display: block;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
     }
-
-    .band-title {
-      line-height: 1.02;
-      letter-spacing: -0.03em;
-      word-break: break-word;
-    }
-
-    /* 4 Stili Tipografici nitidi */
-    .t-italic-light {
-      font-family: "DM Sans", sans-serif;
-      font-size: clamp(2.6rem, 6.5vw, 5.6rem);
-      font-weight: 300;
-      font-style: italic;
-    }
-    .t-bold-italic {
-      font-family: "Inter", sans-serif;
-      font-size: clamp(2.8rem, 6.8vw, 5.8rem);
-      font-weight: 900;
-      font-style: italic;
-      letter-spacing: -0.035em;
-    }
-    .t-thin-upright {
-      font-family: "Bricolage Grotesque", sans-serif;
-      font-size: clamp(2.6rem, 6.2vw, 5.4rem);
-      font-weight: 300;
-      font-style: normal;
-    }
-    .t-heavy-caps {
-      font-family: "Inter", sans-serif;
-      font-size: clamp(2.8rem, 7vw, 6.2rem);
-      font-weight: 900;
-      text-transform: uppercase;
-      letter-spacing: -0.035em;
-    }
+    .band-title { line-height: 1.02; letter-spacing: -0.03em; word-break: break-word; }
+    .t-italic-light { font-family: "DM Sans", sans-serif; font-size: clamp(2.6rem, 6.5vw, 5.6rem); font-weight: 300; font-style: italic; }
+    .t-bold-italic { font-family: "Inter", sans-serif; font-size: clamp(2.8rem, 6.8vw, 5.8rem); font-weight: 900; font-style: italic; letter-spacing: -0.035em; }
+    .t-thin-upright { font-family: "Bricolage Grotesque", sans-serif; font-size: clamp(2.6rem, 6.2vw, 5.4rem); font-weight: 300; font-style: normal; }
+    .t-heavy-caps { font-family: "Inter", sans-serif; font-size: clamp(2.8rem, 7vw, 6.2rem); font-weight: 900; text-transform: uppercase; letter-spacing: -0.035em; }
 
     .band-subtitle {
       font-size: 0.88rem;
@@ -494,7 +536,6 @@
       max-width: 700px;
     }
 
-    /* FASCIA COMPACT */
     .band-compact {
       padding: 18px 28px;
       display: grid;
@@ -502,7 +543,6 @@
       align-items: center;
       gap: 20px;
     }
-
     .compact-title {
       font-family: "DM Sans", sans-serif;
       text-align: center;
@@ -510,7 +550,6 @@
       font-weight: 700;
       letter-spacing: -0.02em;
     }
-
     .compact-action {
       justify-self: end;
       background: #ffffff;
@@ -530,27 +569,9 @@
       flex-direction: column;
       justify-content: space-between;
     }
-
-    .detail-hero-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
-    }
-
-    .detail-caption {
-      text-align: center;
-      font-size: 0.76rem;
-      opacity: 0.85;
-      margin-top: 12px;
-    }
-
-    .detail-container {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 48px 28px 96px;
-    }
-
+    .detail-hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .detail-caption { text-align: center; font-size: 0.76rem; opacity: 0.85; margin-top: 12px; }
+    .detail-container { max-width: 1240px; margin: 0 auto; padding: 48px 28px 96px; }
     .detail-abstract {
       font-size: clamp(1.35rem, 2.5vw, 2.05rem);
       line-height: 1.32;
@@ -559,23 +580,9 @@
       margin-bottom: 48px;
       max-width: 1050px;
     }
-
-    .detail-grid {
-      display: grid;
-      grid-template-columns: 1.35fr 0.9fr;
-      gap: 64px;
-      align-items: start;
-    }
-
-    .detail-body p {
-      font-size: 1rem;
-      line-height: 1.68;
-      margin-bottom: 18px;
-      color: #222222;
-    }
-
+    .detail-grid { display: grid; grid-template-columns: 1.35fr 0.9fr; gap: 64px; align-items: start; }
+    .detail-body p { font-size: 1rem; line-height: 1.68; margin-bottom: 18px; color: #222222; }
     .dashboard { border-top: 1px solid var(--line); }
-
     .dash-row {
       display: grid;
       grid-template-columns: 130px 1fr;
@@ -584,86 +591,20 @@
       border-bottom: 1px solid var(--line);
       font-size: 0.9rem;
     }
-
     .dash-label { font-weight: 700; }
-
-    .dash-val {
-      color: #222222;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .section-divider {
-      margin-top: 64px;
-      padding-top: 28px;
-      border-top: 1px solid var(--ink);
-    }
-
-    .section-heading {
-      font-family: "DM Sans", sans-serif;
-      font-size: 1.4rem;
-      font-weight: 700;
-      margin-bottom: 24px;
-      letter-spacing: -0.02em;
-    }
-
-    .gallery-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 18px;
-    }
-
+    .dash-val { color: #222222; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .section-divider { margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--ink); }
+    .section-heading { font-family: "DM Sans", sans-serif; font-size: 1.4rem; font-weight: 700; margin-bottom: 24px; letter-spacing: -0.02em; }
+    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
     .gallery-item { cursor: zoom-in; overflow: hidden; background: #f4f4f4; }
-    .gallery-item img {
-      width: 100%;
-      aspect-ratio: 4 / 3;
-      object-fit: cover;
-      display: block;
-      transition: transform 0.25s ease;
-    }
+    .gallery-item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; transition: transform 0.25s ease; }
     .gallery-item:hover img { transform: scale(1.03); }
     .gallery-cap { font-size: 0.78rem; color: var(--muted); padding: 8px 2px 4px; background: #ffffff; }
-
-    .download-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-      gap: 24px;
-    }
-
-    .dl-card {
-      aspect-ratio: 1 / 1.05;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      color: var(--ink);
-    }
-
-    .dl-meta {
-      display: flex;
-      gap: 6px;
-      font-family: "IBM Plex Mono", monospace;
-      font-size: 0.74rem;
-    }
-
-    .dl-meta span {
-      border: 1px solid var(--ink);
-      padding: 3px 7px;
-      border-radius: 2px;
-    }
-
-    .dl-title {
-      font-family: "DM Sans", sans-serif;
-      font-size: 1.45rem;
-      font-weight: 700;
-      text-align: center;
-      line-height: 1.15;
-      letter-spacing: -0.02em;
-      padding: 12px 6px;
-    }
-
+    .download-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 24px; }
+    .dl-card { aspect-ratio: 1 / 1.05; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; color: var(--ink); }
+    .dl-meta { display: flex; gap: 6px; font-family: "IBM Plex Mono", monospace; font-size: 0.74rem; }
+    .dl-meta span { border: 1px solid var(--ink); padding: 3px 7px; border-radius: 2px; }
+    .dl-title { font-family: "DM Sans", sans-serif; font-size: 1.45rem; font-weight: 700; text-align: center; line-height: 1.15; letter-spacing: -0.02em; padding: 12px 6px; }
     .dl-btn {
       display: block;
       width: 100%;
@@ -677,7 +618,6 @@
       border-radius: 3px;
       transition: background 0.15s, color 0.15s;
     }
-
     .dl-btn:hover { background: var(--ink); color: #ffffff; }
 
     /* ================= LIGHTBOX ================= */
@@ -735,6 +675,8 @@
       .compact-action { justify-self: start; }
       .detail-grid { grid-template-columns: 1fr; gap: 36px; }
       .filter-count { margin-left: 0; width: 100%; }
+      .globe-viewport { height: 460px; }
+      .globe-card { left: 16px; bottom: 16px; width: calc(100% - 32px); }
     }
   </style>
 </head>
@@ -764,7 +706,6 @@
       <a href="#cv" class="btn-black" data-nav="cv">CV / Info</a>
     </div>
 
-    <!-- Barra di ricerca a tutta larghezza -->
     <div class="search-bar-wrap">
       <div class="search-input-box">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -777,7 +718,7 @@
     </div>
   </header>
 
-  <!-- Barra scorrevole infinita con tutti i box dell'archivio -->
+  <!-- Barra scorrevole infinita -->
   <div class="marquee-bar" aria-label="Indice scorrevole">
     <div class="marquee-track" id="marquee-track"></div>
   </div>
@@ -798,7 +739,9 @@
     <button class="lb-next" id="lb-next" aria-label="Successiva">→</button>
   </div>
 
+  <!-- Database Archivio + Pin GPS Viaggi -->
   <script src="archivio.js"></script>
+  <script src="viaggi.js"></script>
 
   <script>
     const I18N = {
@@ -826,11 +769,12 @@
         gallery: "Galleria",
         materials: "Materiali & Download",
         empty: "Nessun elemento trovato.",
-        globe_title: "Modalità Mappamondo 3D & Metadati EXIF",
-        globe_desc: "Qui integreremo il globo interattivo che posiziona in automatico le tue foto dalle coordinate GPS (Modulo 2).",
-        globe_badge: "Prossimo Modulo",
         cv_updated: "Aggiornato 12.2026",
-        search_results: "Risultati per"
+        search_results: "Risultati per",
+        world_view: "Vista Mondo",
+        globe_hint: "Trascina per ruotare · Scorri per zoomare · Clicca un pin",
+        fullscreen: "Schermo intero",
+        open_story: "Apri raccolta →"
       },
       en: {
         nav_archivio: "Archive",
@@ -856,11 +800,12 @@
         gallery: "Gallery",
         materials: "Materials & Downloads",
         empty: "No items found.",
-        globe_title: "3D Globe Mode & EXIF Metadata",
-        globe_desc: "Here we will integrate the interactive globe that automatically places your photos via GPS coordinates (Module 2).",
-        globe_badge: "Next Module",
         cv_updated: "Updated 12.2026",
-        search_results: "Results for"
+        search_results: "Results for",
+        world_view: "World View",
+        globe_hint: "Drag to rotate · Scroll to zoom · Click a pin",
+        fullscreen: "Fullscreen",
+        open_story: "Open album →"
       }
     };
 
@@ -870,6 +815,8 @@
     let searchQuery = "";
     let currentGallery = [];
     let currentLbIndex = 0;
+    let activeGlobeResize = null;
+    let cachedWorldPolygons = null;
 
     const app = document.getElementById("app");
     const topbar = document.getElementById("topbar");
@@ -880,7 +827,6 @@
     document.getElementById("footer-right").textContent = SITE_CONFIG.email;
 
     function t(key) { return I18N[lang][key] || key; }
-
     function field(obj, key) {
       if (lang === "en" && obj[key + "_en"]) return obj[key + "_en"];
       return obj[key] || "";
@@ -1005,6 +951,147 @@
       `;
     }
 
+    // ================= MODULO 2: INIZIALIZZAZIONE MAPPAMONDO 3D =================
+    function initTravelGlobe() {
+      const container = document.getElementById("globe-viewport");
+      if (!container || typeof Globe === "undefined") return;
+
+      const pins = (typeof VIAGGI_PINS !== "undefined" && Array.isArray(VIAGGI_PINS)) ? VIAGGI_PINS : [];
+
+      if (activeGlobeResize) {
+        window.removeEventListener("resize", activeGlobeResize);
+        activeGlobeResize = null;
+      }
+
+      const world = Globe()(container)
+        .width(container.clientWidth)
+        .height(container.clientHeight)
+        .backgroundColor("#0d0d0d")
+        .showAtmosphere(true)
+        .atmosphereColor("#81d4e6")
+        .atmosphereAltitude(0.14)
+        .polygonCapColor(() => "#262626")
+        .polygonSideColor(() => "#161616")
+        .polygonStrokeColor(() => "#555555")
+        .polygonAltitude(0.008)
+        .pointsData(pins)
+        .pointLat("lat")
+        .pointLng("lng")
+        .pointColor(d => d.colore || "#e6e72a")
+        .pointAltitude(0.05)
+        .pointRadius(0.55)
+        .pointLabel(d => `
+          <div style="background:#fff;color:#0f0f0f;padding:6px 9px;border:1px solid #0f0f0f;border-radius:3px;font-family:'DM Sans',sans-serif;font-size:12px;">
+            <strong style="display:block;">${d.titolo}</strong>
+            <span style="color:#555;font-size:11px;">${d.citta} · ${d.data}</span>
+          </div>
+        `)
+        .ringColor(() => t => `rgba(230, 231, 42, ${1 - t})`)
+        .ringMaxRadius(3.5)
+        .ringPropagationSpeed(1.8)
+        .ringRepeatPeriod(1200)
+        .onPointClick(pin => {
+          world.pointOfView({ lat: pin.lat, lng: pin.lng, altitude: 0.65 }, 900);
+          world.ringsData([pin]);
+          openGlobeCard(pin, pins);
+        });
+
+      // Colore oceani minimalista scuro
+      const globeMat = world.globeMaterial();
+      if (globeMat && globeMat.color) {
+        globeMat.color.set("#121212");
+        globeMat.shininess = 0.2;
+      }
+
+      // Vista iniziale centrata sull'Europa
+      world.pointOfView({ lat: 48.5, lng: 8.0, altitude: 1.55 }, 0);
+
+      // Carica i confini dei paesi in vettoriale (World Atlas)
+      if (cachedWorldPolygons) {
+        world.polygonsData(cachedWorldPolygons);
+      } else {
+        fetch("https://unpkg.com/world-atlas@2/countries-110m.json")
+          .then(res => res.json())
+          .then(worldData => {
+            cachedWorldPolygons = topojson.feature(worldData, worldData.objects.countries).features;
+            world.polygonsData(cachedWorldPolygons);
+          })
+          .catch(() => {});
+      }
+
+      // Gestione pulsanti rapidi città/viaggio
+      document.querySelectorAll(".globe-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".globe-chip").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          const trip = btn.dataset.trip;
+
+          if (trip === "all") {
+            world.pointsData(pins);
+            world.ringsData([]);
+            world.pointOfView({ lat: 48.5, lng: 8.0, altitude: 1.55 }, 900);
+            document.getElementById("globe-card").classList.remove("open");
+          } else {
+            const group = pins.filter(p => p.viaggio === trip);
+            world.pointsData(group);
+            if (group.length) {
+              const avgLat = group.reduce((s, p) => s + p.lat, 0) / group.length;
+              const avgLng = group.reduce((s, p) => s + p.lng, 0) / group.length;
+              world.pointOfView({ lat: avgLat, lng: avgLng, altitude: 0.75 }, 900);
+              world.ringsData([group[0]]);
+              openGlobeCard(group[0], group);
+            }
+          }
+        });
+      });
+
+      document.getElementById("globe-card-close").onclick = () => {
+        document.getElementById("globe-card").classList.remove("open");
+        world.ringsData([]);
+      };
+
+      activeGlobeResize = () => {
+        if (!container) return;
+        world.width(container.clientWidth);
+        world.height(container.clientHeight);
+      };
+      window.addEventListener("resize", activeGlobeResize);
+    }
+
+    function openGlobeCard(pin, groupPins) {
+      const card = document.getElementById("globe-card");
+      if (!card) return;
+
+      document.getElementById("gc-img").src = pin.foto;
+      document.getElementById("gc-date").textContent = pin.data;
+      document.getElementById("gc-coords").textContent = `${pin.lat.toFixed(3)}°N, ${pin.lng.toFixed(3)}°E`;
+      document.getElementById("gc-title").textContent = pin.titolo;
+      document.getElementById("gc-sub").textContent = `${pin.citta}${pin.fotocamera ? " · " + pin.fotocamera : ""}`;
+
+      const openFull = () => {
+        currentGallery = groupPins.map(p => ({
+          url: p.foto,
+          caption: `${p.titolo} — ${p.citta} (${p.data})`
+        }));
+        const idx = Math.max(0, groupPins.findIndex(p => p.id === pin.id));
+        openLightbox(idx);
+      };
+
+      document.getElementById("gc-img-wrap").onclick = openFull;
+      document.getElementById("gc-full-btn").onclick = openFull;
+
+      const storyBtn = document.getElementById("gc-story-btn");
+      if (pin.linkArchivio) {
+        storyBtn.style.display = "inline-block";
+        storyBtn.href = `#item/${pin.linkArchivio}`;
+      } else {
+        storyBtn.style.display = "none";
+      }
+
+      card.classList.add("open");
+    }
+
+    // ================= VISTE PRINCIPALI =================
     function renderListView(section) {
       setActiveNav(section);
 
@@ -1044,18 +1131,46 @@
         </section>
       ` : "";
 
-      const viaggiBanner = section === "viaggi" && !searchQuery ? `
-        <div class="globe-banner">
-          <div>
-            <strong>${t("globe_title")}</strong>
-            <p>${t("globe_desc")}</p>
+      const pins = (typeof VIAGGI_PINS !== "undefined" && Array.isArray(VIAGGI_PINS)) ? VIAGGI_PINS : [];
+      const trips = [...new Set(pins.map(p => p.viaggio).filter(Boolean))];
+
+      const globeHTML = section === "viaggi" && !searchQuery ? `
+        <section class="globe-section">
+          <div class="globe-toolbar">
+            <div class="globe-chips">
+              <button class="globe-chip active" data-trip="all">${t("world_view")} (${pins.length})</button>
+              ${trips.map(tr => `<button class="globe-chip" data-trip="${tr}">${tr}</button>`).join("")}
+            </div>
+            <span class="globe-hint">${t("globe_hint")}</span>
           </div>
-          <span class="globe-badge">${t("globe_badge")}</span>
-        </div>
+
+          <div class="globe-viewport" id="globe-viewport"></div>
+
+          <div class="globe-card" id="globe-card">
+            <div class="globe-card-img-wrap" id="gc-img-wrap">
+              <img id="gc-img" src="" alt="">
+              <button class="globe-card-close" id="globe-card-close" aria-label="Chiudi">×</button>
+            </div>
+            <div class="globe-card-body">
+              <div class="globe-card-meta">
+                <span id="gc-date"></span>
+                <span id="gc-coords"></span>
+              </div>
+              <div class="globe-card-title" id="gc-title"></div>
+              <div class="globe-card-sub" id="gc-sub"></div>
+              <div class="globe-card-actions">
+                <button class="globe-card-btn" id="gc-full-btn">${t("fullscreen")}</button>
+                <a class="globe-card-btn secondary" id="gc-story-btn" href="#archivio">${t("open_story")}</a>
+              </div>
+            </div>
+          </div>
+        </section>
       ` : "";
 
       app.innerHTML = `
         ${introHTML}
+        ${globeHTML}
+
         <div class="filter-bar">
           <select class="filter-select" id="f-anno">
             ${years.map(y => `<option value="${y}" ${filterState.anno === y ? "selected" : ""}>${y}</option>`).join("")}
@@ -1089,12 +1204,14 @@
           </span>
         </div>
 
-        ${viaggiBanner}
-
         <main>
           ${filtered.length ? filtered.map(renderBand).join("") : `<div class="empty-state">${t("empty")}</div>`}
         </main>
       `;
+
+      if (section === "viaggi" && !searchQuery) {
+        requestAnimationFrame(initTravelGlobe);
+      }
 
       document.getElementById("f-anno").addEventListener("change", e => { filterState.anno = e.target.value; renderListView(section); });
       const fTipo = document.getElementById("f-tipo");
