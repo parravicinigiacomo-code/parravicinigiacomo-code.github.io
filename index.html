@@ -178,9 +178,10 @@
     .btn-black:hover { background: #ffffff; color: var(--ink); }
 
     /* Search Bar Mode */
-    .search-bar-wrap { display: none; flex: 1; align-items: center; gap: 14px; }
+    .search-bar-wrap { display: none; flex: 1; align-items: center; gap: 14px; min-width: 0; }
     .search-input-box {
       flex: 1;
+      min-width: 0;
       display: flex;
       align-items: center;
       gap: 10px;
@@ -190,10 +191,12 @@
       padding: 6px 12px;
       background: #ffffff;
     }
+    .search-input-box svg { flex-shrink: 0; }
     .search-input-box input {
       border: none;
       outline: none;
       width: 100%;
+      min-width: 0;
       font-family: "DM Sans", sans-serif;
       font-size: 0.9rem;
       color: var(--ink);
@@ -204,11 +207,11 @@
       border: none;
       font-family: "DM Sans", sans-serif;
       font-size: 0.88rem;
-      font-weight: 500;
+      font-weight: 600;
       color: var(--ink);
-      text-decoration: underline;
       cursor: pointer;
-      padding: 4px;
+      padding: 4px 2px;
+      flex-shrink: 0;
     }
     .topbar.search-open .nav-links,
     .topbar.search-open .topbar-right { display: none; }
@@ -298,18 +301,6 @@
       transition: border-color 0.15s;
     }
     .filter-select:hover, .filter-select:focus { border-color: var(--ink); outline: none; }
-
-    .filter-check {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      font-size: 0.88rem;
-      font-weight: 500;
-      margin-left: 10px;
-      cursor: pointer;
-      user-select: none;
-    }
-    .filter-check input { width: 18px; height: 18px; accent-color: var(--ink); cursor: pointer; }
 
     .filter-right {
       margin-left: auto;
@@ -586,6 +577,12 @@
         gap: 0;
         height: auto;
       }
+      .topbar.search-open {
+        padding: 10px 16px;
+        flex-wrap: nowrap;
+      }
+      .topbar.search-open .brand { display: none; }
+
       .brand { order: 1; padding-bottom: 10px; }
       .brand img { height: 15px; }
       .topbar-right { order: 2; gap: 6px; padding-bottom: 10px; }
@@ -610,7 +607,17 @@
       .nav-links::-webkit-scrollbar { display: none; }
       .nav-links a { font-size: 0.84rem; }
 
-      .search-bar-wrap { order: 2; padding-bottom: 10px; }
+      .search-bar-wrap {
+        width: 100%;
+        gap: 12px;
+        padding: 0;
+      }
+      .search-input-box {
+        padding: 8px 12px;
+      }
+      .search-input-box input {
+        font-size: 16px;
+      }
 
       .intro-block { padding: 24px 16px 14px; }
       .filter-bar { padding: 12px 16px 16px; }
@@ -700,7 +707,6 @@
         all_years: "Tutti gli anni",
         filter_type: "Tipo",
         filter_theme: "Tema",
-        only_pdf: "Solo con PDF",
         items_count: "elementi",
         open: "Apri",
         photos: "Foto",
@@ -728,7 +734,6 @@
         all_years: "All years",
         filter_type: "Type",
         filter_theme: "Theme",
-        only_pdf: "PDF available only",
         items_count: "items",
         open: "Open",
         photos: "Photos",
@@ -749,7 +754,7 @@
 
     let lang = localStorage.getItem("site_lang") || "it";
     const CURRENT_YEAR = "2026";
-    let filterState = { anno: CURRENT_YEAR, tipo: "all", tema: "all", onlyDownload: false };
+    let filterState = { anno: CURRENT_YEAR, tipo: "all", tema: "all" };
     let searchQuery = "";
     let currentGallery = [];
     let currentLbIndex = 0;
@@ -913,7 +918,6 @@
         if (filterState.anno !== "all" && item.anno !== filterState.anno) return false;
         if (filterState.tipo !== "all" && item.tipo !== filterState.tipo) return false;
         if (filterState.tema !== "all" && item.tema !== filterState.tema) return false;
-        if (filterState.onlyDownload && (!item.downloads || item.downloads.length === 0)) return false;
         return true;
       });
 
@@ -966,11 +970,6 @@
             }).join("")}
           </select>
 
-          <label class="filter-check">
-            <input type="checkbox" id="f-dl" ${filterState.onlyDownload ? "checked" : ""}>
-            ${t("only_pdf")}
-          </label>
-
           <div class="filter-right">
             <span class="filter-count">
               ${searchQuery ? `${t("search_results")} "${searchQuery}" · ` : ""}${filtered.length} ${t("items_count")}
@@ -988,7 +987,6 @@
       const fTipo = document.getElementById("f-tipo");
       if (fTipo) fTipo.addEventListener("change", e => { filterState.tipo = e.target.value; renderListView(section); });
       document.getElementById("f-tema").addEventListener("change", e => { filterState.tema = e.target.value; renderListView(section); });
-      document.getElementById("f-dl").addEventListener("change", e => { filterState.onlyDownload = e.target.checked; renderListView(section); });
     }
 
     function renderDetailView(id) {
@@ -1030,7 +1028,7 @@
                   <span>${dl.peso}</span>
                 </div>
                 <div class="dl-title">${dl.titolo}</div>
-                <a class="dl-btn" href="${dl.url}" target="_blank">Download PDF ↓</a>
+                <a class="dl-btn" href="${dl.url}" target="_blank">Download ↓</a>
               </div>
             `).join("")}
           </div>
@@ -1209,7 +1207,7 @@
       } else if (hash === "#cv") {
         renderCVView();
       } else if (["#progetti", "#viaggi", "#lab", "#wip"].includes(hash)) {
-        filterState = { anno: CURRENT_YEAR, tipo: "all", tema: "all", onlyDownload: false };
+        filterState = { anno: CURRENT_YEAR, tipo: "all", tema: "all" };
         renderListView(hash.replace("#", ""));
       } else {
         renderListView("archivio");
