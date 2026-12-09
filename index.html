@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,300&family=IBM+Plex+Mono:wght@400;500&family=Inter:ital,wght@0,800;0,900;1,900&display=swap" rel="stylesheet">
 
-  <!-- Librerie 3D Globe (Modulo 2) -->
+  <!-- Librerie 3D Globe -->
   <script src="https://unpkg.com/topojson-client@3"></script>
   <script src="https://unpkg.com/globe.gl"></script>
 
@@ -288,11 +288,13 @@
       color: var(--muted);
     }
 
-    /* ================= MODULO 2: MAPPAMONDO 3D ================= */
+    /* ================= MAPPAMONDO 3D — TEMA CHIARO + DOT GRID ================= */
     .globe-section {
       position: relative;
-      background: #0d0d0d;
-      color: #ffffff;
+      background-color: #fafafa;
+      background-image: radial-gradient(#c6c6c6 1.15px, transparent 1.15px);
+      background-size: 22px 22px;
+      color: var(--ink);
       border-bottom: 1px solid var(--ink);
       overflow: hidden;
     }
@@ -304,8 +306,8 @@
       flex-wrap: wrap;
       gap: 12px;
       padding: 14px 28px;
-      border-bottom: 1px solid #262626;
-      background: #111111;
+      border-bottom: 1px solid var(--line);
+      background: #ffffff;
     }
 
     .globe-chips {
@@ -316,29 +318,48 @@
     }
 
     .globe-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
       font-family: "DM Sans", sans-serif;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       font-weight: 600;
       padding: 6px 12px;
-      border-radius: 3px;
-      border: 1px solid #444444;
-      background: transparent;
-      color: #eeeeee;
+      border-radius: 4px;
+      border: 1px solid #999999;
+      background: #ffffff;
+      color: var(--ink);
       cursor: pointer;
       transition: all 0.15s ease;
     }
 
-    .globe-chip:hover,
+    .globe-chip-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1px solid var(--ink);
+      display: inline-block;
+    }
+
+    .globe-chip:hover {
+      border-color: var(--ink);
+      background: #f4f4f4;
+    }
+
     .globe-chip.active {
-      background: #ffffff;
-      color: var(--ink);
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .globe-chip.active .globe-chip-dot {
       border-color: #ffffff;
     }
 
     .globe-hint {
       font-family: "IBM Plex Mono", monospace;
       font-size: 0.74rem;
-      color: #999999;
+      color: var(--muted);
     }
 
     .globe-viewport {
@@ -350,7 +371,128 @@
 
     .globe-viewport:active { cursor: grabbing; }
 
-    /* Scheda foto flottante quando clicchi un pin */
+    /* Pin architettonici custom (HTML/SVG) + Hover Album Preview */
+    .map-pin {
+      position: relative;
+      pointer-events: auto;
+      cursor: pointer;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+    }
+
+    .map-pin:hover {
+      z-index: 100;
+    }
+
+    .pin-marker {
+      position: relative;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 1.5px solid var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .pin-marker::before,
+    .pin-marker::after {
+      content: "";
+      position: absolute;
+      background: var(--ink);
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    /* Piccole tacche a mirino architettonico */
+    .pin-marker::before { width: 26px; height: 1px; }
+    .pin-marker::after { width: 1px; height: 26px; }
+
+    .pin-core {
+      position: relative;
+      z-index: 2;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1px solid var(--ink);
+    }
+
+    .map-pin:hover .pin-marker {
+      transform: scale(1.22);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Mini anteprima copertina album al passaggio del mouse */
+    .pin-preview {
+      position: absolute;
+      bottom: calc(100% + 12px);
+      left: 50%;
+      transform: translateX(-50%) translateY(6px);
+      width: 196px;
+      background: #ffffff;
+      border: 1.5px solid var(--ink);
+      border-radius: 4px;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+    }
+
+    .map-pin:hover .pin-preview {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .pin-preview-img {
+      width: 100%;
+      height: 112px;
+      object-fit: cover;
+      display: block;
+      background: #ececec;
+      border-bottom: 1px solid var(--ink);
+    }
+
+    .pin-preview-info {
+      padding: 8px 10px;
+    }
+
+    .pin-preview-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.66rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .pin-preview-badge {
+      padding: 1px 5px;
+      border: 1px solid var(--ink);
+      border-radius: 2px;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .pin-preview-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Scheda album flottante quando clicchi un pin */
     .globe-card {
       position: absolute;
       left: 28px;
@@ -362,9 +504,9 @@
       border: 1.5px solid var(--ink);
       border-radius: 4px;
       overflow: hidden;
-      z-index: 20;
+      z-index: 30;
       display: none;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.14);
     }
 
     .globe-card.open { display: block; }
@@ -373,9 +515,10 @@
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 10;
-      background: #1a1a1a;
+      background: #ececec;
       cursor: zoom-in;
       overflow: hidden;
+      border-bottom: 1px solid var(--ink);
     }
 
     .globe-card-img-wrap img {
@@ -391,7 +534,7 @@
       right: 8px;
       width: 28px;
       height: 28px;
-      border: none;
+      border: 1px solid var(--ink);
       border-radius: 3px;
       background: #ffffff;
       color: var(--ink);
@@ -760,6 +903,7 @@
         items_count: "elementi",
         open: "Apri",
         photos: "Foto",
+        photos_lower: "foto",
         back_index: "← Indice",
         status: "Stato",
         date: "Data",
@@ -771,10 +915,10 @@
         empty: "Nessun elemento trovato.",
         cv_updated: "Aggiornato 12.2026",
         search_results: "Risultati per",
-        world_view: "Vista Mondo",
-        globe_hint: "Trascina per ruotare · Scorri per zoomare · Clicca un pin",
-        fullscreen: "Schermo intero",
-        open_story: "Apri raccolta →"
+        world_view: "Tutti gli album",
+        globe_hint: "Passa sui pin per l'anteprima · Clicca per aprire l'album",
+        open_gallery: "Apri galleria",
+        open_story: "Scheda completa →"
       },
       en: {
         nav_archivio: "Archive",
@@ -791,6 +935,7 @@
         items_count: "items",
         open: "Open",
         photos: "Photos",
+        photos_lower: "photos",
         back_index: "← Index",
         status: "Status",
         date: "Date",
@@ -802,10 +947,10 @@
         empty: "No items found.",
         cv_updated: "Updated 12.2026",
         search_results: "Results for",
-        world_view: "World View",
-        globe_hint: "Drag to rotate · Scroll to zoom · Click a pin",
-        fullscreen: "Fullscreen",
-        open_story: "Open album →"
+        world_view: "All albums",
+        globe_hint: "Hover pins for cover preview · Click to open album",
+        open_gallery: "Open gallery",
+        open_story: "Full story →"
       }
     };
 
@@ -951,12 +1096,47 @@
       `;
     }
 
-    // ================= MODULO 2: INIZIALIZZAZIONE MAPPAMONDO 3D =================
+    // ================= RAGGRUPPAMENTO PIN IN ALBUM =================
+    function buildAlbums(pins) {
+      const map = new Map();
+      pins.forEach(pin => {
+        const key = pin.viaggio || pin.citta || pin.id;
+        if (!map.has(key)) {
+          map.set(key, {
+            isAlbum: true,
+            viaggio: key,
+            citta: pin.citta || key,
+            titolo: key,
+            data: pin.data,
+            lat: pin.lat,
+            lng: pin.lng,
+            colore: pin.colore || "#e6e72a",
+            foto: pin.foto,
+            fotocamera: pin.fotocamera,
+            linkArchivio: pin.linkArchivio || "",
+            photos: []
+          });
+        }
+        const alb = map.get(key);
+        alb.photos.push(pin);
+        if (!alb.linkArchivio && pin.linkArchivio) alb.linkArchivio = pin.linkArchivio;
+      });
+
+      // Calcola coordinate medie dell'album
+      map.forEach(alb => {
+        alb.lat = alb.photos.reduce((s, p) => s + p.lat, 0) / alb.photos.length;
+        alb.lng = alb.photos.reduce((s, p) => s + p.lng, 0) / alb.photos.length;
+      });
+      return Array.from(map.values());
+    }
+
+    // ================= MAPPAMONDO 3D CHIARO + PIN ARCHITETTONICI =================
     function initTravelGlobe() {
       const container = document.getElementById("globe-viewport");
       if (!container || typeof Globe === "undefined") return;
 
       const pins = (typeof VIAGGI_PINS !== "undefined" && Array.isArray(VIAGGI_PINS)) ? VIAGGI_PINS : [];
+      const albums = buildAlbums(pins);
 
       if (activeGlobeResize) {
         window.removeEventListener("resize", activeGlobeResize);
@@ -966,47 +1146,70 @@
       const world = Globe()(container)
         .width(container.clientWidth)
         .height(container.clientHeight)
-        .backgroundColor("#0d0d0d")
-        .showAtmosphere(true)
-        .atmosphereColor("#81d4e6")
-        .atmosphereAltitude(0.14)
-        .polygonCapColor(() => "#262626")
-        .polygonSideColor(() => "#161616")
-        .polygonStrokeColor(() => "#555555")
-        .polygonAltitude(0.008)
-        .pointsData(pins)
-        .pointLat("lat")
-        .pointLng("lng")
-        .pointColor(d => d.colore || "#e6e72a")
-        .pointAltitude(0.05)
-        .pointRadius(0.55)
-        .pointLabel(d => `
-          <div style="background:#fff;color:#0f0f0f;padding:6px 9px;border:1px solid #0f0f0f;border-radius:3px;font-family:'DM Sans',sans-serif;font-size:12px;">
-            <strong style="display:block;">${d.titolo}</strong>
-            <span style="color:#555;font-size:11px;">${d.citta} · ${d.data}</span>
-          </div>
-        `)
-        .ringColor(() => t => `rgba(230, 231, 42, ${1 - t})`)
-        .ringMaxRadius(3.5)
-        .ringPropagationSpeed(1.8)
-        .ringRepeatPeriod(1200)
-        .onPointClick(pin => {
-          world.pointOfView({ lat: pin.lat, lng: pin.lng, altitude: 0.65 }, 900);
-          world.ringsData([pin]);
-          openGlobeCard(pin, pins);
+        .backgroundColor("rgba(0,0,0,0)")
+        .showAtmosphere(false)
+        .showGraticules(true)
+        .polygonCapColor(() => "#e4e4e0")
+        .polygonSideColor(() => "#d2d2ce")
+        .polygonStrokeColor(() => "#181818")
+        .polygonAltitude(0.004)
+        .htmlLat("lat")
+        .htmlLng("lng")
+        .htmlAltitude(0.015)
+        .htmlElement(d => {
+          const el = document.createElement("div");
+          el.className = "map-pin";
+
+          const countText = d.isAlbum
+            ? `${d.photos.length} ${t("photos_lower")}`
+            : d.data;
+
+          el.innerHTML = `
+            <div class="pin-preview">
+              <img class="pin-preview-img" src="${d.foto}" alt="${d.titolo}">
+              <div class="pin-preview-info">
+                <div class="pin-preview-top">
+                  <span>${d.data}</span>
+                  <span class="pin-preview-badge" style="background:${d.colore || '#e6e72a'}">${countText}</span>
+                </div>
+                <div class="pin-preview-title">${d.titolo}</div>
+              </div>
+            </div>
+            <div class="pin-marker">
+              <span class="pin-core" style="background:${d.colore || '#e6e72a'}"></span>
+            </div>
+          `;
+
+          el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (d.isAlbum) {
+              selectTrip(d.viaggio, d.photos[0]);
+            } else {
+              const group = pins.filter(p => p.viaggio === d.viaggio);
+              world.pointOfView({ lat: d.lat, lng: d.lng, altitude: 0.55 }, 800);
+              openGlobeCard(d, group);
+            }
+          });
+
+          return el;
         });
 
-      // Colore oceani minimalista scuro
+      // Materiale sfera chiaro opaco (stile tavola tecnica/architettonica)
       const globeMat = world.globeMaterial();
       if (globeMat && globeMat.color) {
-        globeMat.color.set("#121212");
-        globeMat.shininess = 0.2;
+        globeMat.color.set("#ffffff");
+        if (globeMat.emissive) {
+          globeMat.emissive.set("#ecece8");
+          globeMat.emissiveIntensity = 0.72;
+        }
+        globeMat.shininess = 0;
       }
 
-      // Vista iniziale centrata sull'Europa
+      // Mostra 1 pin per ogni album nella vista iniziale
+      world.htmlElementsData(albums);
       world.pointOfView({ lat: 48.5, lng: 8.0, altitude: 1.55 }, 0);
 
-      // Carica i confini dei paesi in vettoriale (World Atlas)
+      // Carica i confini dei paesi in vettoriale
       if (cachedWorldPolygons) {
         world.polygonsData(cachedWorldPolygons);
       } else {
@@ -1019,35 +1222,32 @@
           .catch(() => {});
       }
 
-      // Gestione pulsanti rapidi città/viaggio
-      document.querySelectorAll(".globe-chip").forEach(btn => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll(".globe-chip").forEach(b => b.classList.remove("active"));
-          btn.classList.add("active");
-          const trip = btn.dataset.trip;
-
-          if (trip === "all") {
-            world.pointsData(pins);
-            world.ringsData([]);
-            world.pointOfView({ lat: 48.5, lng: 8.0, altitude: 1.55 }, 900);
-            document.getElementById("globe-card").classList.remove("open");
-          } else {
-            const group = pins.filter(p => p.viaggio === trip);
-            world.pointsData(group);
-            if (group.length) {
-              const avgLat = group.reduce((s, p) => s + p.lat, 0) / group.length;
-              const avgLng = group.reduce((s, p) => s + p.lng, 0) / group.length;
-              world.pointOfView({ lat: avgLat, lng: avgLng, altitude: 0.75 }, 900);
-              world.ringsData([group[0]]);
-              openGlobeCard(group[0], group);
-            }
-          }
+      function selectTrip(tripName, focusPin = null) {
+        document.querySelectorAll(".globe-chip").forEach(b => {
+          b.classList.toggle("active", b.dataset.trip === tripName);
         });
+
+        if (tripName === "all") {
+          world.htmlElementsData(albums);
+          world.pointOfView({ lat: 48.5, lng: 8.0, altitude: 1.55 }, 850);
+          document.getElementById("globe-card").classList.remove("open");
+        } else {
+          const group = pins.filter(p => p.viaggio === tripName);
+          world.htmlElementsData(group);
+          if (group.length) {
+            const target = focusPin || group[0];
+            world.pointOfView({ lat: target.lat, lng: target.lng, altitude: 0.65 }, 850);
+            openGlobeCard(target, group);
+          }
+        }
+      }
+
+      document.querySelectorAll(".globe-chip").forEach(btn => {
+        btn.addEventListener("click", () => selectTrip(btn.dataset.trip));
       });
 
       document.getElementById("globe-card-close").onclick = () => {
         document.getElementById("globe-card").classList.remove("open");
-        world.ringsData([]);
       };
 
       activeGlobeResize = () => {
@@ -1063,7 +1263,7 @@
       if (!card) return;
 
       document.getElementById("gc-img").src = pin.foto;
-      document.getElementById("gc-date").textContent = pin.data;
+      document.getElementById("gc-date").textContent = `${pin.data} · ${groupPins.length} ${t("photos_lower")}`;
       document.getElementById("gc-coords").textContent = `${pin.lat.toFixed(3)}°N, ${pin.lng.toFixed(3)}°E`;
       document.getElementById("gc-title").textContent = pin.titolo;
       document.getElementById("gc-sub").textContent = `${pin.citta}${pin.fotocamera ? " · " + pin.fotocamera : ""}`;
@@ -1079,6 +1279,7 @@
 
       document.getElementById("gc-img-wrap").onclick = openFull;
       document.getElementById("gc-full-btn").onclick = openFull;
+      document.getElementById("gc-full-btn").textContent = `${t("open_gallery")} (${groupPins.length})`;
 
       const storyBtn = document.getElementById("gc-story-btn");
       if (pin.linkArchivio) {
@@ -1132,14 +1333,19 @@
       ` : "";
 
       const pins = (typeof VIAGGI_PINS !== "undefined" && Array.isArray(VIAGGI_PINS)) ? VIAGGI_PINS : [];
-      const trips = [...new Set(pins.map(p => p.viaggio).filter(Boolean))];
+      const albums = buildAlbums(pins);
 
       const globeHTML = section === "viaggi" && !searchQuery ? `
         <section class="globe-section">
           <div class="globe-toolbar">
             <div class="globe-chips">
-              <button class="globe-chip active" data-trip="all">${t("world_view")} (${pins.length})</button>
-              ${trips.map(tr => `<button class="globe-chip" data-trip="${tr}">${tr}</button>`).join("")}
+              <button class="globe-chip active" data-trip="all">${t("world_view")} (${albums.length})</button>
+              ${albums.map(alb => `
+                <button class="globe-chip" data-trip="${alb.viaggio}">
+                  <span class="globe-chip-dot" style="background:${alb.colore}"></span>
+                  ${alb.viaggio}
+                </button>
+              `).join("")}
             </div>
             <span class="globe-hint">${t("globe_hint")}</span>
           </div>
@@ -1159,7 +1365,7 @@
               <div class="globe-card-title" id="gc-title"></div>
               <div class="globe-card-sub" id="gc-sub"></div>
               <div class="globe-card-actions">
-                <button class="globe-card-btn" id="gc-full-btn">${t("fullscreen")}</button>
+                <button class="globe-card-btn" id="gc-full-btn">${t("open_gallery")}</button>
                 <a class="globe-card-btn secondary" id="gc-story-btn" href="#archivio">${t("open_story")}</a>
               </div>
             </div>
