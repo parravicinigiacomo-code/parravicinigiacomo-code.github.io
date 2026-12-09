@@ -5,646 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Giacomo Parravicini — Archivio &amp; Portfolio</title>
 
-  <!-- Font -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&family=IBM+Plex+Mono:wght@400;500&family=Inter:ital,wght@0,800;0,900;1,900&display=swap" rel="stylesheet">
-
-  <style>
-    :root {
-      --bg: #ffffff;
-      --ink: #0f0f0f;
-      --muted: #666666;
-      --line: #e2e2e2;
-
-      /* Palette Kanal */
-      --c-giallo: #e6e72a;
-      --c-ottanio: #167d9a;
-      --c-rosso: #c7413d;
-      --c-blu: #0077b6;
-      --c-celeste: #81d4e6;
-      --c-lilla: #b9b4dc;
-      --c-arancione: #e34612;
-      --c-arancio-chiaro: #ff8e3c;
-      --c-ocra: #d2a42b;
-      --c-rosa: #ff86c3;
-      --c-grigio: #ececec;
-
-      /* Scala raccordi G2 (Squircle) */
-      --r-sm: 4px;
-      --r-md: 10px;
-      --r-lg: 16px;
-      --r-xl: 26px;
-    }
-
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-
-    body {
-      font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    /* ================= HEADER COMPATTO (SINCRONIZZATO CON MAPPAMONDO) ================= */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 200;
-      background: #ffffff;
-      border-bottom: 1px solid var(--line);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 28px;
-      gap: 20px;
-      height: 58px;
-    }
-
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      text-decoration: none;
-      flex-shrink: 0;
-    }
-
-    .brand img {
-      height: 18px;
-      width: auto;
-      display: block;
-    }
-
-    .nav-links {
-      display: flex;
-      gap: 24px;
-      align-items: center;
-      height: 100%;
-    }
-
-    .nav-links a {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      height: 100%;
-      text-decoration: none;
-      color: var(--muted);
-      font-size: 0.88rem;
-      font-weight: 500;
-      white-space: nowrap;
-      transition: color 0.15s ease;
-    }
-
-    .nav-links a:hover {
-      color: var(--ink);
-    }
-
-    .nav-links a.active {
-      color: var(--ink);
-      font-weight: 600;
-    }
-
-    .nav-links a.active::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 2px;
-      background: var(--ink);
-    }
-
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    /* Controlli principali con raccordo G2 */
-    .icon-btn {
-      width: 34px;
-      height: 34px;
-      border: 1px solid #cccccc;
-      border-radius: var(--r-md);
-      corner-shape: squircle;
-      background: #ffffff;
-      color: var(--ink);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-    }
-
-    .icon-btn:hover { border-color: var(--ink); background: #f5f5f5; }
-
-    .lang-btn {
-      height: 34px;
-      padding: 0 11px;
-      border: 1px solid #cccccc;
-      border-radius: var(--r-md);
-      corner-shape: squircle;
-      background: #ffffff;
-      color: var(--ink);
-      font-family: "DM Sans", sans-serif;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-    }
-
-    .lang-btn:hover { border-color: var(--ink); background: #f5f5f5; }
-
-    .btn-black {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--ink);
-      color: #ffffff;
-      text-decoration: none;
-      font-size: 0.82rem;
-      font-weight: 600;
-      padding: 8px 14px;
-      border-radius: var(--r-md);
-      corner-shape: squircle;
-      white-space: nowrap;
-      border: 1px solid var(--ink);
-      cursor: pointer;
-      transition: background 0.15s, color 0.15s;
-    }
-
-    .btn-black:hover { background: #ffffff; color: var(--ink); }
-
-    /* Search Bar Mode */
-    .search-bar-wrap { display: none; flex: 1; align-items: center; gap: 14px; min-width: 0; }
-    .search-input-box {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      border: 1.5px solid var(--ink);
-      border-radius: var(--r-md);
-      corner-shape: squircle;
-      padding: 6px 12px;
-      background: #ffffff;
-    }
-    .search-input-box svg { flex-shrink: 0; }
-    .search-input-box input {
-      border: none;
-      outline: none;
-      width: 100%;
-      min-width: 0;
-      font-family: "DM Sans", sans-serif;
-      font-size: 0.9rem;
-      color: var(--ink);
-      background: transparent;
-    }
-    .search-close-btn {
-      background: none;
-      border: none;
-      font-family: "DM Sans", sans-serif;
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: var(--ink);
-      cursor: pointer;
-      padding: 4px 2px;
-      flex-shrink: 0;
-    }
-    .topbar.search-open .nav-links,
-    .topbar.search-open .topbar-right { display: none; }
-    .topbar.search-open .search-bar-wrap { display: flex; }
-
-    /* ================= MARQUEE INFINITO (SOLO ARCHIVIO) ================= */
-    .marquee-bar {
-      width: 100%;
-      overflow: hidden;
-      background: #ffffff;
-      border-bottom: 1px solid var(--ink);
-      padding: 9px 0;
-      user-select: none;
-    }
-    .marquee-track {
-      display: flex;
-      width: max-content;
-      gap: 10px;
-      animation: marqueeScroll 38s linear infinite;
-    }
-    .marquee-bar:hover .marquee-track { animation-play-state: paused; }
-    @keyframes marqueeScroll {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
-    }
-    .marquee-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 12px;
-      border: 1px solid var(--ink);
-      border-radius: 10px;
-      corner-shape: squircle;
-      text-decoration: none;
-      color: var(--ink);
-      font-size: 0.8rem;
-      font-weight: 600;
-      white-space: nowrap;
-      transition: transform 0.15s ease;
-    }
-    .marquee-pill:hover { transform: translateY(-1px); }
-    .marquee-date {
-      font-family: "IBM Plex Mono", monospace;
-      font-size: 0.72rem;
-      background: #ffffff;
-      padding: 1px 6px;
-      border-radius: var(--r-sm);
-    }
-
-    /* ================= INTRO + FILTER BAR ================= */
-    .intro-block { padding: 36px 28px 20px; max-width: 820px; }
-    .intro-eyebrow { font-size: 0.85rem; font-weight: 500; color: var(--muted); margin-bottom: 12px; }
-    .intro-text {
-      font-size: clamp(1.15rem, 2vw, 1.5rem);
-      line-height: 1.38;
-      font-weight: 400;
-      letter-spacing: -0.015em;
-      color: var(--ink);
-    }
-
-    .filter-bar {
-      background: #ffffff;
-      border-bottom: 1px solid var(--line);
-      padding: 16px 28px 20px;
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .filter-select {
-      appearance: none;
-      -webkit-appearance: none;
-      font-family: "DM Sans", sans-serif;
-      font-size: 0.88rem;
-      font-weight: 500;
-      padding: 9px 34px 9px 14px;
-      border: 1px solid #999999;
-      border-radius: var(--r-md);
-      corner-shape: squircle;
-      background-color: #ffffff;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230f0f0f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 12px center;
-      color: var(--ink);
-      cursor: pointer;
-      transition: border-color 0.15s;
-    }
-    .filter-select:hover, .filter-select:focus { border-color: var(--ink); outline: none; }
-
-    .filter-right {
-      margin-left: auto;
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .filter-count {
-      font-family: "IBM Plex Mono", monospace;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
-    /* ================= COLOR BLOCKING BANDS ================= */
-    .band {
-      position: relative;
-      width: 100%;
-      color: var(--ink);
-      cursor: pointer;
-      transition: filter 0.15s ease;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.12);
-    }
-    .band:hover { filter: brightness(0.97); }
-
-    .bg-giallo { background: var(--c-giallo); }
-    .bg-ottanio { background: var(--c-ottanio); }
-    .bg-rosso { background: var(--c-rosso); }
-    .bg-blu { background: var(--c-blu); }
-    .bg-celeste { background: var(--c-celeste); }
-    .bg-lilla { background: var(--c-lilla); }
-    .bg-arancione { background: var(--c-arancione); }
-    .bg-arancio-chiaro { background: var(--c-arancio-chiaro); }
-    .bg-ocra { background: var(--c-ocra); }
-    .bg-rosa { background: var(--c-rosa); }
-    .bg-grigio { background: var(--c-grigio); }
-
-    /* Ticket contenitore con raccordo G2, micro-tag interni netti */
-    .ticket {
-      display: inline-flex;
-      flex-direction: column;
-      gap: 6px;
-      background: #ffffff;
-      padding: 10px 12px;
-      border-radius: 14px;
-      corner-shape: squircle;
-      align-self: flex-start;
-    }
-    .ticket-date {
-      font-family: "IBM Plex Mono", monospace;
-      font-size: 0.78rem;
-      font-weight: 500;
-      letter-spacing: 0.01em;
-    }
-    .ticket-tags { display: flex; gap: 6px; flex-wrap: wrap; }
-    .tag-box {
-      font-size: 0.75rem;
-      font-weight: 500;
-      padding: 2px 7px;
-      border: 1px solid var(--ink);
-      border-radius: var(--r-sm);
-      background: #ffffff;
-      line-height: 1.3;
-    }
-
-    .band-hero {
-      min-height: 440px;
-      padding: 28px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .band-hero-center {
-      text-align: center;
-      margin: 28px auto 48px;
-      max-width: 1050px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 20px;
-    }
-    .hero-thumb {
-      max-width: 220px;
-      max-height: 150px;
-      object-fit: cover;
-      display: block;
-      border-radius: var(--r-lg);
-      corner-shape: squircle;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-    }
-    .band-title { line-height: 1.02; letter-spacing: -0.03em; word-break: break-word; }
-    .t-italic-light { font-family: "DM Sans", sans-serif; font-size: clamp(2.6rem, 6.5vw, 5.6rem); font-weight: 300; font-style: italic; }
-    .t-bold-italic { font-family: "Inter", sans-serif; font-size: clamp(2.8rem, 6.8vw, 5.8rem); font-weight: 900; font-style: italic; letter-spacing: -0.035em; }
-    .t-thin-upright { font-family: "Bricolage Grotesque", sans-serif; font-size: clamp(2.6rem, 6.2vw, 5.4rem); font-weight: 300; font-style: normal; }
-    .t-heavy-caps { font-family: "Inter", sans-serif; font-size: clamp(2.8rem, 7vw, 6.2rem); font-weight: 900; text-transform: uppercase; letter-spacing: -0.035em; }
-
-    .band-subtitle {
-      font-size: 0.88rem;
-      font-weight: 500;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      max-width: 700px;
-    }
-
-    .band-compact {
-      padding: 18px 28px;
-      display: grid;
-      grid-template-columns: 260px 1fr 120px;
-      align-items: center;
-      gap: 20px;
-    }
-    .compact-title {
-      font-family: "DM Sans", sans-serif;
-      text-align: center;
-      font-size: clamp(1.1rem, 2vw, 1.45rem);
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-    .compact-action {
-      justify-self: end;
-      background: #ffffff;
-      color: var(--ink);
-      padding: 8px 15px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      border-radius: var(--r-md);
-      corner-shape: squircle;
-      white-space: nowrap;
-    }
-
-    /* ================= DETAIL VIEW ================= */
-    .detail-hero {
-      padding: 28px;
-      min-height: 480px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .detail-hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-    .detail-caption { text-align: center; font-size: 0.76rem; opacity: 0.85; margin-top: 12px; }
-    .detail-container { max-width: 1240px; margin: 0 auto; padding: 48px 28px 96px; }
-    .detail-abstract {
-      font-size: clamp(1.35rem, 2.5vw, 2.05rem);
-      line-height: 1.32;
-      font-weight: 400;
-      letter-spacing: -0.015em;
-      margin-bottom: 48px;
-      max-width: 1050px;
-    }
-    .detail-grid { display: grid; grid-template-columns: 1.35fr 0.9fr; gap: 64px; align-items: start; }
-    .detail-body p { font-size: 1rem; line-height: 1.68; margin-bottom: 18px; color: #222222; }
-    .dashboard { border-top: 1px solid var(--line); }
-    .dash-row {
-      display: grid;
-      grid-template-columns: 130px 1fr;
-      gap: 16px;
-      padding: 14px 0;
-      border-bottom: 1px solid var(--line);
-      font-size: 0.9rem;
-    }
-    .dash-label { font-weight: 700; }
-    .dash-val { color: #222222; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .section-divider { margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--ink); }
-    .section-heading { font-family: "DM Sans", sans-serif; font-size: 1.4rem; font-weight: 700; margin-bottom: 24px; letter-spacing: -0.02em; }
-
-    /* Galleria con raccordi G2 sulle immagini */
-    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
-    .gallery-item { cursor: zoom-in; }
-    .gallery-img-wrap {
-      overflow: hidden;
-      background: #f4f4f4;
-      border-radius: 18px;
-      corner-shape: squircle;
-    }
-    .gallery-img-wrap img {
-      width: 100%;
-      aspect-ratio: 4 / 3;
-      object-fit: cover;
-      display: block;
-      transition: transform 0.25s ease;
-    }
-    .gallery-item:hover .gallery-img-wrap img { transform: scale(1.03); }
-    .gallery-cap { font-size: 0.78rem; color: var(--muted); padding: 8px 2px 4px; background: #ffffff; }
-
-    /* Card Download con raccordo G2 ampio */
-    .download-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 24px; }
-    .dl-card {
-      aspect-ratio: 1 / 1.05;
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      color: var(--ink);
-      border-radius: var(--r-xl);
-      corner-shape: squircle;
-    }
-    .dl-meta { display: flex; gap: 6px; font-family: "IBM Plex Mono", monospace; font-size: 0.74rem; }
-    .dl-meta span { border: 1px solid var(--ink); padding: 3px 7px; border-radius: var(--r-sm); }
-    .dl-title { font-family: "DM Sans", sans-serif; font-size: 1.45rem; font-weight: 700; text-align: center; line-height: 1.15; letter-spacing: -0.02em; padding: 12px 6px; }
-    .dl-btn {
-      display: block;
-      width: 100%;
-      text-align: center;
-      background: #ffffff;
-      color: var(--ink);
-      text-decoration: none;
-      padding: 12px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      border-radius: 13px;
-      corner-shape: squircle;
-      transition: background 0.15s, color 0.15s;
-    }
-    .dl-btn:hover { background: var(--ink); color: #ffffff; }
-
-    /* ================= LIGHTBOX ================= */
-    .lightbox {
-      position: fixed;
-      inset: 0;
-      background: rgba(10, 10, 10, 0.94);
-      z-index: 999;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 32px;
-    }
-    .lightbox.open { display: flex; }
-    .lightbox img {
-      max-width: 92vw;
-      max-height: 80vh;
-      object-fit: contain;
-      border-radius: 12px;
-      corner-shape: squircle;
-    }
-    .lightbox-cap { color: #dddddd; margin-top: 14px; font-size: 0.9rem; text-align: center; }
-    .lb-close, .lb-prev, .lb-next {
-      position: fixed;
-      background: #ffffff;
-      color: var(--ink);
-      border: none;
-      font-size: 1.2rem;
-      font-weight: 700;
-      width: 44px;
-      height: 44px;
-      border-radius: 13px;
-      corner-shape: squircle;
-      cursor: pointer;
-    }
-    .lb-close { top: 20px; right: 24px; }
-    .lb-prev { left: 24px; top: 50%; transform: translateY(-50%); }
-    .lb-next { right: 24px; top: 50%; transform: translateY(-50%); }
-
-    /* ================= FOOTER ================= */
-    footer {
-      border-top: 1px solid var(--ink);
-      padding: 28px;
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 0.85rem;
-      color: var(--muted);
-      background: #ffffff;
-    }
-
-    .empty-state { padding: 80px 28px; text-align: center; color: var(--muted); }
-
-    /* ================= RESPONSIVE MOBILE (HEADER COMPATTO) ================= */
-    @media (max-width: 860px) {
-      .topbar {
-        padding: 10px 16px 0;
-        flex-wrap: wrap;
-        gap: 0;
-        height: auto;
-      }
-      .topbar.search-open {
-        padding: 10px 16px;
-        flex-wrap: nowrap;
-      }
-      .topbar.search-open .brand { display: none; }
-
-      .brand { order: 1; padding-bottom: 10px; }
-      .brand img { height: 15px; }
-      .topbar-right { order: 2; gap: 6px; padding-bottom: 10px; }
-      .icon-btn { width: 32px; height: 32px; }
-      .lang-btn { height: 32px; padding: 0 9px; font-size: 0.76rem; }
-      .btn-black { padding: 6px 11px; font-size: 0.78rem; }
-
-      /* Menu scorrevole su un'unica riga compatta */
-      .nav-links {
-        order: 3;
-        width: calc(100% + 32px);
-        margin: 0 -16px;
-        padding: 0 16px;
-        height: 38px;
-        gap: 18px;
-        overflow-x: auto;
-        flex-wrap: nowrap;
-        border-top: 1px solid var(--line);
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-      }
-      .nav-links::-webkit-scrollbar { display: none; }
-      .nav-links a { font-size: 0.84rem; }
-
-      .search-bar-wrap {
-        width: 100%;
-        gap: 12px;
-        padding: 0;
-      }
-      .search-input-box {
-        padding: 8px 12px;
-      }
-      .search-input-box input {
-        font-size: 16px;
-      }
-
-      .intro-block { padding: 24px 16px 14px; }
-      .filter-bar { padding: 12px 16px 16px; }
-      .band-hero { padding: 20px 16px; min-height: 360px; }
-      .band-compact { grid-template-columns: 1fr; gap: 12px; padding: 16px; }
-      .compact-title { text-align: left; }
-      .compact-action { justify-self: start; }
-      .detail-hero { padding: 20px 16px; min-height: 380px; }
-      .detail-container { padding: 32px 16px 64px; }
-      .detail-grid { grid-template-columns: 1fr; gap: 36px; }
-      .filter-right { margin-left: 0; width: 100%; justify-content: space-between; }
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="animations.css">
 </head>
 <body>
 
   <header class="topbar" id="topbar">
-    <a href="#archivio" class="brand" aria-label="Giacomo Parravicini">
+    <a href="#archivio" class="brand notranslate" aria-label="Giacomo Parravicini">
       <img src="logo.svg" alt="GIACOMO PARRAVICINI">
     </a>
 
     <nav class="nav-links" id="main-nav">
-      <a href="#archivio" data-nav="archivio" data-i18n="nav_archivio">Archivio</a>
-      <a href="#progetti" data-nav="progetti" data-i18n="nav_progetti">Progetti</a>
-      <a href="#viaggi" data-nav="viaggi" data-i18n="nav_viaggi">Viaggi</a>
-      <a href="#lab" data-nav="lab" data-i18n="nav_lab">Lab &amp; Codice</a>
-      <a href="#wip" data-nav="wip" data-i18n="nav_wip">Quaderno / WIP</a>
+      <a href="#archivio" data-nav="archivio">Archivio</a>
+      <a href="#progetti" data-nav="progetti">Progetti</a>
+      <a href="#viaggi" data-nav="viaggi">Viaggi</a>
+      <a href="#lab" data-nav="lab">Lab &amp; Codice</a>
+      <a href="#wip" data-nav="wip">Quaderno / WIP</a>
     </nav>
 
     <div class="topbar-right">
@@ -654,7 +30,12 @@
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
       </button>
-      <button class="lang-btn" id="lang-toggle" title="Switch Language">IT</button>
+
+      <div class="lang-select-wrap notranslate">
+        <button class="lang-btn" id="lang-toggle" title="Cambia lingua">IT</button>
+        <div class="lang-menu" id="lang-menu"></div>
+      </div>
+
       <a href="#cv" class="btn-black" data-nav="cv">CV / Info</a>
     </div>
 
@@ -666,7 +47,7 @@
         </svg>
         <input type="text" id="search-input" placeholder="Cerca progetti, viaggi, luoghi, strumenti...">
       </div>
-      <button class="search-close-btn" id="close-search-btn" data-i18n="close">Chiudi</button>
+      <button class="search-close-btn" id="close-search-btn">Chiudi</button>
     </div>
   </header>
 
@@ -678,8 +59,8 @@
   <div id="app"></div>
 
   <footer id="site-footer">
-    <span id="footer-left">© 2026 Giacomo Parravicini</span>
-    <span id="footer-right">Archivio digitale personale</span>
+    <span id="footer-left" class="notranslate">© 2026 Giacomo Parravicini</span>
+    <span id="footer-right" class="notranslate">Archivio digitale personale</span>
   </footer>
 
   <!-- Lightbox per foto -->
@@ -691,68 +72,11 @@
     <button class="lb-next" id="lb-next" aria-label="Successiva">→</button>
   </div>
 
-  <!-- Database Archivio -->
+  <!-- Database Archivio + Motore Traduzione -->
   <script src="archivio.js"></script>
+  <script src="translate.js"></script>
 
   <script>
-    const I18N = {
-      it: {
-        nav_archivio: "Archivio",
-        nav_progetti: "Progetti",
-        nav_viaggi: "Viaggi",
-        nav_lab: "Lab & Codice",
-        nav_wip: "Quaderno / WIP",
-        close: "Chiudi",
-        search_ph: "Cerca progetti, viaggi, luoghi, strumenti...",
-        all_years: "Tutti gli anni",
-        filter_type: "Tipo",
-        filter_theme: "Tema",
-        items_count: "elementi",
-        open: "Apri",
-        photos: "Foto",
-        back_index: "← Indice",
-        open_globe: "Mappamondo 3D",
-        status: "Stato",
-        date: "Data",
-        type: "Tipo",
-        location: "Luogo",
-        tools: "Strumenti",
-        gallery: "Galleria",
-        materials: "Materiali & Download",
-        empty: "Nessun elemento trovato.",
-        cv_updated: "Aggiornato 12.2026",
-        search_results: "Risultati per"
-      },
-      en: {
-        nav_archivio: "Archive",
-        nav_progetti: "Projects",
-        nav_viaggi: "Travels",
-        nav_lab: "Lab & Code",
-        nav_wip: "Notebook / WIP",
-        close: "Close",
-        search_ph: "Search projects, travels, places, tools...",
-        all_years: "All years",
-        filter_type: "Type",
-        filter_theme: "Theme",
-        items_count: "items",
-        open: "Open",
-        photos: "Photos",
-        back_index: "← Index",
-        open_globe: "3D Globe",
-        status: "Status",
-        date: "Date",
-        type: "Type",
-        location: "Location",
-        tools: "Tools",
-        gallery: "Gallery",
-        materials: "Materials & Downloads",
-        empty: "No items found.",
-        cv_updated: "Updated 12.2026",
-        search_results: "Results for"
-      }
-    };
-
-    let lang = localStorage.getItem("site_lang") || "it";
     const CURRENT_YEAR = "2026";
     let filterState = { anno: CURRENT_YEAR, tipo: "all", tema: "all" };
     let searchQuery = "";
@@ -763,37 +87,14 @@
     const topbar = document.getElementById("topbar");
     const marqueeBar = document.getElementById("marquee-bar");
     const searchInput = document.getElementById("search-input");
-    const langToggle = document.getElementById("lang-toggle");
 
-    document.getElementById("footer-left").textContent = `© 2026 ${SITE_CONFIG.nome} — ${SITE_CONFIG.citta}`;
-    document.getElementById("footer-right").textContent = SITE_CONFIG.email;
-
-    function t(key) { return I18N[lang][key] || key; }
-    function field(obj, key) {
-      if (lang === "en" && obj[key + "_en"]) return obj[key + "_en"];
-      return obj[key] || "";
-    }
-
-    function applyStaticI18n() {
-      document.documentElement.lang = lang;
-      langToggle.textContent = lang.toUpperCase();
-      searchInput.placeholder = t("search_ph");
-      document.querySelectorAll("[data-i18n]").forEach(el => {
-        el.textContent = t(el.dataset.i18n);
-      });
-      renderMarquee();
-    }
-
-    langToggle.addEventListener("click", () => {
-      lang = lang === "it" ? "en" : "it";
-      localStorage.setItem("site_lang", lang);
-      applyStaticI18n();
-      router();
-    });
+    document.getElementById("footer-left").textContent = `© 2026 ${SITE_CONFIG.nome || "Giacomo Parravicini"}${SITE_CONFIG.citta ? " — " + SITE_CONFIG.citta : ""}`;
+    document.getElementById("footer-right").textContent = SITE_CONFIG.email || "";
 
     // ================= SEARCH BAR =================
     document.getElementById("open-search-btn").addEventListener("click", () => {
       topbar.classList.add("search-open");
+      topbar.classList.remove("hero-logo-visible");
       searchInput.focus();
     });
 
@@ -803,6 +104,8 @@
         searchQuery = "";
         searchInput.value = "";
         router();
+      } else {
+        updateHeroScrollState();
       }
     }
 
@@ -821,14 +124,41 @@
       if (e.key === "Escape" && topbar.classList.contains("search-open")) closeSearch();
     });
 
+    // ================= ANIMAZIONE LOGO GIGANTE ALLO SCROLL =================
+    function updateHeroScrollState() {
+      const heroWrap = document.getElementById("archive-wordmark-wrap");
+      if (!heroWrap || topbar.classList.contains("search-open")) {
+        topbar.classList.remove("hero-logo-visible");
+        return;
+      }
+
+      const rect = heroWrap.getBoundingClientRect();
+      const progress = Math.min(1, Math.max(0, (80 - rect.top) / 140));
+      const scale = 1 - progress * 0.28;
+      const opacity = 1 - progress * 0.9;
+
+      heroWrap.style.transform = `scale(${scale.toFixed(3)})`;
+      heroWrap.style.opacity = opacity.toFixed(3);
+
+      // Mostra il logo piccolo nella topbar quando quello grande scorre via
+      if (progress < 0.72) {
+        topbar.classList.add("hero-logo-visible");
+      } else {
+        topbar.classList.remove("hero-logo-visible");
+      }
+    }
+
+    window.addEventListener("scroll", updateHeroScrollState, { passive: true });
+
     // ================= MARQUEE INFINITO =================
     function renderMarquee() {
       const track = document.getElementById("marquee-track");
+      if (!ARCHIVIO.length) { track.innerHTML = ""; return; }
       const pillsHTML = ARCHIVIO.map(item => `
         <a href="#item/${item.id}" class="marquee-pill bg-${item.colore || "grigio"}">
-          <span class="marquee-date">${item.data}</span>
-          <span>${field(item, "titolo")}</span>
-          <span>· ${field(item, "tipo")}</span>
+          <span class="marquee-date notranslate">${item.data}</span>
+          <span>${item.titolo}</span>
+          <span>· ${item.tipo}</span>
         </a>
       `).join("");
       track.innerHTML = pillsHTML + pillsHTML;
@@ -852,43 +182,119 @@
     function renderTicket(item) {
       return `
         <div class="ticket">
-          <div class="ticket-date">${item.data}</div>
+          <div class="ticket-date notranslate">${item.data}</div>
           <div class="ticket-tags">
-            <span class="tag-box">${field(item, "tipo")}</span>
-            <span class="tag-box">${field(item, "tema")}</span>
+            <span class="tag-box">${item.tipo}</span>
+            ${item.tema ? `<span class="tag-box">${item.tema}</span>` : ""}
           </div>
         </div>
       `;
     }
 
+    function buildBandInlineVars(item) {
+      const vars = [];
+      if (item.altezzaFascia) vars.push(`--band-h:${item.altezzaFascia}px`);
+      if (item.scalaTitolo) vars.push(`--title-scale:${item.scalaTitolo}`);
+      if (item.dimCopertina) vars.push(`--cover-w:${item.dimCopertina}px`);
+      return vars.length ? `style="${vars.join(";")}"` : "";
+    }
+
+    function buildTitleHTML(item, tagName, baseClass) {
+      const fontClass = `t-${item.stileTitolo || "italic-light"}`;
+      const anim = item.animazione || "none";
+      if (anim === "marquee-title") {
+        const chunk = `<span>${item.titolo}</span><span>·</span>`;
+        return `<${tagName} class="${baseClass} ${fontClass}"><span class="title-marquee-track">${chunk}${chunk}${chunk}${chunk}</span></${tagName}>`;
+      }
+      return `<${tagName} class="${baseClass} ${fontClass}">${item.titolo}</${tagName}>`;
+    }
+
+    function buildKineticBgHTML(item) {
+      if (item.animazione !== "kinetic-bg") return "";
+      const rep = `<span>${item.titolo}</span>`.repeat(6);
+      return `<div class="kinetic-bg-wrap notranslate" aria-hidden="true"><div class="kinetic-bg-track">${rep}${rep}</div></div>`;
+    }
+
     function renderBand(item) {
       const bgClass = `bg-${item.colore || "grigio"}`;
-      const title = field(item, "titolo");
-      const subtitle = field(item, "sottotitolo");
+      const animClass = item.animazione && item.animazione !== "none" ? `anim-${item.animazione}` : "";
+      const inlineVars = buildBandInlineVars(item);
+      const ratioClass = `ratio-${item.formatoCopertina || "auto"}`;
+      const isFullBleed = item.layout === "fullbleed" && (item.copertina || (item.galleria && item.galleria[0]?.url));
 
-      if (item.layout === "hero") {
+      if (isFullBleed) {
+        const bgImg = item.copertina || item.galleria[0].url;
+        const contrastClass = item.contrastoFoto === "dark" ? "ink-dark" : "ink-light";
         return `
-          <section class="band band-hero ${bgClass}" onclick="location.hash='#item/${item.id}'">
+          <section class="band band-hero band-fullbleed ${contrastClass} ${animClass}" ${inlineVars} onclick="location.hash='#item/${item.id}'">
+            <img class="band-bg-photo" src="${bgImg}" alt="${item.titolo}" loading="lazy">
+            <div class="band-bg-scrim"></div>
+            ${buildKineticBgHTML(item)}
             ${renderTicket(item)}
             <div class="band-hero-center">
-              ${item.copertina ? `<img class="hero-thumb" src="${item.copertina}" alt="${title}">` : ""}
-              <h2 class="band-title t-${item.stileTitolo || "italic-light"}">${title}</h2>
-              ${subtitle ? `<p class="band-subtitle">${subtitle}</p>` : ""}
+              ${buildTitleHTML(item, "h2", "band-title")}
+              ${item.sottotitolo ? `<p class="band-subtitle">${item.sottotitolo}</p>` : ""}
             </div>
             <div></div>
           </section>
         `;
       }
 
-      const actionLabel = item.downloads && item.downloads.length
-        ? "PDF / Info"
-        : (item.galleria && item.galleria.length ? `${t("photos")} (${item.galleria.length})` : t("open"));
+      if (item.layout === "compact") {
+        return `
+          <section class="band band-compact ${bgClass} ${animClass}" ${inlineVars} onclick="location.hash='#item/${item.id}'">
+            ${buildKineticBgHTML(item)}
+            ${renderTicket(item)}
+            ${buildTitleHTML(item, "h2", "compact-title")}
+          </section>
+        `;
+      }
 
       return `
-        <section class="band band-compact ${bgClass}" onclick="location.hash='#item/${item.id}'">
+        <section class="band band-hero ${bgClass} ${animClass}" ${inlineVars} onclick="location.hash='#item/${item.id}'">
+          ${buildKineticBgHTML(item)}
           ${renderTicket(item)}
-          <h2 class="compact-title">${title}</h2>
-          <span class="compact-action">${actionLabel}</span>
+          <div class="band-hero-center">
+            ${item.copertina ? `<img class="hero-thumb ${ratioClass}" src="${item.copertina}" alt="${item.titolo}" loading="lazy">` : ""}
+            ${buildTitleHTML(item, "h2", "band-title")}
+            ${item.sottotitolo ? `<p class="band-subtitle">${item.sottotitolo}</p>` : ""}
+          </div>
+          <div></div>
+        </section>
+      `;
+    }
+
+    function renderFeaturedBlock() {
+      const featId = SITE_CONFIG.featuredId;
+      if (!featId) return "";
+      const item = ARCHIVIO.find(x => x.id === featId);
+      if (!item) return "";
+
+      const imgUrl = item.copertina || (item.galleria && item.galleria[0]?.url) || "";
+      const bgClass = `bg-${SITE_CONFIG.featuredColor || "bianco"}`;
+      const label = SITE_CONFIG.featuredLabel || "In evidenza";
+
+      return `
+        <section class="featured-section ${bgClass}" onclick="location.hash='#item/${item.id}'">
+          <div class="featured-grid">
+            ${imgUrl ? `
+              <div class="featured-media">
+                <div class="featured-media-frame">
+                  <img src="${imgUrl}" alt="${item.titolo}">
+                </div>
+                ${item.didascaliaCopertina ? `<div class="featured-caption">${item.didascaliaCopertina}</div>` : ""}
+              </div>
+            ` : ""}
+            <div class="featured-content" ${!imgUrl ? 'style="grid-column:1/-1;"' : ""}>
+              <div class="featured-meta-row">
+                <span class="featured-pill">${label}</span>
+                <span class="notranslate">${item.data}</span>
+              </div>
+              <h2 class="featured-title">${item.titolo}</h2>
+              ${item.abstract ? `<p class="featured-abstract">${item.abstract}</p>` : ""}
+              <span class="btn-black">Esplora progetto →</span>
+            </div>
+          </div>
         </section>
       `;
     }
@@ -909,9 +315,8 @@
       const filtered = baseItems.filter(item => {
         if (searchQuery) {
           const hay = [
-            item.titolo, item.titolo_en, item.sottotitolo, item.sottotitolo_en,
-            item.abstract, item.abstract_en, item.tipo, item.tipo_en,
-            item.tema, item.tema_en, item.luogo, item.strumenti
+            item.titolo, item.sottotitolo, item.abstract,
+            item.tipo, item.tema, item.luogo, item.strumenti
           ].join(" ").toLowerCase();
           if (!hay.includes(searchQuery)) return false;
         }
@@ -925,12 +330,18 @@
       const types = getUnique("tipo");
       const themes = getUnique("tema");
 
-      const introText = (lang === "en" ? SITE_CONFIG.intro_en : SITE_CONFIG.intro_it) || "";
-      const introHTML = section === "archivio" && !searchQuery && introText ? `
-        <section class="intro-block">
-          <div class="intro-eyebrow">${t("nav_archivio")}</div>
-          <p class="intro-text">${introText}</p>
+      const introText = SITE_CONFIG.intro_it || SITE_CONFIG.intro || "";
+      const archiveHeroHTML = section === "archivio" && !searchQuery ? `
+        <section class="archive-hero">
+          <div class="archive-wordmark-wrap" id="archive-wordmark-wrap">
+            <div class="archive-wordmark notranslate">
+              <span class="archive-wordmark-name">${SITE_CONFIG.nome || "GIACOMO PARRAVICINI"}</span>
+              <span class="archive-wordmark-tag">ARCHIVE</span>
+            </div>
+          </div>
+          ${introText ? `<p class="intro-text">${introText}</p>` : ""}
         </section>
+        ${renderFeaturedBlock()}
       ` : "";
 
       const openGlobeBtn = section === "viaggi" ? `
@@ -940,46 +351,40 @@
             <line x1="2" y1="12" x2="22" y2="12"></line>
             <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
           </svg>
-          ${t("open_globe")} ↗
+          Mappamondo 3D ↗
         </a>
       ` : "";
 
       app.innerHTML = `
-        ${introHTML}
+        ${archiveHeroHTML}
 
         <div class="filter-bar">
           <select class="filter-select" id="f-anno">
             ${years.map(y => `<option value="${y}" ${filterState.anno === y ? "selected" : ""}>${y}</option>`).join("")}
-            <option value="all" ${filterState.anno === "all" ? "selected" : ""}>${t("all_years")}</option>
+            <option value="all" ${filterState.anno === "all" ? "selected" : ""}>Tutti gli anni</option>
           </select>
 
           ${section === "archivio" ? `
           <select class="filter-select" id="f-tipo">
-            <option value="all">${t("filter_type")}</option>
-            ${types.map(tp => {
-              const sample = ARCHIVIO.find(i => i.tipo === tp);
-              return `<option value="${tp}" ${filterState.tipo === tp ? "selected" : ""}>${field(sample, "tipo")}</option>`;
-            }).join("")}
+            <option value="all">Tipo</option>
+            ${types.map(tp => `<option value="${tp}" ${filterState.tipo === tp ? "selected" : ""}>${tp}</option>`).join("")}
           </select>` : ""}
 
           <select class="filter-select" id="f-tema">
-            <option value="all">${t("filter_theme")}</option>
-            ${themes.map(th => {
-              const sample = ARCHIVIO.find(i => i.tema === th);
-              return `<option value="${th}" ${filterState.tema === th ? "selected" : ""}>${field(sample, "tema")}</option>`;
-            }).join("")}
+            <option value="all">Tema</option>
+            ${themes.map(th => `<option value="${th}" ${filterState.tema === th ? "selected" : ""}>${th}</option>`).join("")}
           </select>
 
           <div class="filter-right">
             <span class="filter-count">
-              ${searchQuery ? `${t("search_results")} "${searchQuery}" · ` : ""}${filtered.length} ${t("items_count")}
+              ${searchQuery ? `Risultati per "${searchQuery}" · ` : ""}${filtered.length} elementi
             </span>
             ${openGlobeBtn}
           </div>
         </div>
 
         <main>
-          ${filtered.length ? filtered.map(renderBand).join("") : `<div class="empty-state">${t("empty")}</div>`}
+          ${filtered.length ? filtered.map(renderBand).join("") : `<div class="empty-state">Nessun elemento trovato.</div>`}
         </main>
       `;
 
@@ -987,28 +392,39 @@
       const fTipo = document.getElementById("f-tipo");
       if (fTipo) fTipo.addEventListener("change", e => { filterState.tipo = e.target.value; renderListView(section); });
       document.getElementById("f-tema").addEventListener("change", e => { filterState.tema = e.target.value; renderListView(section); });
+
+      updateHeroScrollState();
     }
 
+    // ================= SCHEDA DETTAGLIO POST =================
     function renderDetailView(id) {
       const item = ARCHIVIO.find(x => x.id === id);
       if (!item) { location.hash = "#archivio"; return; }
       setActiveNav("");
       marqueeBar.style.display = "none";
+      topbar.classList.remove("hero-logo-visible");
 
       const bgClass = `bg-${item.colore || "grigio"}`;
-      const title = field(item, "titolo");
-      const subtitle = field(item, "sottotitolo");
-      const paragraphs = (lang === "en" && item.testo_en) ? item.testo_en : (item.testo || []);
+      const animClass = item.animazione && item.animazione !== "none" ? `anim-${item.animazione}` : "";
+      const ratioClass = `ratio-${item.formatoCopertina || "auto"}`;
+      const showCover = Boolean(item.copertina) && item.layout !== "compact";
+      const isFullBleed = item.layout === "fullbleed" && Boolean(item.copertina);
+      const contrastClass = item.contrastoFoto === "dark" ? "ink-dark" : "ink-light";
+
+      const articleHTML = item.testoHtml
+        ? item.testoHtml
+        : (item.testo || []).map(p => `<p>${p}</p>`).join("");
+
       currentGallery = item.galleria || [];
 
       const galleryHTML = currentGallery.length ? `
         <section class="section-divider">
-          <h3 class="section-heading">${t("gallery")} (${currentGallery.length})</h3>
+          <h3 class="section-heading">Galleria (${currentGallery.length})</h3>
           <div class="gallery-grid">
             ${currentGallery.map((img, idx) => `
               <figure class="gallery-item" onclick="openLightbox(${idx})">
                 <div class="gallery-img-wrap">
-                  <img src="${img.url}" alt="${img.caption || title}" loading="lazy">
+                  <img src="${img.url}" alt="${img.caption || item.titolo}" loading="lazy">
                 </div>
                 ${img.caption ? `<figcaption class="gallery-cap">${img.caption}</figcaption>` : ""}
               </figure>
@@ -1019,13 +435,13 @@
 
       const downloadsHTML = item.downloads && item.downloads.length ? `
         <section class="section-divider">
-          <h3 class="section-heading">${t("materials")}</h3>
+          <h3 class="section-heading">Materiali &amp; Download</h3>
           <div class="download-grid">
             ${item.downloads.map(dl => `
               <div class="dl-card ${bgClass}">
-                <div class="dl-meta">
-                  <span>${dl.data}</span>
-                  <span>${dl.peso}</span>
+                <div class="dl-meta notranslate">
+                  <span>${dl.data || item.data}</span>
+                  <span>${dl.peso || "File"}</span>
                 </div>
                 <div class="dl-title">${dl.titolo}</div>
                 <a class="dl-btn" href="${dl.url}" target="_blank">Download ↓</a>
@@ -1047,56 +463,58 @@
       const codeHTML = item.codice ? `
         <section class="section-divider">
           <h3 class="section-heading">Codice / Script</h3>
-          <pre style="background:#141414;color:#f3f3f3;padding:20px;border-radius:var(--r-lg);overflow-x:auto;font-family:'IBM Plex Mono',monospace;font-size:0.82rem;line-height:1.5;"><code>${item.codice.replace(/</g, "&lt;")}</code></pre>
+          <pre class="notranslate" style="background:#141414;color:#f3f3f3;padding:20px;border-radius:var(--r-lg);overflow-x:auto;font-family:'IBM Plex Mono',monospace;font-size:0.82rem;line-height:1.5;"><code>${item.codice.replace(/</g, "&lt;")}</code></pre>
         </section>
       ` : "";
 
       app.innerHTML = `
-        <section class="detail-hero ${bgClass}">
+        <section class="detail-hero ${isFullBleed ? `band-fullbleed ${contrastClass}` : bgClass} ${!showCover ? "no-cover" : ""} ${animClass}" ${buildBandInlineVars(item)}>
+          ${isFullBleed ? `<img class="band-bg-photo" src="${item.copertina}" alt="${item.titolo}"><div class="band-bg-scrim"></div>` : ""}
+          ${buildKineticBgHTML(item)}
           <div class="detail-hero-top">
             ${renderTicket(item)}
-            <a href="#archivio" class="btn-black">${t("back_index")}</a>
+            <a href="#archivio" class="btn-black">← Indice</a>
           </div>
           <div class="band-hero-center">
-            ${item.copertina ? `<img class="hero-thumb" src="${item.copertina}" alt="${title}">` : ""}
-            <h1 class="band-title t-${item.stileTitolo || "italic-light"}">${title}</h1>
-            ${subtitle ? `<p class="band-subtitle">${subtitle}</p>` : ""}
+            ${showCover && !isFullBleed ? `<img class="hero-thumb ${ratioClass}" src="${item.copertina}" alt="${item.titolo}">` : ""}
+            ${buildTitleHTML(item, "h1", "band-title")}
+            ${item.sottotitolo ? `<p class="band-subtitle">${item.sottotitolo}</p>` : ""}
           </div>
-          <div class="detail-caption">${item.didascaliaCopertina || ""}</div>
+          <div class="detail-caption">${showCover && item.didascaliaCopertina ? item.didascaliaCopertina : ""}</div>
         </section>
 
         <article class="detail-container">
-          <p class="detail-abstract">${field(item, "abstract")}</p>
+          ${item.abstract ? `<p class="detail-abstract">${item.abstract}</p>` : ""}
 
           <div class="detail-grid">
-            <div class="detail-body">
-              ${paragraphs.map(p => `<p>${p}</p>`).join("")}
+            <div class="article-body">
+              ${articleHTML}
             </div>
 
             <aside class="dashboard">
               <div class="dash-row">
-                <span class="dash-label">${t("status")}</span>
-                <span class="dash-val"><span class="tag-box">${field(item, "stato") || "—"}</span></span>
+                <span class="dash-label">Stato</span>
+                <span class="dash-val"><span class="tag-box">${item.stato || "—"}</span></span>
               </div>
               <div class="dash-row">
-                <span class="dash-label">${t("date")}</span>
-                <span class="dash-val">${item.data}</span>
+                <span class="dash-label">Data</span>
+                <span class="dash-val notranslate">${item.data}</span>
               </div>
               <div class="dash-row">
-                <span class="dash-label">${t("type")}</span>
+                <span class="dash-label">Tipo</span>
                 <span class="dash-val">
-                  <span class="tag-box">${field(item, "tipo")}</span>
-                  <span class="tag-box">${field(item, "tema")}</span>
+                  <span class="tag-box">${item.tipo}</span>
+                  ${item.tema ? `<span class="tag-box">${item.tema}</span>` : ""}
                 </span>
               </div>
               ${item.luogo ? `
               <div class="dash-row">
-                <span class="dash-label">${t("location")}</span>
+                <span class="dash-label">Luogo</span>
                 <span class="dash-val">${item.luogo}</span>
               </div>` : ""}
               ${item.strumenti ? `
               <div class="dash-row">
-                <span class="dash-label">${t("tools")}</span>
+                <span class="dash-label">Strumenti</span>
                 <span class="dash-val">${item.strumenti}</span>
               </div>` : ""}
             </aside>
@@ -1111,17 +529,23 @@
       window.scrollTo(0, 0);
     }
 
+    // ================= CV / INFO =================
     function renderCVView() {
       setActiveNav("cv");
       marqueeBar.style.display = "none";
+      topbar.classList.remove("hero-logo-visible");
+
+      const cvIntro = CV_DATA.intro_it || CV_DATA.intro || "";
+      const sezioni = Array.isArray(CV_DATA.sezioni) ? CV_DATA.sezioni : [];
+
       app.innerHTML = `
-        <section class="detail-hero bg-grigio" style="min-height: 260px;">
+        <section class="detail-hero bg-grigio no-cover">
           <div class="detail-hero-top">
             <div class="ticket">
-              <div class="ticket-date">${t("cv_updated")}</div>
+              <div class="ticket-date notranslate">Aggiornato ${CV_DATA.pdfData || "12.2026"}</div>
               <div class="ticket-tags"><span class="tag-box">Curriculum</span><span class="tag-box">Info</span></div>
             </div>
-            <a href="#archivio" class="btn-black">${t("back_index")}</a>
+            <a href="#archivio" class="btn-black">← Indice</a>
           </div>
           <div class="band-hero-center" style="margin: 16px auto 24px;">
             <h1 class="band-title t-heavy-caps">CV / INFO</h1>
@@ -1130,18 +554,18 @@
         </section>
 
         <article class="detail-container">
-          <p class="detail-abstract">${(lang === "en" ? CV_DATA.intro_en : CV_DATA.intro_it) || ""}</p>
+          <p class="detail-abstract">${cvIntro}</p>
 
           <div class="detail-grid">
             <div>
-              ${CV_DATA.sezioni.map(sec => `
+              ${sezioni.map(sec => `
                 <div style="margin-bottom: 42px;">
-                  <h3 class="section-heading">${lang === "en" ? sec.titolo_en : sec.titolo_it}</h3>
+                  <h3 class="section-heading">${sec.titolo_it || sec.titolo || ""}</h3>
                   <div class="dashboard">
-                    ${sec.righe.map(r => `
+                    ${(sec.righe || []).map(r => `
                       <div class="dash-row">
-                        <span class="dash-label">${r.sinistra}</span>
-                        <span class="dash-val">${(lang === "en" && r.destra_en) ? r.destra_en : r.destra_it}</span>
+                        <span class="dash-label">${r.sinistra || ""}</span>
+                        <span class="dash-val">${r.destra_it || r.destra || ""}</span>
                       </div>
                     `).join("")}
                   </div>
@@ -1151,12 +575,12 @@
 
             <div>
               <div class="dl-card bg-giallo">
-                <div class="dl-meta">
-                  <span>${CV_DATA.pdfData}</span>
-                  <span>${CV_DATA.pdfPeso}</span>
+                <div class="dl-meta notranslate">
+                  <span>${CV_DATA.pdfData || "12.2026"}</span>
+                  <span>${CV_DATA.pdfPeso || "PDF"}</span>
                 </div>
-                <div class="dl-title">Curriculum Vitae — Giacomo Parravicini</div>
-                <a class="dl-btn" href="${CV_DATA.pdfUrl}" target="_blank">Download CV.pdf ↓</a>
+                <div class="dl-title">Curriculum Vitae — ${SITE_CONFIG.nome || "Giacomo Parravicini"}</div>
+                <a class="dl-btn" href="${CV_DATA.pdfUrl || "#"}" target="_blank">Download CV.pdf ↓</a>
               </div>
             </div>
           </div>
@@ -1215,7 +639,8 @@
     }
 
     window.addEventListener("hashchange", router);
-    applyStaticI18n();
+    renderMarquee();
+    if (window.SiteTranslator) SiteTranslator.init();
     router();
   </script>
 </body>
