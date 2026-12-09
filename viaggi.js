@@ -1,18 +1,5 @@
 const VIAGGI_PINS = [
   {
-    "id": "bruges-nostra-signora",
-    "viaggio": "Bruges",
-    "citta": "Bruges, BE",
-    "titolo": "Chiesa di Nostra Signora — Laterizio e luce",
-    "data": "09.2026",
-    "lat": 51.2046,
-    "lng": 3.2244,
-    "colore": "#ff86c3",
-    "fotocamera": "Honor 600",
-    "foto": "https://images.unsplash.com/photo-1479839672679-a46483c0e7c8?w=1400&q=80",
-    "linkArchivio": ""
-  },
-  {
     "id": "alpi-bivacco",
     "viaggio": "Alpi",
     "citta": "Alpi Italiane, IT",
