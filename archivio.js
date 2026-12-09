@@ -101,7 +101,7 @@ const ARCHIVIO = [
     "stileTitolo": "italic-light",
     "titolo": "ciao",
     "titolo_en": "ciao",
-    "sottotitolo": "",
+    "sottotitolo": "ciao ciao ciao ciao",
     "abstract": "ciao",
     "testo": [
       "ciao"
