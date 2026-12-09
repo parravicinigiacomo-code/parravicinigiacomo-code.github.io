@@ -26,19 +26,6 @@ const VIAGGI_PINS = [
     "linkArchivio": "rotterdam-architettura-foto"
   },
   {
-    "id": "bruxelles-abattoir",
-    "viaggio": "Bruxelles",
-    "citta": "Bruxelles, BE",
-    "titolo": "Sopralluogo Abattoir & Canale",
-    "data": "11.2026",
-    "lat": 50.8425,
-    "lng": 4.3278,
-    "colore": "#e6e72a",
-    "fotocamera": "Fieldwork ULB",
-    "foto": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1400&q=80",
-    "linkArchivio": "rigenerazione-urbana-abattoir"
-  },
-  {
     "id": "bruges-nostra-signora",
     "viaggio": "Bruges",
     "citta": "Bruges, BE",
