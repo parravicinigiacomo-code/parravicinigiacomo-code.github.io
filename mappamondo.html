@@ -10,8 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-  <!-- Librerie 3D Globe -->
+  <!-- Librerie 3D Globe + D3 Geo per proiezione cartografica perfetta -->
   <script src="https://unpkg.com/topojson-client@3"></script>
+  <script src="https://unpkg.com/d3-geo@3"></script>
   <script src="https://unpkg.com/globe.gl"></script>
 
   <style>
@@ -237,7 +238,7 @@
       font-family: "IBM Plex Mono", monospace;
       font-size: 0.72rem;
       color: var(--muted);
-      background: rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.9);
       backdrop-filter: blur(6px);
       border: 1px solid var(--line);
       padding: 6px 11px;
@@ -274,7 +275,6 @@
       box-shadow: 0 0 0 1.5px #0f0f0f, 0 4px 12px rgba(0, 0, 0, 0.24);
     }
 
-    /* Mini anteprima copertina album (Squircle G2) */
     .pin-preview {
       position: absolute;
       bottom: calc(100% + 12px);
@@ -290,7 +290,7 @@
       visibility: hidden;
       pointer-events: none;
       transition: opacity 0.16s ease, transform 0.16s ease;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.14);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.16);
     }
 
     .map-pin:hover .pin-preview {
@@ -695,33 +695,82 @@
       }
     });
 
-    // ================= INIZIALIZZAZIONE GLOBO DOT-MATRIX =================
-    const DEFAULT_POV = { lat: 49.0, lng: 5.5, altitude: 0.95 };
+    // ================= GENERA TEXTURE DOT-MATRIX 4K (100% DEI PAESI) =================
+    function buildDotMatrixTexture(landGeoJson) {
+      const W = 4096;
+      const H = 2048;
+
+      const projection = d3.geoEquirectangular().fitSize([W, H], { type: "Sphere" });
+
+      // 1. Maschera delle terre emerse
+      const landCanvas = document.createElement("canvas");
+      landCanvas.width = W;
+      landCanvas.height = H;
+      const lCtx = landCanvas.getContext("2d");
+      const landPath = d3.geoPath(projection, lCtx);
+
+      lCtx.fillStyle = "#000000";
+      lCtx.beginPath();
+      landPath(landGeoJson);
+      lCtx.fill();
+
+      // 2. Pattern a matrice di puntini fini
+      const tile = document.createElement("canvas");
+      const step = 10;
+      tile.width = step;
+      tile.height = step;
+      const tCtx = tile.getContext("2d");
+      tCtx.fillStyle = "#6c6c68";
+      tCtx.beginPath();
+      tCtx.arc(step / 2, step / 2, 2.7, 0, Math.PI * 2);
+      tCtx.fill();
+
+      // Applica i puntini solo dentro le terre emerse
+      lCtx.globalCompositeOperation = "source-in";
+      lCtx.fillStyle = lCtx.createPattern(tile, "repeat");
+      lCtx.fillRect(0, 0, W, H);
+
+      // 3. Texture finale: oceano chiaro + reticolo + continenti a puntini
+      const finalCanvas = document.createElement("canvas");
+      finalCanvas.width = W;
+      finalCanvas.height = H;
+      const fCtx = finalCanvas.getContext("2d");
+
+      // Oceano grigio-carta chiarissimo per staccare bene dallo sfondo #fafafa
+      fCtx.fillStyle = "#f1f1ec";
+      fCtx.fillRect(0, 0, W, H);
+
+      // Reticolo geografico sottile
+      const gratPath = d3.geoPath(projection, fCtx);
+      fCtx.strokeStyle = "rgba(0, 0, 0, 0.065)";
+      fCtx.lineWidth = 1.4;
+      fCtx.beginPath();
+      gratPath(d3.geoGraticule10());
+      fCtx.stroke();
+
+      // Sovrappone la matrice di puntini dei continenti
+      fCtx.drawImage(landCanvas, 0, 0);
+
+      return finalCanvas.toDataURL("image/png");
+    }
+
+    // ================= INIZIALIZZAZIONE GLOBO =================
+    const DEFAULT_POV = { lat: 48.5, lng: 6.5, altitude: 1.15 };
 
     function initGlobe() {
       const container = document.getElementById("globe-viewport");
       if (!container || typeof Globe === "undefined") return;
-
-      const isMobile = window.innerWidth < 768;
 
       worldInstance = Globe()(container)
         .width(container.clientWidth)
         .height(container.clientHeight)
         .backgroundColor("rgba(0,0,0,0)")
         .showAtmosphere(true)
-        .atmosphereColor("#dcdcd6")
-        .atmosphereAltitude(0.08)
-        .showGraticules(true)
-        // Continenti a matrice di punti (stile Stripe / architettonico)
-        .hexPolygonResolution(isMobile ? 3 : 4)
-        .hexPolygonMargin(0.58)
-        .hexPolygonUseDots(true)
-        .hexPolygonColor(() => "#7a7a76")
-        .hexPolygonAltitude(0.003)
-        // Pin HTML minimali + Hover preview
+        .atmosphereColor("#c8c8c0")
+        .atmosphereAltitude(0.07)
         .htmlLat("lat")
         .htmlLng("lng")
-        .htmlAltitude(0.014)
+        .htmlAltitude(0.012)
         .htmlElement(d => {
           const el = document.createElement("div");
           el.className = "map-pin";
@@ -745,7 +794,7 @@
               selectTrip(d.viaggio, d.photos[0]);
             } else {
               const group = pins.filter(p => p.viaggio === d.viaggio);
-              worldInstance.pointOfView({ lat: d.lat, lng: d.lng, altitude: 0.48 }, 800);
+              worldInstance.pointOfView({ lat: d.lat, lng: d.lng, altitude: 0.55 }, 800);
               openGlobeCard(d, group);
             }
           });
@@ -753,26 +802,30 @@
           return el;
         });
 
-      // Sfera bianco caldo opaco con leggero stacco sullo sfondo #fafafa
+      // Materiale opaco senza riflessi bruciati
       const globeMat = worldInstance.globeMaterial();
-      if (globeMat && globeMat.color) {
-        globeMat.color.set("#f4f4f0");
-        if (globeMat.emissive) {
-          globeMat.emissive.set("#ecece8");
-          globeMat.emissiveIntensity = 0.55;
-        }
+      if (globeMat) {
+        globeMat.color.set("#ffffff");
         globeMat.shininess = 0;
+      }
+
+      // Limita lo zoom troppo ravvicinato
+      const controls = worldInstance.controls();
+      if (controls) {
+        controls.minDistance = 142;
+        controls.maxDistance = 420;
       }
 
       worldInstance.htmlElementsData(albums);
       worldInstance.pointOfView(DEFAULT_POV, 0);
 
-      // Carica le geometrie dei paesi per generare i punti
-      fetch("https://unpkg.com/world-atlas@2/countries-110m.json")
+      // Scarica la geometria 50m (alta definizione) e genera la texture dot-matrix
+      fetch("https://unpkg.com/world-atlas@2/land-50m.json")
         .then(res => res.json())
         .then(worldData => {
-          const countries = topojson.feature(worldData, worldData.objects.countries).features;
-          worldInstance.hexPolygonsData(countries);
+          const land = topojson.feature(worldData, worldData.objects.land);
+          const texUrl = buildDotMatrixTexture(land);
+          worldInstance.globeImageUrl(texUrl);
         })
         .catch(() => {});
 
@@ -797,7 +850,7 @@
         worldInstance.htmlElementsData(group);
         if (group.length) {
           const target = focusPin || group[0];
-          worldInstance.pointOfView({ lat: target.lat, lng: target.lng, altitude: 0.52 }, 850);
+          worldInstance.pointOfView({ lat: target.lat, lng: target.lng, altitude: 0.58 }, 850);
           openGlobeCard(target, group);
         }
       }
