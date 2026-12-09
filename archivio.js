@@ -271,6 +271,12 @@ const ARCHIVIO = [
         "caption": "Amsterdam",
         "lat": null,
         "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/02.jpg",
+        "caption": "Amsterdam",
+        "lat": 52.38079,
+        "lng": 4.89641
       }
     ],
     "downloads": []
