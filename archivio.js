@@ -221,7 +221,26 @@ const ARCHIVIO = [
         "lng": null
       }
     ],
-    "downloads": []
+    "downloads": [
+      {
+        "titolo": "Scissor Tower Joint_0.4n_0.15mm_PLA_MINIIS_44m",
+        "url": "https://drive.google.com/file/d/1UTMZKFvjkokkw7rtzW-CvqA_1jbd8bNL/view?usp=sharing",
+        "peso": "749 KB",
+        "data": "12.2026"
+      },
+      {
+        "titolo": "scissor_sticks_cutting",
+        "url": "https://drive.google.com/file/d/18ZmZ_F03_gF_XiFReOsxGLfaU11KpST1/view?usp=sharing",
+        "peso": "24 KB",
+        "data": "12.2026"
+      },
+      {
+        "titolo": "Scissor_Structure_Model",
+        "url": "https://drive.google.com/file/d/13SlY4hdZTprHe72uDh0e-ozvnXWBjIGY/view?usp=sharing",
+        "peso": "10,1 MB",
+        "data": "12.2026"
+      }
+    ]
   },
   {
     "id": "amsterdam-25a6",
