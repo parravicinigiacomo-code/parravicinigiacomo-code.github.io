@@ -366,36 +366,6 @@ const ARCHIVIO = [
     ]
   },
   {
-    "id": "archifocus-pomodoro",
-    "layout": "compact",
-    "colore": "ottanio",
-    "stileTitolo": "thin-upright",
-    "data": "10.2026",
-    "anno": "2026",
-    "tipo": "Codice / App",
-    "tipo_en": "Code / App",
-    "tema": "Digitale",
-    "tema_en": "Digital",
-    "titolo": "ArchiFocus — Pomodoro Tower Builder",
-    "sottotitolo": "PROTOTIPO APP FLUTTER / DART",
-    "sottotitolo_en": "FLUTTER / DART APP PROTOTYPE",
-    "stato": "WIP — 70%",
-    "stato_en": "WIP — 70%",
-    "luogo": "Bruxelles",
-    "strumenti": "Flutter, Dart, Pixel Art",
-    "copertina": "",
-    "abstract": "Un timer Pomodoro che trasforma ogni sessione di studio completata in un piano aggiuntivo di una torre architettonica in pixel art.",
-    "abstract_en": "A Pomodoro timer that turns every completed focus session into a new floor of a procedural pixel-art architectural tower.",
-    "testo": [
-      "Nato per testare Flutter e rendere meno meccaniche le lunghe sessioni di studio e modellazione. Ogni blocco da 25 minuti genera un modulo strutturale diverso; se interrompi la sessione, il cantiere resta in sospeso."
-    ],
-    "testo_en": [
-      "Built to experiment with Flutter and make long studio and modeling sessions less mechanical. Each 25-minute block generates a new structural floor; stop early and the construction site stays unfinished."
-    ],
-    "galleria": [],
-    "downloads": []
-  },
-  {
     "id": "rotterdam-architettura-foto",
     "layout": "hero",
     "colore": "celeste",
@@ -481,36 +451,5 @@ const ARCHIVIO = [
         "url": "#"
       }
     ]
-  },
-  {
-    "id": "strutture-modulari-alluminio",
-    "layout": "compact",
-    "colore": "rosso",
-    "stileTitolo": "thin-upright",
-    "data": "WIP — 12.2026",
-    "anno": "2026",
-    "tipo": "Idea / WIP",
-    "tipo_en": "Idea / WIP",
-    "tema": "Ingegneria",
-    "tema_en": "Engineering",
-    "titolo": "Sistema modulare circolare con aste in alluminio da 2.40 m",
-    "titolo_en": "Circular modular system with 2.40 m aluminum rods",
-    "sottotitolo": "APPUNTO PROGETTUALE",
-    "sottotitolo_en": "DESIGN NOTE",
-    "stato": "Idea grezza — 30%",
-    "stato_en": "Rough idea — 30%",
-    "luogo": "Quaderno",
-    "strumenti": "Schizzi, Grasshopper",
-    "copertina": "",
-    "abstract": "Studio di un sistema costruttivo smontabile basato su un'unica lunghezza di asta (2.40 m), nodi standardizzati e membrane intercambiabili per palchi temporanei e stand.",
-    "abstract_en": "Study of a demountable structural system based on a single rod length (2.40 m), standardized nodes, and interchangeable membranes for temporary stages and stands.",
-    "testo": [
-      "L'obiettivo è azzerare gli sfridi e permettere il rimontaggio in configurazioni diverse (palco, zona chill, stand food) usando sempre gli stessi componenti a catalogo."
-    ],
-    "testo_en": [
-      "The goal is to eliminate material waste and allow reassembly in multiple configurations (stage, chill zone, food stand) using the exact same catalog components."
-    ],
-    "galleria": [],
-    "downloads": []
   }
 ];
