@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&family=IBM+Plex+Mono:wght@400;500&family=Inter:ital,wght@0,800;0,900;1,900&display=swap" rel="stylesheet">
 
-  <!-- Lettura EXIF leggera per GPS e data foto -->
-  <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.min.js"></script>
+  <!-- Versione completa EXIFR per lettura affidabile di GPS e date -->
+  <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.min.js"></script>
 
   <style>
     :root {
@@ -271,6 +271,7 @@
     }
 
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
 
     /* Dropzone foto e file Drive */
     .dropzone {
@@ -292,12 +293,12 @@
     .dropzone strong { display: block; font-size: 0.94rem; margin-bottom: 4px; }
     .dropzone span { font-size: 0.79rem; color: var(--muted); }
 
-    .drive-config-box {
+    .drive-config-box, .geo-fallback-box {
       background: #fafafa;
       border: 1px solid var(--line);
       border-radius: var(--r-lg);
       padding: 14px;
-      margin-bottom: 14px;
+      margin-top: 12px;
     }
 
     .drive-status-pill {
@@ -358,6 +359,8 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    .photo-gps.has-gps { color: #065f46; font-weight: 500; }
 
     .photo-actions {
       display: flex;
@@ -463,7 +466,7 @@
 
     .live-sub { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 
-    /* Lista post esistenti */
+    /* Lista post e pin esistenti */
     .post-row {
       background: #ffffff;
       border: 1px solid var(--line);
@@ -510,7 +513,7 @@
     }
 
     @media (max-width: 560px) {
-      .row-2 { grid-template-columns: 1fr; }
+      .row-2, .row-3 { grid-template-columns: 1fr; }
       .post-row { flex-direction: column; align-items: flex-start; }
     }
   </style>
@@ -534,7 +537,7 @@
   <div class="container" id="auth-screen">
     <div class="auth-card">
       <h1>Il tuo Studio Personale</h1>
-      <p>Inserisci il tuo <strong>Personal Access Token</strong> di GitHub per pubblicare, modificare o eliminare post direttamente dal sito, senza aprire il repository.</p>
+      <p>Inserisci il tuo <strong>Personal Access Token</strong> di GitHub per pubblicare, modificare o eliminare post e pin del mappamondo direttamente dal sito.</p>
 
       <div class="field">
         <label class="lbl">Repository (owner/nome)</label>
@@ -563,15 +566,15 @@
     <div class="tabs">
       <button class="tab-btn active" data-tab="create">+ Nuovo post</button>
       <button class="tab-btn" data-tab="manage" id="tab-manage-btn">I miei post (0)</button>
+      <button class="tab-btn" data-tab="pins" id="tab-pins-btn">Pin Mappamondo (0)</button>
     </div>
 
     <!-- TAB 1: CREA / MODIFICA -->
     <div id="view-create">
-      <!-- Selettore tipo di pubblicazione -->
       <div class="mode-grid">
         <button type="button" class="mode-card active" data-mode="viaggio">
           <div class="mode-title">1. Viaggio &amp; Foto</div>
-          <div class="mode-desc">Carica foto, legge GPS/data EXIF, crea fascia + pin sul Mappamondo 3D.</div>
+          <div class="mode-desc">Carica foto, legge GPS/data EXIF (o cerca la città), crea fascia + pin 3D.</div>
         </button>
         <button type="button" class="mode-card" data-mode="progetto">
           <div class="mode-title">2. Progetto &amp; File</div>
@@ -599,7 +602,7 @@
 
             <div class="dropzone" id="dropzone">
               <strong>Trascina qui le foto o tocca per selezionarle</strong>
-              <span>Anche direttamente dal telefono · Legge in automatico data e coordinate GPS</span>
+              <span>Da telefono usa "Sfoglia/File" per mantenere il GPS · Altrimenti usa le coordinate da Luogo qui sotto</span>
               <input type="file" id="photo-input" accept="image/*" multiple style="display:none;">
             </div>
 
@@ -613,18 +616,18 @@
             <div class="row-2">
               <div class="field">
                 <label class="lbl">Titolo (IT) *</label>
-                <input type="text" id="f-titolo" placeholder="Es. Anversa">
+                <input type="text" id="f-titolo" placeholder="Es. Amsterdam">
               </div>
               <div class="field">
                 <label class="lbl">Titolo (EN)</label>
-                <input type="text" id="f-titolo-en" placeholder="Es. Antwerp">
+                <input type="text" id="f-titolo-en" placeholder="Es. Amsterdam">
               </div>
             </div>
 
             <div class="row-2">
               <div class="field">
                 <label class="lbl">Sottotitolo</label>
-                <input type="text" id="f-sottotitolo" placeholder="Es. Architettura portuale, musei e scorci">
+                <input type="text" id="f-sottotitolo" placeholder="Es. Canali, mattoni e architettura">
               </div>
               <div class="field">
                 <label class="lbl">Data (MM.YYYY)</label>
@@ -635,16 +638,31 @@
             <div class="row-2">
               <div class="field">
                 <label class="lbl">Tema</label>
-                <input type="text" id="f-tema" placeholder="Es. Architettura, Rigenerazione, Strutture">
+                <input type="text" id="f-tema" placeholder="Es. Fotografia, Architettura, Strutture">
               </div>
               <div class="field">
                 <label class="lbl">Luogo</label>
-                <input type="text" id="f-luogo" placeholder="Es. Anversa, Belgio">
+                <input type="text" id="f-luogo" placeholder="Es. Amsterdam, Paesi Bassi">
               </div>
             </div>
 
+            <!-- Coordinate Mappamondo (fallback se EXIF rimosso da Android/WhatsApp) -->
+            <div class="geo-fallback-box" id="geo-fallback-box">
+              <label class="lbl">Coordinate Mappamondo 3D (usate se le foto non hanno GPS)</label>
+              <div class="row-3">
+                <div>
+                  <input type="number" step="0.0001" id="f-lat" placeholder="Lat (es. 52.3676)">
+                </div>
+                <div>
+                  <input type="number" step="0.0001" id="f-lng" placeholder="Lng (es. 4.9041)">
+                </div>
+                <button type="button" class="btn btn-sm" id="geocode-btn">Trova da Luogo</button>
+              </div>
+              <div class="hint" id="geocode-hint">Se una foto non ha GPS, puoi cliccare "Trova da Luogo" o lasciare vuoto: lo cercherò in automatico al salvataggio.</div>
+            </div>
+
             <!-- Campi specifici Progetto / Lab -->
-            <div class="row-2" id="extra-meta-fields">
+            <div class="row-2" id="extra-meta-fields" style="margin-top:14px;">
               <div class="field">
                 <label class="lbl">Strumenti / Software</label>
                 <input type="text" id="f-strumenti" placeholder="Es. Rhino, Grasshopper, Revit, Python">
@@ -659,7 +677,7 @@
               </div>
             </div>
 
-            <div class="field">
+            <div class="field" style="margin-top:14px;">
               <label class="lbl">Abstract / Sintesi</label>
               <textarea id="f-abstract" rows="2" placeholder="Una o due frasi che riassumono il post..."></textarea>
             </div>
@@ -686,7 +704,7 @@
             </div>
           </div>
 
-          <!-- Blocco Google Drive / Materiali scaricabili (PDF, Rhino .3dm, Video, ZIP) -->
+          <!-- Blocco Google Drive / Materiali scaricabili -->
           <div class="panel" id="panel-downloads">
             <div class="panel-title">
               <span>File &amp; Materiali su Google Drive</span>
@@ -696,7 +714,6 @@
               </div>
             </div>
 
-            <!-- Configurazione Google Apps Script (salvata in localStorage) -->
             <div class="drive-config-box hidden" id="drive-config-box">
               <div class="field">
                 <label class="lbl">URL Web App Google Apps Script</label>
@@ -709,7 +726,6 @@
               <button type="button" class="btn btn-primary btn-sm" id="save-drive-cfg">Salva connessione Drive</button>
             </div>
 
-            <!-- Dropzone caricamento diretto su Google Drive -->
             <div class="dropzone" id="drive-dropzone" style="margin-bottom:12px;">
               <strong>Trascina qui PDF, file Rhino (.3dm), DXF, ZIP o Video</strong>
               <span>Carica in automatico sul tuo Google Drive (fino a 35 MB/file) e calcola il peso da solo</span>
@@ -767,7 +783,7 @@
             <div class="field hidden" id="globe-sync-field">
               <label style="display:flex;align-items:center;gap:8px;font-size:0.85rem;font-weight:500;cursor:pointer;">
                 <input type="checkbox" id="f-sync-globe" checked>
-                Crea anche i pin sul Mappamondo 3D (dove c'è il GPS o coordinate)
+                Mostra questo viaggio sul Mappamondo 3D
               </label>
             </div>
           </div>
@@ -781,7 +797,7 @@
             <div class="live-band bg-giallo" id="live-band">
               <div class="live-ticket">
                 <span id="pv-date">12.2026</span>
-                <span id="pv-tags">Architettura</span>
+                <span id="pv-tags">Fotografia</span>
               </div>
 
               <div class="live-center">
@@ -810,12 +826,22 @@
         <div id="posts-list"></div>
       </div>
     </div>
+
+    <!-- TAB 3: GESTIONE PIN MAPPAMONDO -->
+    <div id="view-pins" class="hidden">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Pin attualmente sul Mappamondo 3D (viaggi.js)</span>
+        </div>
+        <div class="hint" style="margin-bottom:14px;">Da qui puoi eliminare i vecchi pin di prova o i pallini finiti fuori posto con un clic.</div>
+        <div id="pins-list"></div>
+      </div>
+    </div>
   </div>
 
   <div class="toast" id="toast"></div>
 
   <script>
-    // Stato applicazione
     let ghConfig = { repo: "", token: "" };
     let driveConfig = {
       url: localStorage.getItem("drive_script_url") || "",
@@ -850,6 +876,48 @@
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "") || "post";
     }
+
+    function isValidCoord(lat, lng) {
+      if (typeof lat !== "number" || typeof lng !== "number") return false;
+      if (!isFinite(lat) || !isFinite(lng)) return false;
+      if (Math.abs(lat) < 0.0001 && Math.abs(lng) < 0.0001) return false; // Evita Null Island (Oceano Atlantico)
+      return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+    }
+
+    // ================= GEOCODING AUTOMATICO OPENSTREETMAP =================
+    async function geocodePlace(placeQuery) {
+      const q = (placeQuery || "").trim();
+      if (!q) return null;
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (Array.isArray(data) && data.length) {
+          const lat = Number(parseFloat(data[0].lat).toFixed(5));
+          const lng = Number(parseFloat(data[0].lon).toFixed(5));
+          if (isValidCoord(lat, lng)) return { lat, lng, display: data[0].display_name };
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    $("geocode-btn").addEventListener("click", async () => {
+      const q = $("f-luogo").value.trim() || $("f-titolo").value.trim();
+      if (!q) return showToast("Scrivi prima il Luogo o il Titolo (es. Amsterdam)");
+      $("geocode-btn").disabled = true;
+      $("geocode-btn").textContent = "Cerco...";
+      const found = await geocodePlace(q);
+      $("geocode-btn").disabled = false;
+      $("geocode-btn").textContent = "Trova da Luogo";
+
+      if (!found) {
+        return showToast(`Non ho trovato coordinate per "${q}"`);
+      }
+      $("f-lat").value = found.lat;
+      $("f-lng").value = found.lng;
+      $("geocode-hint").textContent = `Trovato: ${found.display}`;
+      showToast(`Coordinate trovate: ${found.lat}, ${found.lng}`);
+    });
 
     // ================= GOOGLE DRIVE UPLOAD =================
     function updateDriveStatusUI() {
@@ -895,7 +963,7 @@
         return showToast("Prima configura l'URL Google Apps Script e la password");
       }
 
-      const MAX_BYTES = 35 * 1024 * 1024; // 35 MB (limite sicuro payload Apps Script)
+      const MAX_BYTES = 35 * 1024 * 1024;
       const statusEl = $("drive-upload-status");
 
       for (const file of files) {
@@ -1064,7 +1132,7 @@
         $("studio-screen").classList.remove("hidden");
         $("logout-btn").classList.remove("hidden");
 
-        updateManageTab();
+        updateTabsCounts();
         applyModeUI(currentMode);
         updateLivePreview();
         showToast("Connesso al repository");
@@ -1091,7 +1159,9 @@
         const tab = btn.dataset.tab;
         $("view-create").classList.toggle("hidden", tab !== "create");
         $("view-manage").classList.toggle("hidden", tab !== "manage");
+        $("view-pins").classList.toggle("hidden", tab !== "pins");
         if (tab === "manage") renderPostsList();
+        if (tab === "pins") renderPinsManager();
       });
     });
 
@@ -1106,6 +1176,7 @@
       const isLab = mode === "lab";
 
       $("globe-sync-field").classList.toggle("hidden", !isViaggio);
+      $("geo-fallback-box").classList.toggle("hidden", !isViaggio);
       $("panel-demo-code").classList.toggle("hidden", !(isLab || isProgetto));
       $("extra-meta-fields").classList.toggle("hidden", isViaggio);
 
@@ -1122,7 +1193,7 @@
       card.addEventListener("click", () => applyModeUI(card.dataset.mode));
     });
 
-    // ================= COMPRESSIONE FOTO + EXIF GPS =================
+    // ================= COMPRESSIONE FOTO + EXIF GPS POTENZIATO =================
     function compressImageFile(file, maxSide = 1800, quality = 0.82) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1160,13 +1231,21 @@
       let lat = null, lng = null, dateStr = "";
       try {
         if (window.exifr) {
-          const gps = await exifr.gps(file).catch(() => null);
-          if (gps && typeof gps.latitude === "number" && typeof gps.longitude === "number") {
-            lat = Number(gps.latitude.toFixed(5));
-            lng = Number(gps.longitude.toFixed(5));
+          const full = await exifr.parse(file, { gps: true, exif: true }).catch(() => null);
+          const rawLat = full?.latitude;
+          const rawLng = full?.longitude;
+          if (isValidCoord(rawLat, rawLng)) {
+            lat = Number(rawLat.toFixed(5));
+            lng = Number(rawLng.toFixed(5));
+          } else {
+            const gps = await exifr.gps(file).catch(() => null);
+            if (gps && isValidCoord(gps.latitude, gps.longitude)) {
+              lat = Number(gps.latitude.toFixed(5));
+              lng = Number(gps.longitude.toFixed(5));
+            }
           }
-          const exif = await exifr.parse(file, ["DateTimeOriginal", "CreateDate"]).catch(() => null);
-          const dt = exif?.DateTimeOriginal || exif?.CreateDate;
+
+          const dt = full?.DateTimeOriginal || full?.CreateDate || full?.ModifyDate;
           if (dt instanceof Date && !isNaN(dt)) {
             const mm = String(dt.getMonth() + 1).padStart(2, "0");
             dateStr = `${mm}.${dt.getFullYear()}`;
@@ -1181,6 +1260,7 @@
       if (!files.length) return;
 
       showToast(`Elaborazione di ${files.length} foto...`);
+      let gpsFoundCount = 0;
 
       for (const file of files) {
         const [{ dataUrl, base64 }, exif] = await Promise.all([
@@ -1190,6 +1270,13 @@
 
         if (exif.dateStr && !editingId) {
           $("f-data").value = exif.dateStr;
+        }
+        if (isValidCoord(exif.lat, exif.lng)) {
+          gpsFoundCount++;
+          if (!$("f-lat").value && !$("f-lng").value) {
+            $("f-lat").value = exif.lat;
+            $("f-lng").value = exif.lng;
+          }
         }
 
         const hasCover = photos.some(p => p.isCover);
@@ -1208,7 +1295,10 @@
 
       renderPhotosList();
       updateLivePreview();
-      showToast(`${files.length} foto pronte`);
+      showToast(gpsFoundCount
+        ? `${files.length} foto pronte (${gpsFoundCount} con GPS)`
+        : `${files.length} foto pronte (senza GPS: usa "Trova da Luogo")`
+      );
     }
 
     const dropzone = $("dropzone");
@@ -1226,19 +1316,22 @@
 
     function renderPhotosList() {
       const list = $("photo-list");
-      list.innerHTML = photos.map((p, idx) => `
-        <div class="photo-item ${p.isCover ? "is-cover" : ""}">
-          <img src="${p.dataUrl || p.existingUrl}" alt="">
-          <div class="photo-meta">
-            <input type="text" value="${p.caption || ""}" placeholder="Didascalia..." oninput="photos[${idx}].caption = this.value">
-            <div class="photo-gps">${(p.lat != null && p.lng != null) ? `GPS ${p.lat.toFixed(2)}, ${p.lng.toFixed(2)}` : "Senza GPS"}</div>
-            <div class="photo-actions">
-              <button type="button" class="mini-btn ${p.isCover ? "active" : ""}" onclick="setCoverPhoto(${idx})">Copertina</button>
-              <button type="button" class="mini-btn del" onclick="removePhoto(${idx})">×</button>
+      list.innerHTML = photos.map((p, idx) => {
+        const okGps = isValidCoord(p.lat, p.lng);
+        return `
+          <div class="photo-item ${p.isCover ? "is-cover" : ""}">
+            <img src="${p.dataUrl || p.existingUrl}" alt="">
+            <div class="photo-meta">
+              <input type="text" value="${p.caption || ""}" placeholder="Didascalia..." oninput="photos[${idx}].caption = this.value">
+              <div class="photo-gps ${okGps ? "has-gps" : ""}">${okGps ? `GPS ${p.lat.toFixed(3)}, ${p.lng.toFixed(3)}` : "Senza GPS (usa Luogo)"}</div>
+              <div class="photo-actions">
+                <button type="button" class="mini-btn ${p.isCover ? "active" : ""}" onclick="setCoverPhoto(${idx})">Copertina</button>
+                <button type="button" class="mini-btn del" onclick="removePhoto(${idx})">×</button>
+              </div>
             </div>
           </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     window.setCoverPhoto = function(idx) {
@@ -1329,6 +1422,8 @@
       $("f-data").value = "12.2026";
       $("f-tema").value = "";
       $("f-luogo").value = "";
+      $("f-lat").value = "";
+      $("f-lng").value = "";
       $("f-strumenti").value = "";
       $("f-abstract").value = "";
       $("f-testo").value = "";
@@ -1371,11 +1466,16 @@
         existingUrl: g.url,
         base64: null,
         caption: g.caption || "",
-        lat: g.lat ?? null,
-        lng: g.lng ?? null,
+        lat: isValidCoord(g.lat, g.lng) ? g.lat : null,
+        lng: isValidCoord(g.lat, g.lng) ? g.lng : null,
         dateStr: item.data,
         isCover: g.url === item.copertina || i === 0
       }));
+
+      const firstValid = photos.find(p => isValidCoord(p.lat, p.lng));
+      const existingPin = viaggiPins.find(p => p.linkArchivio === item.id && isValidCoord(p.lat, p.lng));
+      $("f-lat").value = firstValid ? firstValid.lat : (existingPin ? existingPin.lat : "");
+      $("f-lng").value = firstValid ? firstValid.lng : (existingPin ? existingPin.lng : "");
 
       downloads = (item.downloads || []).map(d => ({ ...d }));
 
@@ -1388,6 +1488,7 @@
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === "create"));
       $("view-create").classList.remove("hidden");
       $("view-manage").classList.add("hidden");
+      $("view-pins").classList.add("hidden");
       showToast(`Modifica: ${item.titolo}`);
     };
 
@@ -1421,8 +1522,8 @@
           galleriaSalvata.push({
             url: finalUrl,
             caption: p.caption || titolo,
-            lat: p.lat,
-            lng: p.lng
+            lat: isValidCoord(p.lat, p.lng) ? p.lat : null,
+            lng: isValidCoord(p.lat, p.lng) ? p.lng : null
           });
         }
 
@@ -1445,7 +1546,7 @@
           anno: annoStr,
           data: dataStr,
           tipo: tipoMap[currentMode],
-          tema: $("f-tema").value.trim() || tipoMap[currentMode],
+          tema: $("f-tema").value.trim() || (currentMode === "viaggio" ? "Fotografia" : tipoMap[currentMode]),
           stato: $("f-stato").value || "Completato",
           luogo: $("f-luogo").value.trim() || titolo,
           strumenti: $("f-strumenti").value.trim() || "",
@@ -1476,38 +1577,61 @@
         const archFile = await ghGetFile("archivio.js");
         await ghPutFile("archivio.js", utf8ToBase64(serializeArchivioJs()), `Pubblica/aggiorna ${titolo}`, archFile?.sha);
 
-        // Aggiorna viaggi.js se viaggio con GPS
-        if (currentMode === "viaggio" && $("f-sync-globe").checked) {
-          const geoPhotos = galleriaSalvata.filter(g => typeof g.lat === "number" && typeof g.lng === "number");
-          if (geoPhotos.length) {
-            viaggiPins = viaggiPins.filter(p => p.linkArchivio !== postId);
-            const hexMap = {
-              giallo: "#e6e72a", ottanio: "#167d9a", rosso: "#c7413d",
-              blu: "#0077b6", celeste: "#81d4e6", lilla: "#b9b4dc",
-              arancione: "#e34612", "arancio-chiaro": "#ff8e3c", ocra: "#d2a42b",
-              rosa: "#ff86c3", grigio: "#cccccc"
-            };
-            geoPhotos.forEach((gp, idx) => {
-              viaggiPins.push({
+        // Aggiorna viaggi.js (usa GPS foto, oppure fallback manuale/OpenStreetMap: mai 0,0)
+        if (currentMode === "viaggio" && $("f-sync-globe").checked && galleriaSalvata.length) {
+          let fallbackLat = parseFloat($("f-lat").value);
+          let fallbackLng = parseFloat($("f-lng").value);
+
+          if (!isValidCoord(fallbackLat, fallbackLng)) {
+            const anyPhotoGps = galleriaSalvata.find(g => isValidCoord(g.lat, g.lng));
+            if (anyPhotoGps) {
+              fallbackLat = anyPhotoGps.lat;
+              fallbackLng = anyPhotoGps.lng;
+            } else {
+              $("publish-status").textContent = "Cerco coordinate del luogo per il Mappamondo 3D...";
+              const geo = await geocodePlace($("f-luogo").value.trim() || titolo);
+              if (geo) {
+                fallbackLat = geo.lat;
+                fallbackLng = geo.lng;
+              }
+            }
+          }
+
+          const pinsToAdd = galleriaSalvata
+            .map((gp, idx) => {
+              const lat = isValidCoord(gp.lat, gp.lng) ? gp.lat : fallbackLat;
+              const lng = isValidCoord(gp.lat, gp.lng) ? gp.lng : fallbackLng;
+              if (!isValidCoord(lat, lng)) return null;
+              const hexMap = {
+                giallo: "#e6e72a", ottanio: "#167d9a", rosso: "#c7413d",
+                blu: "#0077b6", celeste: "#81d4e6", lilla: "#b9b4dc",
+                arancione: "#e34612", "arancio-chiaro": "#ff8e3c", ocra: "#d2a42b",
+                rosa: "#ff86c3", grigio: "#cccccc"
+              };
+              return {
                 id: `${postId}-${idx + 1}`,
                 viaggio: titolo,
                 citta: $("f-luogo").value.trim() || titolo,
                 titolo: gp.caption || titolo,
                 data: dataStr,
-                lat: gp.lat,
-                lng: gp.lng,
+                lat,
+                lng,
                 colore: hexMap[selectedColor] || "#e6e72a",
                 foto: gp.url,
                 linkArchivio: postId
-              });
-            });
+              };
+            })
+            .filter(Boolean);
 
+          if (pinsToAdd.length) {
+            viaggiPins = viaggiPins.filter(p => p.linkArchivio !== postId && p.viaggio !== titolo);
+            viaggiPins.push(...pinsToAdd);
             const viagFile = await ghGetFile("viaggi.js");
             await ghPutFile("viaggi.js", utf8ToBase64(serializeViaggiJs()), `Aggiorna pin globo per ${titolo}`, viagFile?.sha || null);
           }
         }
 
-        updateManageTab();
+        updateTabsCounts();
         $("publish-status").textContent = "Pubblicato! Il sito si aggiornerà tra circa 30–60 secondi.";
         showToast("Pubblicato con successo");
         if (!editingId) resetEditor();
@@ -1519,9 +1643,10 @@
       }
     });
 
-    // ================= GESTIONE POST =================
-    function updateManageTab() {
+    // ================= GESTIONE POST & PIN MAPPAMONDO =================
+    function updateTabsCounts() {
       $("tab-manage-btn").textContent = `I miei post (${archivioItems.length})`;
+      $("tab-pins-btn").textContent = `Pin Mappamondo (${viaggiPins.length})`;
     }
 
     function renderPostsList() {
@@ -1548,6 +1673,57 @@
       `).join("");
     }
 
+    function renderPinsManager() {
+      const box = $("pins-list");
+      if (!viaggiPins.length) {
+        box.innerHTML = `<p class="hint">Nessun pin presente sul Mappamondo.</p>`;
+        return;
+      }
+
+      // Raggruppa per nome viaggio per eliminare interi viaggi di prova con un clic
+      const groups = new Map();
+      viaggiPins.forEach(p => {
+        const key = p.viaggio || p.citta || p.id;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(p);
+      });
+
+      box.innerHTML = Array.from(groups.entries()).map(([tripName, list]) => {
+        const sample = list[0];
+        const coordsText = isValidCoord(sample.lat, sample.lng)
+          ? `${sample.lat.toFixed(3)}, ${sample.lng.toFixed(3)}`
+          : "Coordinate non valide (0, 0)";
+        return `
+          <div class="post-row">
+            <div class="post-row-info">
+              <span class="post-dot" style="background:${sample.colore || "#e6e72a"}"></span>
+              <div>
+                <div class="post-row-title">${tripName}</div>
+                <div class="post-row-meta">${list.length} pin · ${sample.data || ""} · ${coordsText}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn btn-sm btn-danger" onclick="deleteTripPins('${tripName.replace(/'/g, "\\'")}')">Elimina dal globo</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.deleteTripPins = async function(tripName) {
+      if (!confirm(`Vuoi rimuovere tutti i pin di "${tripName}" dal Mappamondo 3D?`)) return;
+      try {
+        viaggiPins = viaggiPins.filter(p => (p.viaggio || p.citta || p.id) !== tripName);
+        const viagFile = await ghGetFile("viaggi.js");
+        await ghPutFile("viaggi.js", utf8ToBase64(serializeViaggiJs()), `Rimuovi pin ${tripName}`, viagFile?.sha || null);
+        updateTabsCounts();
+        renderPinsManager();
+        showToast(`Pin di "${tripName}" rimossi dal mappamondo`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
     window.deletePost = async function(id) {
       const item = archivioItems.find(x => x.id === id);
       if (!item) return;
@@ -1570,7 +1746,7 @@
           }
         }
 
-        updateManageTab();
+        updateTabsCounts();
         renderPostsList();
         showToast("Post eliminato");
       } catch (err) {
