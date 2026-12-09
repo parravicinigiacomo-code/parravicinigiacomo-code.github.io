@@ -263,7 +263,7 @@ const ARCHIVIO = [
     ],
     "demoUrl": "",
     "codice": "",
-    "copertina": "img/posts/amsterdam-25a6/01.jpg",
+    "copertina": "img/posts/amsterdam-25a6/28.jpg",
     "didascaliaCopertina": "Amsterdam",
     "galleria": [
       {
