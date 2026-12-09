@@ -5,23 +5,293 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Giacomo Parravicini — Portfolio</title>
   <style>
+    :root {
+      --bg: #ffffff;
+      --text: #111111;
+      --muted: #666666;
+      --border: #e2e2e2;
+      --accent: #111111;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-      background: #ffffff;
-      color: #111111;
-      max-width: 720px;
-      margin: 12vh auto;
-      padding: 0 24px;
-      line-height: 1.6;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 48px 24px 80px;
     }
-    h1 { font-size: 2rem; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 0.25rem; }
-    p { color: #555555; }
-    .tag { display: inline-block; font-size: 0.8rem; border: 1px solid #111; padding: 2px 8px; margin-top: 1rem; }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 20px;
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--text);
+      margin-bottom: 32px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    nav a {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.9rem;
+      margin-left: 20px;
+      border-bottom: 1px solid transparent;
+      padding-bottom: 2px;
+    }
+
+    nav a:hover { border-bottom-color: var(--text); }
+
+    /* Filtri */
+    .filters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+    }
+
+    .filter-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn:hover,
+    .filter-btn.active {
+      border-color: var(--text);
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    /* Griglia progetti */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 28px;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s ease;
+    }
+
+    .card:hover { border-color: var(--text); }
+
+    .card-img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f4f4f4;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #999;
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      overflow: hidden;
+    }
+
+    .card-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+    }
+
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      letter-spacing: -0.01em;
+    }
+
+    .card-desc {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 20px;
+      flex-grow: 1;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn {
+      font-size: 0.8rem;
+      text-decoration: none;
+      padding: 6px 12px;
+      border: 1px solid var(--text);
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 80px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
-  <h1>Giacomo Parravicini</h1>
-  <p>Architecture, Building Engineering &amp; Digital Projects.</p>
-  <span class="tag">Work in progress — Online su GitHub Pages</span>
+
+  <header>
+    <div>
+      <h1>Giacomo Parravicini</h1>
+      <p class="subtitle">Architecture, Building Engineering &amp; Digital Projects</p>
+    </div>
+    <nav>
+      <a href="#progetti">Progetti</a>
+      <a href="#contatti">Contatti</a>
+    </nav>
+  </header>
+
+  <main id="progetti">
+    <div class="filters">
+      <button class="filter-btn active" data-filter="all">Tutti</button>
+      <button class="filter-btn" data-filter="architettura">Architettura</button>
+      <button class="filter-btn" data-filter="ingegneria">Ingegneria</button>
+      <button class="filter-btn" data-filter="digitale">Digitale / Codice</button>
+    </div>
+
+    <div class="grid" id="projects-grid"></div>
+  </main>
+
+  <footer id="contatti">
+    <span>© 2026 Giacomo Parravicini</span>
+    <span>Email: tuaemail@esempio.com</span>
+  </footer>
+
+  <script>
+    // =========================================================
+    // AGGIUNGI O MODIFICA I TUOI PROGETTI SOLO QUI SOTTO
+    // =========================================================
+    const PROGETTI = [
+      {
+        titolo: "Progetto di Esempio 01",
+        categoria: "architettura",
+        anno: "2026",
+        descrizione: "Breve descrizione del progetto, concept, luogo e strumenti utilizzati (es. Revit, Rhino, InDesign).",
+        immagine: "", // Es: "img/progetto1.jpg"
+        pdf: "#"      // Es: "pdf/booklet1.pdf" oppure link Google Drive
+      },
+      {
+        titolo: "Progetto di Esempio 02",
+        categoria: "ingegneria",
+        anno: "2026",
+        descrizione: "Analisi tecnica, simulazione ambientale o modellazione BIM/WBS con tavole e relazioni allegate.",
+        immagine: "",
+        pdf: "#"
+      },
+      {
+        titolo: "Progetto di Esempio 03",
+        categoria: "digitale",
+        anno: "2026",
+        descrizione: "Script, automazioni, prototipi software o sperimentazioni digitali e fabbricazione laser.",
+        immagine: "",
+        pdf: "#"
+      }
+    ];
+
+    // Logica che disegna la griglia e gestisce i filtri
+    const grid = document.getElementById("projects-grid");
+    const buttons = document.querySelectorAll(".filter-btn");
+
+    function renderProjects(filter = "all") {
+      grid.innerHTML = "";
+      const filtered = filter === "all"
+        ? PROGETTI
+        : PROGETTI.filter(p => p.categoria === filter);
+
+      filtered.forEach(p => {
+        const card = document.createElement("article");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-img">
+            ${p.immagine ? `<img src="${p.immagine}" alt="${p.titolo}">` : `Immagine Progetto`}
+          </div>
+          <div class="card-body">
+            <div class="card-meta">
+              <span>${p.categoria}</span>
+              <span>${p.anno}</span>
+            </div>
+            <h2 class="card-title">${p.titolo}</h2>
+            <p class="card-desc">${p.descrizione}</p>
+            <div class="card-actions">
+              <a href="${p.pdf}" class="btn" target="_blank">Scarica PDF ↗</a>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    buttons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        buttons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderProjects(btn.dataset.filter);
+      });
+    });
+
+    renderProjects();
+  </script>
+
 </body>
 </html>
