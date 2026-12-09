@@ -1,18 +1,5 @@
 const VIAGGI_PINS = [
   {
-    "id": "alpi-bivacco",
-    "viaggio": "Alpi",
-    "citta": "Alpi Italiane, IT",
-    "titolo": "Salita in quota — Bivacco alpino",
-    "data": "08.2026",
-    "lat": 45.885,
-    "lng": 7.365,
-    "colore": "#e34612",
-    "fotocamera": "Outdoor / Trekking",
-    "foto": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1400&q=80",
-    "linkArchivio": ""
-  },
-  {
     "id": "amsterdam-25a6-1",
     "viaggio": "Amsterdam",
     "citta": "Amsterdam",
