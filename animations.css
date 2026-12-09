@@ -1,0 +1,132 @@
+/* ==========================================================================
+   LIBRERIA ANIMAZIONI CINETICHE (STILE KANAL / EDITORIALE)
+   ========================================================================== */
+
+/* 1. TILT CINETICO (ispirato a "NO SHOW" di Kanal: oscillazione bold d'impatto) */
+.anim-tilt-loop .band-title,
+.anim-tilt-loop .compact-title {
+  display: inline-block;
+  animation: kanalTilt 3.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  transform-origin: center center;
+}
+
+@keyframes kanalTilt {
+  0%, 100% { transform: rotate(-2.8deg) skewX(-6deg) scale(1); }
+  50%      { transform: rotate(2.8deg) skewX(6deg) scale(1.03); }
+}
+
+/* 2. TESTATA CINETICA GIGANTE SULLO SFONDO (effetto poster in movimento) */
+.kinetic-bg-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.13;
+  user-select: none;
+}
+
+.kinetic-bg-track {
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  font-family: "Inter", sans-serif;
+  font-weight: 900;
+  font-size: clamp(6rem, 18vw, 16rem);
+  line-height: 0.9;
+  text-transform: uppercase;
+  letter-spacing: -0.05em;
+  animation: kineticBgSlide 22s linear infinite;
+}
+
+.kinetic-bg-track span {
+  padding-right: 0.35em;
+}
+
+@keyframes kineticBgSlide {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+/* 3. SCORRIMENTO CINETICO DEL TITOLO (Ticker continuo sulla fascia) */
+.anim-marquee-title .band-hero-center {
+  max-width: none;
+  width: 100%;
+  overflow: hidden;
+}
+
+.anim-marquee-title .title-marquee-track {
+  display: inline-flex;
+  width: max-content;
+  white-space: nowrap;
+  animation: titleMarquee 16s linear infinite;
+}
+
+.anim-marquee-title .title-marquee-track span {
+  padding-right: 0.5em;
+}
+
+.anim-marquee-title:hover .title-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes titleMarquee {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+/* 4. RESPIRO TIPOGRAFICO (Tracking / espansione lenta ed elegante) */
+.anim-breathe .band-title,
+.anim-breathe .compact-title {
+  animation: typoBreathe 4.2s ease-in-out infinite;
+}
+
+@keyframes typoBreathe {
+  0%, 100% { letter-spacing: -0.04em; transform: scaleX(0.98); }
+  50%      { letter-spacing: 0.05em;  transform: scaleX(1.03); }
+}
+
+/* 5. ONDA / GALLEGGIAMENTO MORBIDO */
+.anim-float .band-title,
+.anim-float .compact-title {
+  display: inline-block;
+  animation: typoFloat 3.6s ease-in-out infinite;
+}
+
+@keyframes typoFloat {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-9px); }
+}
+
+/* 6. SCATTO SVIZZERO (Step brutale ritmico stile poster elvetico) */
+.anim-swiss-step .band-title,
+.anim-swiss-step .compact-title {
+  display: inline-block;
+  animation: swissStep 2.4s steps(1, end) infinite;
+}
+
+@keyframes swissStep {
+  0%   { transform: translateX(0) skewX(0deg); }
+  25%  { transform: translateX(-10px) skewX(-8deg); }
+  50%  { transform: translateX(0) skewX(0deg); }
+  75%  { transform: translateX(10px) skewX(8deg); }
+  100% { transform: translateX(0) skewX(0deg); }
+}
+
+/* Accessibilità: rispetta le preferenze di movimento ridotto */
+@media (prefers-reduced-motion: reduce) {
+  .anim-tilt-loop .band-title,
+  .anim-tilt-loop .compact-title,
+  .kinetic-bg-track,
+  .anim-marquee-title .title-marquee-track,
+  .anim-breathe .band-title,
+  .anim-breathe .compact-title,
+  .anim-float .band-title,
+  .anim-float .compact-title,
+  .anim-swiss-step .band-title,
+  .anim-swiss-step .compact-title {
+    animation: none !important;
+  }
+}
