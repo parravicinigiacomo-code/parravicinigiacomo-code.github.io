@@ -512,36 +512,5 @@ const ARCHIVIO = [
     ],
     "galleria": [],
     "downloads": []
-  },
-  {
-    "id": "keychain-fablab-dxf",
-    "layout": "compact",
-    "colore": "grigio",
-    "stileTitolo": "thin-upright",
-    "data": "12.2026",
-    "anno": "2026",
-    "tipo": "Making",
-    "tipo_en": "Making",
-    "tema": "Digitale",
-    "tema_en": "Digital",
-    "titolo": "Portachiavi custom in plexiglass — Taglio Laser FabLab",
-    "titolo_en": "Custom plexiglass keychains — FabLab Laser Cutting",
-    "sottotitolo": "FABBRICAZIONE DIGITALE",
-    "sottotitolo_en": "DIGITAL FABRICATION",
-    "stato": "Completato",
-    "stato_en": "Completed",
-    "luogo": "FabLab Bruxelles",
-    "strumenti": "AutoCAD, DXF, CNC Laser",
-    "copertina": "",
-    "abstract": "Serie di piccoli oggetti grafici disegnati in vettoriale DXF e tagliati/incisi al laser su plexiglass come regali personalizzati.",
-    "abstract_en": "Series of small graphic objects drafted in vector DXF format and laser-cut/engraved on plexiglass as custom gifts.",
-    "testo": [
-      "Esperimenti di tolleranze, incisione raster vs. vettoriale e pulizia dei bordi su diversi spessori di PMMA."
-    ],
-    "testo_en": [
-      "Experiments with tolerances, raster vs. vector engraving, and edge clarity across different PMMA thicknesses."
-    ],
-    "galleria": [],
-    "downloads": []
   }
 ];
