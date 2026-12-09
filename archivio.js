@@ -307,65 +307,6 @@ const ARCHIVIO = [
     "downloads": []
   },
   {
-    "id": "rigenerazione-urbana-abattoir",
-    "layout": "hero",
-    "colore": "giallo",
-    "stileTitolo": "italic-light",
-    "data": "12.2026",
-    "anno": "2026",
-    "tipo": "Progetto Uni",
-    "tipo_en": "Uni Project",
-    "tema": "Architettura",
-    "tema_en": "Architecture",
-    "titolo": "Blue-Green Corridors",
-    "sottotitolo": "RIGENERAZIONE URBANA — ABATTOIR & EDMOND MACHTENSLAAN, BRUXELLES",
-    "sottotitolo_en": "URBAN REGENERATION — ABATTOIR & EDMOND MACHTENSLAAN, BRUSSELS",
-    "didascaliaCopertina": "Master in Architecture & Engineering — ULB Brussels, 2026",
-    "stato": "Completato",
-    "stato_en": "Completed",
-    "luogo": "Bruxelles, BE",
-    "strumenti": "Rhino, Grasshopper, QGIS, Illustrator, InDesign",
-    "copertina": "https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800&q=80",
-    "abstract": "Proposta di rigenerazione urbana per il quartiere dell'Abattoir a Bruxelles: un sistema continuo di corridoi blu-verdi, serre invernali e spazi produttivi comunitari per riconnettere il tessuto residenziale al canale.",
-    "abstract_en": "Urban regeneration proposal for the Abattoir district in Brussels: a continuous network of blue-green corridors, winter gardens, and community aquaponic spaces reconnecting the neighborhood to the canal.",
-    "testo": [
-      "Il progetto parte dall'analisi delle fratture infrastrutturali lungo la Chaussée de Ninove e il sito dell'Abattoir. L'obiettivo è trasformare le aree residuali in un'infrastruttura ecologica attiva.",
-      "Attraverso un sistema modulare di vasche di fitodepurazione, giardini d'inverno e spazi per l'agricoltura urbana acquaponica, l'intervento combina gestione delle acque meteoriche e nuovi spazi pubblici di quartiere."
-    ],
-    "testo_en": [
-      "The project starts from an analysis of infrastructural fractures along Chaussée de Ninove and the Abattoir site, aiming to turn residual spaces into active ecological infrastructure.",
-      "Through modular phyto-purification basins, winter gardens, and community food production spaces, the intervention combines rainwater management with new public commons."
-    ],
-    "galleria": [
-      {
-        "url": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1400&q=80",
-        "caption": "Vista masterplan e relazioni con il tessuto urbano"
-      },
-      {
-        "url": "https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=1400&q=80",
-        "caption": "Sezione ambientale e gestione delle acque"
-      },
-      {
-        "url": "https://images.unsplash.com/photo-1497366216548-37526070297c?w=1400&q=80",
-        "caption": "Spazi pubblici e serra comunitaria"
-      }
-    ],
-    "downloads": [
-      {
-        "titolo": "Booklet Completo — Blue-Green Corridors",
-        "data": "12.2026",
-        "peso": "18.4 MB",
-        "url": "#"
-      },
-      {
-        "titolo": "Tavole Tecniche A1 (PDF)",
-        "data": "12.2026",
-        "peso": "9.2 MB",
-        "url": "#"
-      }
-    ]
-  },
-  {
     "id": "rotterdam-architettura-foto",
     "layout": "hero",
     "colore": "celeste",
