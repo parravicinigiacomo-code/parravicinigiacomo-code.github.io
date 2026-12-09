@@ -88,6 +88,225 @@ const CV_DATA = {
 
 const ARCHIVIO = [
   {
+    "id": "amsterdam-25a6",
+    "anno": "2026",
+    "data": "11.2026",
+    "tipo": "Viaggio",
+    "tema": "Viaggio",
+    "stato": "Completato",
+    "luogo": "Amsterdam",
+    "strumenti": "",
+    "colore": "blu",
+    "layout": "hero",
+    "stileTitolo": "italic-light",
+    "titolo": "Amsterdam",
+    "titolo_en": "Amsterdam",
+    "sottotitolo": "Tradizione - moderno - sull'acqua - mozzafiato",
+    "abstract": "Seconda volta ad Amsterdam, questa volta però le aspettative erano molto più alte. Altra città (oltre a Rotterdam) che ogni studente di architettura dovrebbe visitare.",
+    "testo": [
+      "Inaspettatamente divertente,"
+    ],
+    "demoUrl": "",
+    "codice": "",
+    "copertina": "img/posts/amsterdam-25a6/28.jpg",
+    "didascaliaCopertina": "Amsterdam",
+    "galleria": [
+      {
+        "url": "img/posts/amsterdam-25a6/01.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/02.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/03.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/04.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/05.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/06.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/07.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/08.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/09.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/10.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/11.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/12.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/13.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/14.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/15.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/16.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/17.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/18.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/19.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/20.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/21.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/22.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/23.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/24.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/25.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/26.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/27.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/28.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/29.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/30.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/31.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "url": "img/posts/amsterdam-25a6/32.jpg",
+        "caption": "Amsterdam",
+        "lat": null,
+        "lng": null
+      }
+    ],
+    "downloads": []
+  },
+  {
     "id": "ciao-5b3f",
     "anno": "2026",
     "data": "12.2026",
