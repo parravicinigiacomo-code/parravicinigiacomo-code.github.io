@@ -10,6 +10,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 
+  <!-- Librerie 3D classiche (affidabili su tutti i browser) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/topojson-client@3"></script>
+  <script src="https://unpkg.com/globe.gl"></script>
+
   <style>
     :root {
       --bg: #ffffff;
@@ -578,11 +583,7 @@
   <!-- Database Pin Viaggi -->
   <script src="viaggi.js"></script>
 
-  <script type="module">
-    import * as THREE from "https://esm.sh/three@0.160.0";
-    import Globe from "https://esm.sh/globe.gl@2.32.1?deps=three@0.160.0";
-    import * as topojson from "https://esm.sh/topojson-client@3";
-
+  <script>
     const I18N = {
       it: {
         nav_archivio: "Archivio",
@@ -754,8 +755,7 @@
         }
       }
 
-      // Un'unica InstancedMesh di cerchi vettoriali 3D (60fps fissi, nitidezza infinita)
-      const dotGeom = new THREE.CircleGeometry(0.42, 14);
+      const dotGeom = new THREE.CircleGeometry(0.42, 12);
       const dotMat = new THREE.MeshBasicMaterial({
         color: 0x5c5c58,
         side: THREE.FrontSide
@@ -782,7 +782,6 @@
       const positions = [];
       const alt = 0.002;
 
-      // Meridiani ogni 15°
       for (let lng = -180; lng < 180; lng += 15) {
         for (let lat = -85; lat < 85; lat += 3) {
           const p1 = world.getCoords(lat, lng, alt);
@@ -791,7 +790,6 @@
         }
       }
 
-      // Paralleli ogni 15°
       for (let lat = -75; lat <= 75; lat += 15) {
         for (let lng = -180; lng < 180; lng += 3) {
           const p1 = world.getCoords(lat, lng, alt);
@@ -816,7 +814,7 @@
 
     function initGlobe() {
       const container = document.getElementById("globe-viewport");
-      if (!container) return;
+      if (!container || typeof Globe === "undefined") return;
 
       worldInstance = Globe()(container)
         .width(container.clientWidth)
@@ -859,7 +857,6 @@
           return el;
         });
 
-      // Sfera bianco-carta opaca
       const globeMat = worldInstance.globeMaterial();
       if (globeMat) {
         globeMat.color.set("#f4f4f0");
@@ -880,7 +877,6 @@
       worldInstance.htmlElementsData(albums);
       worldInstance.pointOfView(DEFAULT_POV, 0);
 
-      // Carica terre emerse ad alta risoluzione e genera i punti 3D vettoriali
       fetch("https://unpkg.com/world-atlas@2/land-50m.json")
         .then(res => res.json())
         .then(worldData => {
