@@ -92,7 +92,7 @@ const ARCHIVIO = [
     "anno": "2026",
     "data": "11.2026",
     "tipo": "Viaggio",
-    "tema": "Viaggio",
+    "tema": "Architettura",
     "stato": "Completato",
     "luogo": "Amsterdam",
     "strumenti": "",
@@ -104,11 +104,11 @@ const ARCHIVIO = [
     "sottotitolo": "Tradizione - moderno - sull'acqua - mozzafiato",
     "abstract": "Seconda volta ad Amsterdam, questa volta però le aspettative erano molto più alte. Altra città (oltre a Rotterdam) che ogni studente di architettura dovrebbe visitare.",
     "testo": [
-      "Inaspettatamente divertente,"
+      "Inaspettatamente divertente"
     ],
     "demoUrl": "",
     "codice": "",
-    "copertina": "img/posts/amsterdam-25a6/28.jpg",
+    "copertina": "img/posts/amsterdam-25a6/01.jpg",
     "didascaliaCopertina": "Amsterdam",
     "galleria": [
       {
