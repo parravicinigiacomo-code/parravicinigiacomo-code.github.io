@@ -307,32 +307,6 @@ const ARCHIVIO = [
     "downloads": []
   },
   {
-    "id": "ciao-5b3f",
-    "anno": "2026",
-    "data": "12.2026",
-    "tipo": "Viaggio",
-    "tema": "Viaggio",
-    "stato": "Completato",
-    "luogo": "ciao",
-    "strumenti": "",
-    "colore": "giallo",
-    "layout": "hero",
-    "stileTitolo": "italic-light",
-    "titolo": "ciao",
-    "titolo_en": "ciao",
-    "sottotitolo": "ciao ciao ciao ciao",
-    "abstract": "ciao",
-    "testo": [
-      "ciao"
-    ],
-    "demoUrl": "",
-    "codice": "",
-    "copertina": "",
-    "didascaliaCopertina": "ciao",
-    "galleria": [],
-    "downloads": []
-  },
-  {
     "id": "rigenerazione-urbana-abattoir",
     "layout": "hero",
     "colore": "giallo",
