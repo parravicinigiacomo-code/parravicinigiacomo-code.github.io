@@ -1,31 +1,5 @@
 const VIAGGI_PINS = [
   {
-    "id": "rotterdam-kunsthal",
-    "viaggio": "Rotterdam",
-    "citta": "Rotterdam, NL",
-    "titolo": "Kunsthal & Museumpark",
-    "data": "10.2026",
-    "lat": 51.9108,
-    "lng": 4.4735,
-    "colore": "#81d4e6",
-    "fotocamera": "Honor 600 — Lightroom Preset",
-    "foto": "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=1400&q=80",
-    "linkArchivio": "rotterdam-architettura-foto"
-  },
-  {
-    "id": "rotterdam-maas",
-    "viaggio": "Rotterdam",
-    "citta": "Rotterdam, NL",
-    "titolo": "Dettagli acciaio lungo la Mosa",
-    "data": "10.2026",
-    "lat": 51.9089,
-    "lng": 4.4867,
-    "colore": "#81d4e6",
-    "fotocamera": "Honor 600 — 24mm",
-    "foto": "https://images.unsplash.com/photo-1519999482648-25049ddd37b1?w=1400&q=80",
-    "linkArchivio": "rotterdam-architettura-foto"
-  },
-  {
     "id": "bruges-nostra-signora",
     "viaggio": "Bruges",
     "citta": "Bruges, BE",
@@ -50,19 +24,6 @@ const VIAGGI_PINS = [
     "fotocamera": "Outdoor / Trekking",
     "foto": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1400&q=80",
     "linkArchivio": ""
-  },
-  {
-    "id": "parigi-villa-la-roche",
-    "viaggio": "Parigi",
-    "citta": "Parigi, FR",
-    "titolo": "Villa La Roche — Studio luce naturale",
-    "data": "12.2026",
-    "lat": 48.8519,
-    "lng": 2.2654,
-    "colore": "#ff8e3c",
-    "fotocamera": "Architettura",
-    "foto": "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1400&q=80",
-    "linkArchivio": "villa-la-roche-daylighting"
   },
   {
     "id": "amsterdam-25a6-1",
