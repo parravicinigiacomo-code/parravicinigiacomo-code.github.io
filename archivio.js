@@ -307,56 +307,6 @@ const ARCHIVIO = [
     "downloads": []
   },
   {
-    "id": "rotterdam-architettura-foto",
-    "layout": "hero",
-    "colore": "celeste",
-    "stileTitolo": "bold-italic",
-    "data": "10.2026",
-    "anno": "2026",
-    "tipo": "Viaggio",
-    "tipo_en": "Travel",
-    "tema": "Fotografia",
-    "tema_en": "Photography",
-    "titolo": "Rotterdam",
-    "sottotitolo": "ARCHITETTURA, INFRASTRUTTURE & DETTAGLI URBANI — 4 GIORNI",
-    "sottotitolo_en": "ARCHITECTURE, INFRASTRUCTURE & URBAN DETAILS — 4 DAYS",
-    "didascaliaCopertina": "Archivio fotografico personale — Ottobre 2026",
-    "stato": "Archivio aperto",
-    "stato_en": "Open Archive",
-    "luogo": "Rotterdam, NL",
-    "strumenti": "Lightroom Custom Preset",
-    "copertina": "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=800&q=80",
-    "abstract": "Raccolta fotografica senza tagli né limiti di carosello: dalla Kunsthal di OMA ai dettagli strutturali in acciaio e calcestruzzo lungo la Mosa.",
-    "abstract_en": "Uncropped photo archive with no carousel limits: from OMA's Kunsthal to steel and concrete structural details along the Maas.",
-    "testo": [
-      "Qui raccolgo tutte le foto che non entrano mai in un post: sequenze di facciate, giunti metallici, riflessi sul porto e scale urbane fuori misura.",
-      "Nel Modulo 2 queste stesse foto compariranno automaticamente sul Mappamondo 3D con le coordinate esatte di scatto."
-    ],
-    "testo_en": [
-      "A home for all the frames that never fit into a social post: facade sequences, steel joints, harbor reflections, and oversized urban stairs.",
-      "In Module 2 these same photos will automatically appear on the 3D Globe using their exact GPS coordinates."
-    ],
-    "galleria": [
-      {
-        "url": "https://images.unsplash.com/photo-1519999482648-25049ddd37b1?w=1400&q=80",
-        "caption": "Dettaglio facciata e geometrie"
-      },
-      {
-        "url": "https://images.unsplash.com/photo-1479839672679-a46483c0e7c8?w=1400&q=80",
-        "caption": "Prospettiva urbana"
-      },
-      {
-        "url": "https://images.unsplash.com/photo-1487958449943-2429e8be8625?w=1400&q=80",
-        "caption": "Luce radente su calcestruzzo"
-      },
-      {
-        "url": "https://images.unsplash.com/photo-1513694203232-719a280e022f?w=1400&q=80",
-        "caption": "Interni e luce naturale"
-      }
-    ],
-    "downloads": []
-  },
-  {
     "id": "villa-la-roche-daylighting",
     "layout": "hero",
     "colore": "arancione",
