@@ -305,42 +305,5 @@ const ARCHIVIO = [
       }
     ],
     "downloads": []
-  },
-  {
-    "id": "villa-la-roche-daylighting",
-    "layout": "hero",
-    "colore": "arancione",
-    "stileTitolo": "heavy-caps",
-    "data": "12.2026",
-    "anno": "2026",
-    "tipo": "Progetto Uni",
-    "tipo_en": "Uni Project",
-    "tema": "Ingegneria",
-    "tema_en": "Engineering",
-    "titolo": "VILLA LA ROCHE",
-    "sottotitolo": "DAYLIGHTING, GLARE & RADIANCE SIMULATIONS",
-    "didascaliaCopertina": "Building Physics — ClimateStudio Analysis",
-    "stato": "Completato",
-    "stato_en": "Completed",
-    "luogo": "Parigi / Bruxelles",
-    "strumenti": "Rhino, ClimateStudio, Radiance, HTML/CSS",
-    "copertina": "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800&q=80",
-    "abstract": "Analisi quantitativa della luce naturale, dell'abbagliamento e della radiazione solare negli interni di Villa La Roche di Le Corbusier.",
-    "abstract_en": "Quantitative daylighting, glare, and solar radiance analysis of the interiors of Le Corbusier's Villa La Roche.",
-    "testo": [
-      "Lo studio verifica come le celebri finestre a nastro e i lucernari della galleria modulino l'illuminamento durante i solstizi e gli equinozi."
-    ],
-    "testo_en": [
-      "The study evaluates how the ribbon windows and gallery skylights modulate indoor illuminance across solstices and equinoxes."
-    ],
-    "galleria": [],
-    "downloads": [
-      {
-        "titolo": "Report Daylighting — Villa La Roche",
-        "data": "12.2026",
-        "peso": "11.6 MB",
-        "url": "#"
-      }
-    ]
   }
 ];
