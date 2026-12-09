@@ -13,7 +13,7 @@ const SITE_CONFIG = {
   nome: "GIACOMO PARRAVICINI",
   email: "tuaemail@esempio.com",
   citta: "Como / Bruxelles",
-  intro_it: "Archivio aperto di progetti universitari, sperimentazioni digitali, appunti work-in-progress e fotografie di viaggio senza limiti di formato.",
+  intro_it: "Archivio aperto di progetti universitari, sperimentazioni digitali, appunti work-in-progress e fotografie di viaggio senza limiti di formato. Obbiettivo: lavagna pubbica di progetti finiti o lasciati a metà, senza aspettavive o pretese.",
   intro_en: "Open personal archive of university architecture projects, digital experiments, work-in-progress notes, and uncropped travel photography."
 };
 
