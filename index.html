@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Giacomo Parravicini — Archivio &amp; Portfolio</title>
 
-  <!-- Font: DM Sans (UI pulita), Syne & Bricolage Grotesque (Titoli scultorei), IBM Plex Mono (Date/Ticket) -->
+  <!-- Font: DM Sans (UI pulita), Inter Black (Logo & Titoli raccordati), Bricolage Grotesque, IBM Plex Mono (Date/Ticket) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,400;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,300&family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,300&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@800;900&display=swap" rel="stylesheet">
 
   <style>
     :root {
@@ -42,6 +42,14 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    /* SVG nascosto che ospita i filtri raccordati stile Kanal */
+    .svg-filters {
+      position: absolute;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+
     /* ================= HEADER & SEARCH MODE ================= */
     .topbar {
       position: sticky;
@@ -57,16 +65,20 @@
       min-height: 66px;
     }
 
+    /* Logo con Inter Black compatto + filtro SVG raccordato */
     .brand {
-      font-family: "Syne", sans-serif;
-      font-weight: 800;
-      font-size: 1.25rem;
-      letter-spacing: -0.04em;
+      font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+      font-weight: 900;
+      font-size: 1.35rem;
+      letter-spacing: -0.055em;
       text-decoration: none;
       color: var(--ink);
       text-transform: uppercase;
       white-space: nowrap;
       flex-shrink: 0;
+      line-height: 1;
+      padding: 4px 2px;
+      filter: url(#kanal-fillet-sm);
     }
 
     .nav-links {
@@ -155,7 +167,7 @@
       color: var(--ink);
     }
 
-    /* Search Bar Mode (identica allo screenshot di Kanal) */
+    /* Search Bar Mode */
     .search-bar-wrap {
       display: none;
       flex: 1;
@@ -205,7 +217,7 @@
       display: flex;
     }
 
-    /* ================= MARQUEE INFINITO (INSEGNA SCORREVOLE) ================= */
+    /* ================= MARQUEE INFINITO ================= */
     .marquee-bar {
       width: 100%;
       overflow: hidden;
@@ -454,9 +466,10 @@
       line-height: 1.02;
       letter-spacing: -0.03em;
       word-break: break-word;
+      padding: 4px 10px;
     }
 
-    /* 4 Stili Tipografici scultorei (solo per i titoli) */
+    /* 4 Stili Tipografici (con filtro SVG raccordato su bold-italic e heavy-caps) */
     .t-italic-light {
       font-family: "DM Sans", sans-serif;
       font-size: clamp(2.6rem, 6.5vw, 5.6rem);
@@ -464,10 +477,12 @@
       font-style: italic;
     }
     .t-bold-italic {
-      font-family: "Bricolage Grotesque", sans-serif;
+      font-family: "Inter", sans-serif;
       font-size: clamp(2.8rem, 6.8vw, 5.8rem);
-      font-weight: 800;
+      font-weight: 900;
       font-style: italic;
+      letter-spacing: -0.05em;
+      filter: url(#kanal-fillet-lg);
     }
     .t-thin-upright {
       font-family: "Bricolage Grotesque", sans-serif;
@@ -476,11 +491,12 @@
       font-style: normal;
     }
     .t-heavy-caps {
-      font-family: "Syne", sans-serif;
-      font-size: clamp(2.8rem, 6.8vw, 5.8rem);
-      font-weight: 800;
+      font-family: "Inter", sans-serif;
+      font-size: clamp(2.8rem, 7vw, 6.2rem);
+      font-weight: 900;
       text-transform: uppercase;
-      letter-spacing: -0.04em;
+      letter-spacing: -0.055em;
+      filter: url(#kanal-fillet-lg);
     }
 
     .band-subtitle {
@@ -501,9 +517,9 @@
     }
 
     .compact-title {
-      font-family: "Bricolage Grotesque", sans-serif;
+      font-family: "DM Sans", sans-serif;
       text-align: center;
-      font-size: clamp(1.15rem, 2vw, 1.5rem);
+      font-size: clamp(1.1rem, 2vw, 1.45rem);
       font-weight: 700;
       letter-spacing: -0.02em;
     }
@@ -599,7 +615,7 @@
     }
 
     .section-heading {
-      font-family: "Bricolage Grotesque", sans-serif;
+      font-family: "DM Sans", sans-serif;
       font-size: 1.4rem;
       font-weight: 700;
       margin-bottom: 24px;
@@ -652,7 +668,7 @@
     }
 
     .dl-title {
-      font-family: "Bricolage Grotesque", sans-serif;
+      font-family: "DM Sans", sans-serif;
       font-size: 1.45rem;
       font-weight: 700;
       text-align: center;
@@ -736,6 +752,31 @@
 </head>
 <body>
 
+  <!-- Filtri SVG integrati nel codice: raccordano gli angoli interni stile Kanal -->
+  <svg class="svg-filters" aria-hidden="true">
+    <defs>
+      <!-- Intensità fine per il logo nell'header -->
+      <filter id="kanal-fillet-sm" x="-5%" y="-20%" width="110%" height="140%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="0.7" result="blur" />
+        <feColorMatrix in="blur" mode="matrix"
+          values="1 0 0 0 0
+                  0 1 0 0 0
+                  0 0 1 0 0
+                  0 0 0 20 -9" />
+      </filter>
+
+      <!-- Intensità marcata per i titoli giganti delle fasce -->
+      <filter id="kanal-fillet-lg" x="-5%" y="-15%" width="110%" height="130%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="1.9" result="blur" />
+        <feColorMatrix in="blur" mode="matrix"
+          values="1 0 0 0 0
+                  0 1 0 0 0
+                  0 0 1 0 0
+                  0 0 0 26 -12" />
+      </filter>
+    </defs>
+  </svg>
+
   <header class="topbar" id="topbar">
     <a href="#archivio" class="brand" id="site-brand">GIACOMO PARRAVICINI</a>
 
@@ -758,7 +799,7 @@
       <a href="#cv" class="btn-black" data-nav="cv">CV / Info</a>
     </div>
 
-    <!-- Barra di ricerca a tutta larghezza (compare al clic sulla lente) -->
+    <!-- Barra di ricerca a tutta larghezza -->
     <div class="search-bar-wrap">
       <div class="search-input-box">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -795,7 +836,6 @@
   <script src="archivio.js"></script>
 
   <script>
-    // ================= DIZIONARIO IT / EN =================
     const I18N = {
       it: {
         nav_archivio: "Archivio",
@@ -871,7 +911,7 @@
     const searchInput = document.getElementById("search-input");
     const langToggle = document.getElementById("lang-toggle");
 
-    document.getElementById("site-brand").textContent = SITE_CONFIG.nome;
+    document.getElementById("site-brand").textContent = SITE_CONFIG.nome || "GIACOMO PARRAVICINI";
     document.getElementById("footer-left").textContent = `© 2026 ${SITE_CONFIG.nome} — ${SITE_CONFIG.citta}`;
     document.getElementById("footer-right").textContent = SITE_CONFIG.email;
 
@@ -939,11 +979,9 @@
           <span>· ${field(item, "tipo")}</span>
         </a>
       `).join("");
-      // Duplichiamo la lista 2 volte per lo scorrimento infinito senza stacchi
       track.innerHTML = pillsHTML + pillsHTML;
     }
 
-    // ================= HELPERS =================
     function getUnique(fieldName) {
       return [...new Set(ARCHIVIO.map(item => item[fieldName]).filter(Boolean))];
     }
@@ -1003,7 +1041,6 @@
       `;
     }
 
-    // ================= VISTE =================
     function renderListView(section) {
       setActiveNav(section);
 
@@ -1035,10 +1072,11 @@
       const types = getUnique("tipo");
       const themes = getUnique("tema");
 
-      const introHTML = section === "archivio" && !searchQuery ? `
+      const introText = (lang === "en" ? SITE_CONFIG.intro_en : SITE_CONFIG.intro_it) || "";
+      const introHTML = section === "archivio" && !searchQuery && introText ? `
         <section class="intro-block">
           <div class="intro-eyebrow">${t("nav_archivio")}</div>
-          <p class="intro-text">${lang === "en" ? SITE_CONFIG.intro_en : SITE_CONFIG.intro_it}</p>
+          <p class="intro-text">${introText}</p>
         </section>
       ` : "";
 
@@ -1220,7 +1258,7 @@
         </section>
 
         <article class="detail-container">
-          <p class="detail-abstract">${lang === "en" ? CV_DATA.intro_en : CV_DATA.intro_it}</p>
+          <p class="detail-abstract">${(lang === "en" ? CV_DATA.intro_en : CV_DATA.intro_it) || ""}</p>
 
           <div class="detail-grid">
             <div>
