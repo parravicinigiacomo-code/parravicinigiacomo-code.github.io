@@ -3,295 +3,958 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Giacomo Parravicini — Portfolio</title>
+  <title>Giacomo Parravicini — Archivio &amp; Portfolio</title>
+
+  <!-- Font curati da fonderie open-source (stile museale / architettonico) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,300;0,400;0,600;0,800;0,900;1,300;1,400;1,800;1,900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
   <style>
     :root {
       --bg: #ffffff;
-      --text: #111111;
-      --muted: #666666;
-      --border: #e2e2e2;
-      --accent: #111111;
+      --ink: #0f0f0f;
+      --muted: #555555;
+      --line: #d8d8d8;
+
+      /* Palette Kanal */
+      --c-giallo: #e6e72a;
+      --c-ottanio: #167d9a;
+      --c-rosso: #c7413d;
+      --c-blu: #0077b6;
+      --c-celeste: #81d4e6;
+      --c-lilla: #b9b4dc;
+      --c-arancione: #e34612;
+      --c-arancio-chiaro: #ff8e3c;
+      --c-ocra: #d2a42b;
+      --c-rosa: #ff86c3;
+      --c-grigio: #ececec;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    html { scroll-behavior: smooth; }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-family: "Archivo", -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);
-      color: var(--text);
+      color: var(--ink);
       line-height: 1.5;
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 48px 24px 80px;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Header */
-    header {
+    /* ================= HEADER ================= */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #ffffff;
+      border-bottom: 1px solid var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 28px;
+      gap: 20px;
+    }
+
+    .brand {
+      font-weight: 900;
+      font-size: 1.25rem;
+      letter-spacing: -0.03em;
+      text-decoration: none;
+      color: var(--ink);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 0.92rem;
+      font-weight: 500;
+      padding-bottom: 2px;
+      border-bottom: 2px solid transparent;
+      transition: border-color 0.15s ease;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      border-bottom-color: var(--ink);
+    }
+
+    .btn-black {
+      background: var(--ink);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 3px;
+      white-space: nowrap;
+      border: 1px solid var(--ink);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .btn-black:hover {
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    /* ================= FILTER BAR ================= */
+    .filter-bar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--line);
+      padding: 16px 28px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .filter-select {
+      font-family: inherit;
+      font-size: 0.88rem;
+      padding: 8px 14px;
+      border: 1px solid var(--ink);
+      border-radius: 4px;
+      background: #ffffff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .filter-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      margin-left: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .filter-check input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--ink);
+      cursor: pointer;
+    }
+
+    .filter-count {
+      margin-left: auto;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* ================= BANNER VIAGGI (MODULO 2 READY) ================= */
+    .globe-banner {
+      background: #111111;
+      color: #ffffff;
+      padding: 22px 28px;
       display: flex;
       justify-content: space-between;
-      align-items: flex-end;
+      align-items: center;
       flex-wrap: wrap;
-      gap: 20px;
-      padding-bottom: 32px;
-      border-bottom: 1px solid var(--text);
-      margin-bottom: 32px;
+      gap: 16px;
+      border-bottom: 1px solid var(--ink);
     }
 
-    h1 {
-      font-size: 2rem;
-      font-weight: 600;
-      letter-spacing: -0.03em;
-    }
-
-    .subtitle {
-      color: var(--muted);
-      font-size: 0.95rem;
+    .globe-banner p {
+      font-size: 0.92rem;
+      color: #cccccc;
       margin-top: 4px;
     }
 
-    nav a {
-      color: var(--text);
-      text-decoration: none;
-      font-size: 0.9rem;
-      margin-left: 20px;
-      border-bottom: 1px solid transparent;
-      padding-bottom: 2px;
+    .globe-badge {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.78rem;
+      border: 1px solid #ffffff;
+      padding: 6px 12px;
+      text-transform: uppercase;
     }
 
-    nav a:hover { border-bottom-color: var(--text); }
-
-    /* Filtri */
-    .filters {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 32px;
-    }
-
-    .filter-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 6px 14px;
-      font-size: 0.85rem;
+    /* ================= COLOR BLOCKING BANDS ================= */
+    .band {
+      position: relative;
+      width: 100%;
+      color: var(--ink);
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: filter 0.15s ease;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.12);
     }
 
-    .filter-btn:hover,
-    .filter-btn.active {
-      border-color: var(--text);
-      background: var(--text);
-      color: var(--bg);
+    .band:hover { filter: brightness(0.97); }
+
+    .bg-giallo { background: var(--c-giallo); }
+    .bg-ottanio { background: var(--c-ottanio); }
+    .bg-rosso { background: var(--c-rosso); }
+    .bg-blu { background: var(--c-blu); }
+    .bg-celeste { background: var(--c-celeste); }
+    .bg-lilla { background: var(--c-lilla); }
+    .bg-arancione { background: var(--c-arancione); }
+    .bg-arancio-chiaro { background: var(--c-arancio-chiaro); }
+    .bg-ocra { background: var(--c-ocra); }
+    .bg-rosa { background: var(--c-rosa); }
+    .bg-grigio { background: var(--c-grigio); }
+
+    /* Ticket bianco in alto a sinistra */
+    .ticket {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 6px;
+      background: #ffffff;
+      padding: 8px 10px;
+      border-radius: 3px;
+      align-self: flex-start;
     }
 
-    /* Griglia progetti */
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 28px;
+    .ticket-date {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.01em;
     }
 
-    .card {
-      border: 1px solid var(--border);
+    .ticket-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tag-box {
+      font-size: 0.76rem;
+      padding: 2px 7px;
+      border: 1px solid var(--ink);
+      border-radius: 2px;
+      background: #ffffff;
+      line-height: 1.3;
+    }
+
+    /* FASCIA HERO */
+    .band-hero {
+      min-height: 440px;
+      padding: 28px;
       display: flex;
       flex-direction: column;
-      transition: border-color 0.2s ease;
+      justify-content: space-between;
     }
 
-    .card:hover { border-color: var(--text); }
-
-    .card-img {
-      width: 100%;
-      aspect-ratio: 16 / 10;
-      background: #f4f4f4;
-      border-bottom: 1px solid var(--border);
+    .band-hero-center {
+      text-align: center;
+      margin: 28px auto 48px;
+      max-width: 1050px;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      color: #999;
-      font-size: 0.8rem;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      overflow: hidden;
+      gap: 20px;
     }
 
-    .card-img img {
-      width: 100%;
-      height: 100%;
+    .hero-thumb {
+      max-width: 220px;
+      max-height: 150px;
       object-fit: cover;
       display: block;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
     }
 
-    .card-body {
+    .band-title {
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+      word-break: break-word;
+    }
+
+    /* 4 Stili Tipografici stile Kanal */
+    .t-italic-light {
+      font-size: clamp(2.6rem, 6.5vw, 5.6rem);
+      font-weight: 300;
+      font-style: italic;
+    }
+    .t-bold-italic {
+      font-size: clamp(2.8rem, 6.8vw, 5.8rem);
+      font-weight: 900;
+      font-style: italic;
+    }
+    .t-thin-upright {
+      font-size: clamp(2.6rem, 6.2vw, 5.4rem);
+      font-weight: 300;
+      font-style: normal;
+    }
+    .t-heavy-caps {
+      font-size: clamp(2.8rem, 7vw, 6rem);
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: -0.04em;
+    }
+
+    .band-subtitle {
+      font-size: 0.9rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      max-width: 700px;
+    }
+
+    /* FASCIA COMPACT */
+    .band-compact {
+      padding: 18px 28px;
+      display: grid;
+      grid-template-columns: 260px 1fr 120px;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .compact-title {
+      text-align: center;
+      font-size: clamp(1.1rem, 2vw, 1.45rem);
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+
+    .compact-action {
+      justify-self: end;
+      background: #ffffff;
+      color: var(--ink);
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+
+    /* ================= DETAIL VIEW ================= */
+    .detail-hero {
+      padding: 28px;
+      min-height: 480px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .detail-hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .detail-caption {
+      text-align: center;
+      font-size: 0.76rem;
+      opacity: 0.85;
+      margin-top: 12px;
+    }
+
+    .detail-container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 48px 28px 96px;
+    }
+
+    .detail-abstract {
+      font-size: clamp(1.35rem, 2.5vw, 2.05rem);
+      line-height: 1.32;
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      margin-bottom: 48px;
+      max-width: 1050px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.9fr;
+      gap: 64px;
+      align-items: start;
+    }
+
+    .detail-body p {
+      font-size: 1rem;
+      line-height: 1.68;
+      margin-bottom: 18px;
+      color: #222222;
+    }
+
+    /* Dashboard tecnica stile Kanal */
+    .dashboard {
+      border-top: 1px solid var(--line);
+    }
+
+    .dash-row {
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      gap: 16px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.9rem;
+    }
+
+    .dash-label {
+      font-weight: 700;
+    }
+
+    .dash-val {
+      color: #222222;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* Sezioni Galleria & Download */
+    .section-divider {
+      margin-top: 64px;
+      padding-top: 28px;
+      border-top: 1px solid var(--ink);
+    }
+
+    .section-heading {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+      letter-spacing: -0.02em;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .gallery-item {
+      cursor: zoom-in;
+      overflow: hidden;
+      background: #f4f4f4;
+    }
+
+    .gallery-item img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+
+    .gallery-item:hover img {
+      transform: scale(1.03);
+    }
+
+    .gallery-cap {
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 8px 2px 4px;
+      background: #ffffff;
+    }
+
+    /* Download cards stile "Visitor guide" */
+    .download-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 24px;
+    }
+
+    .dl-card {
+      aspect-ratio: 1 / 1.05;
       padding: 20px;
       display: flex;
       flex-direction: column;
-      flex-grow: 1;
-    }
-
-    .card-meta {
-      display: flex;
       justify-content: space-between;
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      margin-bottom: 8px;
+      color: var(--ink);
     }
 
-    .card-title {
-      font-size: 1.15rem;
-      font-weight: 600;
-      margin-bottom: 8px;
-      letter-spacing: -0.01em;
-    }
-
-    .card-desc {
-      font-size: 0.9rem;
-      color: var(--muted);
-      margin-bottom: 20px;
-      flex-grow: 1;
-    }
-
-    .card-actions {
+    .dl-meta {
       display: flex;
-      gap: 10px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
+      gap: 6px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.74rem;
     }
 
-    .btn {
-      font-size: 0.8rem;
+    .dl-meta span {
+      border: 1px solid var(--ink);
+      padding: 3px 7px;
+      border-radius: 2px;
+    }
+
+    .dl-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      padding: 12px 6px;
+    }
+
+    .dl-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: #ffffff;
+      color: var(--ink);
       text-decoration: none;
-      padding: 6px 12px;
-      border: 1px solid var(--text);
-      color: var(--text);
-      transition: all 0.15s ease;
+      padding: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-radius: 3px;
+      transition: background 0.15s, color 0.15s;
     }
 
-    .btn:hover {
-      background: var(--text);
-      color: var(--bg);
+    .dl-btn:hover {
+      background: var(--ink);
+      color: #ffffff;
     }
 
-    /* Footer */
+    /* ================= LIGHTBOX (SCHERMO INTERO FOTO) ================= */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 10, 10, 0.94);
+      z-index: 999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lightbox img {
+      max-width: 92vw;
+      max-height: 80vh;
+      object-fit: contain;
+    }
+
+    .lightbox-cap {
+      color: #dddddd;
+      margin-top: 14px;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    .lb-close, .lb-prev, .lb-next {
+      position: fixed;
+      background: #ffffff;
+      color: var(--ink);
+      border: none;
+      font-size: 1.2rem;
+      font-weight: 700;
+      width: 42px;
+      height: 42px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .lb-close { top: 20px; right: 24px; }
+    .lb-prev { left: 24px; top: 50%; transform: translateY(-50%); }
+    .lb-next { right: 24px; top: 50%; transform: translateY(-50%); }
+
+    /* ================= FOOTER ================= */
     footer {
-      margin-top: 80px;
-      padding-top: 24px;
-      border-top: 1px solid var(--border);
+      border-top: 1px solid var(--ink);
+      padding: 28px;
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 12px;
       font-size: 0.85rem;
       color: var(--muted);
+      background: #ffffff;
+    }
+
+    .empty-state {
+      padding: 80px 28px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    /* ================= RESPONSIVE ================= */
+    @media (max-width: 860px) {
+      .topbar { padding: 12px 16px; }
+      .nav-links { gap: 14px; }
+      .band-compact {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .compact-title { text-align: left; }
+      .compact-action { justify-self: start; }
+      .detail-grid { grid-template-columns: 1fr; gap: 36px; }
+      .filter-count { margin-left: 0; width: 100%; }
     }
   </style>
 </head>
 <body>
 
-  <header>
-    <div>
-      <h1>Giacomo Parravicini</h1>
-      <p class="subtitle">Architecture, Building Engineering &amp; Digital Projects</p>
-    </div>
-    <nav>
-      <a href="#progetti">Progetti</a>
-      <a href="#contatti">Contatti</a>
+  <header class="topbar">
+    <a href="#archivio" class="brand" id="site-brand">GIACOMO PARRAVICINI</a>
+    <nav class="nav-links" id="main-nav">
+      <a href="#archivio" data-nav="archivio">Archivio</a>
+      <a href="#progetti" data-nav="progetti">Progetti</a>
+      <a href="#viaggi" data-nav="viaggi">Viaggi</a>
+      <a href="#lab" data-nav="lab">Lab &amp; Codice</a>
+      <a href="#wip" data-nav="wip">Quaderno / WIP</a>
     </nav>
+    <a href="#cv" class="btn-black" data-nav="cv">CV / Info</a>
   </header>
 
-  <main id="progetti">
-    <div class="filters">
-      <button class="filter-btn active" data-filter="all">Tutti</button>
-      <button class="filter-btn" data-filter="architettura">Architettura</button>
-      <button class="filter-btn" data-filter="ingegneria">Ingegneria</button>
-      <button class="filter-btn" data-filter="digitale">Digitale / Codice</button>
-    </div>
+  <div id="app"></div>
 
-    <div class="grid" id="projects-grid"></div>
-  </main>
-
-  <footer id="contatti">
-    <span>© 2026 Giacomo Parravicini</span>
-    <span>Email: tuaemail@esempio.com</span>
+  <footer>
+    <span id="footer-left">© 2026 Giacomo Parravicini</span>
+    <span id="footer-right">Archivio digitale personale — GitHub Pages</span>
   </footer>
 
+  <!-- Lightbox per foto -->
+  <div class="lightbox" id="lightbox">
+    <button class="lb-close" id="lb-close" aria-label="Chiudi">×</button>
+    <button class="lb-prev" id="lb-prev" aria-label="Precedente">←</button>
+    <img id="lb-img" src="" alt="">
+    <div class="lightbox-cap" id="lb-cap"></div>
+    <button class="lb-next" id="lb-next" aria-label="Successiva">→</button>
+  </div>
+
+  <!-- Carica il tuo database -->
+  <script src="archivio.js"></script>
+
   <script>
-    // =========================================================
-    // AGGIUNGI O MODIFICA I TUOI PROGETTI SOLO QUI SOTTO
-    // =========================================================
-    const PROGETTI = [
-      {
-        titolo: "Progetto di Esempio 01",
-        categoria: "architettura",
-        anno: "2026",
-        descrizione: "Breve descrizione del progetto, concept, luogo e strumenti utilizzati (es. Revit, Rhino, InDesign).",
-        immagine: "", // Es: "img/progetto1.jpg"
-        pdf: "#"      // Es: "pdf/booklet1.pdf" oppure link Google Drive
-      },
-      {
-        titolo: "Progetto di Esempio 02",
-        categoria: "ingegneria",
-        anno: "2026",
-        descrizione: "Analisi tecnica, simulazione ambientale o modellazione BIM/WBS con tavole e relazioni allegate.",
-        immagine: "",
-        pdf: "#"
-      },
-      {
-        titolo: "Progetto di Esempio 03",
-        categoria: "digitale",
-        anno: "2026",
-        descrizione: "Script, automazioni, prototipi software o sperimentazioni digitali e fabbricazione laser.",
-        immagine: "",
-        pdf: "#"
-      }
-    ];
+    const app = document.getElementById("app");
+    document.getElementById("site-brand").textContent = SITE_CONFIG.nome;
+    document.getElementById("footer-left").textContent = `© 2026 ${SITE_CONFIG.nome} — ${SITE_CONFIG.citta}`;
+    document.getElementById("footer-right").textContent = SITE_CONFIG.email;
 
-    // Logica che disegna la griglia e gestisce i filtri
-    const grid = document.getElementById("projects-grid");
-    const buttons = document.querySelectorAll(".filter-btn");
+    // Stato filtri
+    let filterState = { anno: "all", tipo: "all", tema: "all", onlyDownload: false };
+    let currentGallery = [];
+    let currentLbIndex = 0;
 
-    function renderProjects(filter = "all") {
-      grid.innerHTML = "";
-      const filtered = filter === "all"
-        ? PROGETTI
-        : PROGETTI.filter(p => p.categoria === filter);
+    function getUnique(field) {
+      return [...new Set(ARCHIVIO.map(item => item[field]).filter(Boolean))];
+    }
 
-      filtered.forEach(p => {
-        const card = document.createElement("article");
-        card.className = "card";
-        card.innerHTML = `
-          <div class="card-img">
-            ${p.immagine ? `<img src="${p.immagine}" alt="${p.titolo}">` : `Immagine Progetto`}
-          </div>
-          <div class="card-body">
-            <div class="card-meta">
-              <span>${p.categoria}</span>
-              <span>${p.anno}</span>
-            </div>
-            <h2 class="card-title">${p.titolo}</h2>
-            <p class="card-desc">${p.descrizione}</p>
-            <div class="card-actions">
-              <a href="${p.pdf}" class="btn" target="_blank">Scarica PDF ↗</a>
-            </div>
-          </div>
-        `;
-        grid.appendChild(card);
+    function setActiveNav(route) {
+      document.querySelectorAll("[data-nav]").forEach(el => {
+        el.classList.toggle("active", el.dataset.nav === route);
       });
     }
 
-    buttons.forEach(btn => {
-      btn.addEventListener("click", () => {
-        buttons.forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        renderProjects(btn.dataset.filter);
+    function renderTicket(item) {
+      return `
+        <div class="ticket">
+          <div class="ticket-date">${item.data}</div>
+          <div class="ticket-tags">
+            <span class="tag-box">${item.tipo}</span>
+            <span class="tag-box">${item.tema}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBand(item) {
+      const bgClass = `bg-${item.colore || "grigio"}`;
+      if (item.layout === "hero") {
+        return `
+          <section class="band band-hero ${bgClass}" onclick="location.hash='#item/${item.id}'">
+            ${renderTicket(item)}
+            <div class="band-hero-center">
+              ${item.copertina ? `<img class="hero-thumb" src="${item.copertina}" alt="${item.titolo}">` : ""}
+              <h2 class="band-title t-${item.stileTitolo || "italic-light"}">${item.titolo}</h2>
+              ${item.sottotitolo ? `<p class="band-subtitle">${item.sottotitolo}</p>` : ""}
+            </div>
+            <div></div>
+          </section>
+        `;
+      }
+      const actionLabel = item.downloads && item.downloads.length
+        ? "PDF / Info"
+        : (item.galleria && item.galleria.length ? `Foto (${item.galleria.length})` : "Apri");
+
+      return `
+        <section class="band band-compact ${bgClass}" onclick="location.hash='#item/${item.id}'">
+          ${renderTicket(item)}
+          <h2 class="compact-title">${item.titolo}</h2>
+          <span class="compact-action">${actionLabel}</span>
+        </section>
+      `;
+    }
+
+    function renderListView(section) {
+      setActiveNav(section);
+
+      let baseItems = ARCHIVIO;
+      if (section === "progetti") baseItems = ARCHIVIO.filter(i => ["Progetto Uni", "Personale"].includes(i.tipo));
+      if (section === "viaggi") baseItems = ARCHIVIO.filter(i => i.tipo === "Viaggio");
+      if (section === "lab") baseItems = ARCHIVIO.filter(i => ["Codice / App", "Making"].includes(i.tipo));
+      if (section === "wip") baseItems = ARCHIVIO.filter(i => i.tipo === "Idea / WIP" || (i.stato && i.stato.toLowerCase().includes("wip")));
+
+      const filtered = baseItems.filter(item => {
+        if (filterState.anno !== "all" && item.anno !== filterState.anno) return false;
+        if (filterState.tipo !== "all" && item.tipo !== filterState.tipo) return false;
+        if (filterState.tema !== "all" && item.tema !== filterState.tema) return false;
+        if (filterState.onlyDownload && (!item.downloads || item.downloads.length === 0)) return false;
+        return true;
       });
+
+      const years = getUnique("anno");
+      const types = getUnique("tipo");
+      const themes = getUnique("tema");
+
+      const viaggiBanner = section === "viaggi" ? `
+        <div class="globe-banner">
+          <div>
+            <strong>Modalità Mappamondo 3D &amp; Metadati EXIF</strong>
+            <p>Qui integreremo il globo interattivo che posiziona in automatico le tue foto dalle coordinate GPS (Modulo 2).</p>
+          </div>
+          <span class="globe-badge">Prossimo Modulo</span>
+        </div>
+      ` : "";
+
+      app.innerHTML = `
+        <div class="filter-bar">
+          <select class="filter-select" id="f-anno">
+            <option value="all">Anno: Tutti</option>
+            ${years.map(y => `<option value="${y}" ${filterState.anno === y ? "selected" : ""}>${y}</option>`).join("")}
+          </select>
+
+          ${section === "archivio" ? `
+          <select class="filter-select" id="f-tipo">
+            <option value="all">Tipo: Tutti</option>
+            ${types.map(t => `<option value="${t}" ${filterState.tipo === t ? "selected" : ""}>${t}</option>`).join("")}
+          </select>` : ""}
+
+          <select class="filter-select" id="f-tema">
+            <option value="all">Tema: Tutti</option>
+            ${themes.map(t => `<option value="${t}" ${filterState.tema === t ? "selected" : ""}>${t}</option>`).join("")}
+          </select>
+
+          <label class="filter-check">
+            <input type="checkbox" id="f-dl" ${filterState.onlyDownload ? "checked" : ""}>
+            Solo con PDF / Download
+          </label>
+
+          <span class="filter-count">${filtered.length} elementi</span>
+        </div>
+
+        ${viaggiBanner}
+
+        <main>
+          ${filtered.length ? filtered.map(renderBand).join("") : `<div class="empty-state">Nessun elemento corrisponde ai filtri selezionati.</div>`}
+        </main>
+      `;
+
+      document.getElementById("f-anno").addEventListener("change", e => { filterState.anno = e.target.value; renderListView(section); });
+      const fTipo = document.getElementById("f-tipo");
+      if (fTipo) fTipo.addEventListener("change", e => { filterState.tipo = e.target.value; renderListView(section); });
+      document.getElementById("f-tema").addEventListener("change", e => { filterState.tema = e.target.value; renderListView(section); });
+      document.getElementById("f-dl").addEventListener("change", e => { filterState.onlyDownload = e.target.checked; renderListView(section); });
+    }
+
+    function renderDetailView(id) {
+      const item = ARCHIVIO.find(x => x.id === id);
+      if (!item) { location.hash = "#archivio"; return; }
+      setActiveNav("");
+
+      const bgClass = `bg-${item.colore || "grigio"}`;
+      currentGallery = item.galleria || [];
+
+      const galleryHTML = currentGallery.length ? `
+        <section class="section-divider">
+          <h3 class="section-heading">Galleria (${currentGallery.length})</h3>
+          <div class="gallery-grid">
+            ${currentGallery.map((img, idx) => `
+              <figure class="gallery-item" onclick="openLightbox(${idx})">
+                <img src="${img.url}" alt="${img.caption || item.titolo}" loading="lazy">
+                ${img.caption ? `<figcaption class="gallery-cap">${img.caption}</figcaption>` : ""}
+              </figure>
+            `).join("")}
+          </div>
+        </section>
+      ` : "";
+
+      const downloadsHTML = item.downloads && item.downloads.length ? `
+        <section class="section-divider">
+          <h3 class="section-heading">Materiali &amp; Download</h3>
+          <div class="download-grid">
+            ${item.downloads.map(dl => `
+              <div class="dl-card ${bgClass}">
+                <div class="dl-meta">
+                  <span>${dl.data}</span>
+                  <span>${dl.peso}</span>
+                </div>
+                <div class="dl-title">${dl.titolo}</div>
+                <a class="dl-btn" href="${dl.url}" target="_blank">Download PDF ↓</a>
+              </div>
+            `).join("")}
+          </div>
+        </section>
+      ` : "";
+
+      app.innerHTML = `
+        <section class="detail-hero ${bgClass}">
+          <div class="detail-hero-top">
+            ${renderTicket(item)}
+            <a href="#archivio" class="btn-black">← Indice</a>
+          </div>
+          <div class="band-hero-center">
+            ${item.copertina ? `<img class="hero-thumb" src="${item.copertina}" alt="${item.titolo}">` : ""}
+            <h1 class="band-title t-${item.stileTitolo || "italic-light"}">${item.titolo}</h1>
+            ${item.sottotitolo ? `<p class="band-subtitle">${item.sottotitolo}</p>` : ""}
+          </div>
+          <div class="detail-caption">${item.didascaliaCopertina || ""}</div>
+        </section>
+
+        <article class="detail-container">
+          <p class="detail-abstract">${item.abstract}</p>
+
+          <div class="detail-grid">
+            <div class="detail-body">
+              ${(item.testo || []).map(p => `<p>${p}</p>`).join("")}
+            </div>
+
+            <aside class="dashboard">
+              <div class="dash-row">
+                <span class="dash-label">Stato</span>
+                <span class="dash-val"><span class="tag-box">${item.stato || "—"}</span></span>
+              </div>
+              <div class="dash-row">
+                <span class="dash-label">Data</span>
+                <span class="dash-val">${item.data}</span>
+              </div>
+              <div class="dash-row">
+                <span class="dash-label">Tipo</span>
+                <span class="dash-val">
+                  <span class="tag-box">${item.tipo}</span>
+                  <span class="tag-box">${item.tema}</span>
+                </span>
+              </div>
+              ${item.luogo ? `
+              <div class="dash-row">
+                <span class="dash-label">Luogo</span>
+                <span class="dash-val">${item.luogo}</span>
+              </div>` : ""}
+              ${item.strumenti ? `
+              <div class="dash-row">
+                <span class="dash-label">Strumenti</span>
+                <span class="dash-val">${item.strumenti}</span>
+              </div>` : ""}
+            </aside>
+          </div>
+
+          ${galleryHTML}
+          ${downloadsHTML}
+        </article>
+      `;
+      window.scrollTo(0, 0);
+    }
+
+    function renderCVView() {
+      setActiveNav("cv");
+      app.innerHTML = `
+        <section class="detail-hero bg-grigio" style="min-height: 260px;">
+          <div class="detail-hero-top">
+            <div class="ticket">
+              <div class="ticket-date">Aggiornato 12.2026</div>
+              <div class="ticket-tags"><span class="tag-box">Curriculum</span><span class="tag-box">Contatti</span></div>
+            </div>
+            <a href="#archivio" class="btn-black">← Indice</a>
+          </div>
+          <div class="band-hero-center" style="margin: 16px auto 24px;">
+            <h1 class="band-title t-heavy-caps">CV / INFO</h1>
+          </div>
+          <div></div>
+        </section>
+
+        <article class="detail-container">
+          <p class="detail-abstract">${CV_DATA.intro}</p>
+
+          <div class="detail-grid">
+            <div>
+              ${CV_DATA.sezioni.map(sec => `
+                <div style="margin-bottom: 42px;">
+                  <h3 class="section-heading">${sec.titolo}</h3>
+                  <div class="dashboard">
+                    ${sec.righe.map(r => `
+                      <div class="dash-row">
+                        <span class="dash-label">${r.sinistra}</span>
+                        <span class="dash-val">${r.destra}</span>
+                      </div>
+                    `).join("")}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+
+            <div>
+              <div class="dl-card bg-giallo">
+                <div class="dl-meta">
+                  <span>${CV_DATA.pdfData}</span>
+                  <span>${CV_DATA.pdfPeso}</span>
+                </div>
+                <div class="dl-title">Curriculum Vitae — Giacomo Parravicini</div>
+                <a class="dl-btn" href="${CV_DATA.pdfUrl}" target="_blank">Download CV.pdf ↓</a>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+      window.scrollTo(0, 0);
+    }
+
+    /* ================= LIGHTBOX LOGIC ================= */
+    const lb = document.getElementById("lightbox");
+    const lbImg = document.getElementById("lb-img");
+    const lbCap = document.getElementById("lb-cap");
+
+    window.openLightbox = function(index) {
+      currentLbIndex = index;
+      updateLightbox();
+      lb.classList.add("open");
+    };
+
+    function updateLightbox() {
+      const item = currentGallery[currentLbIndex];
+      if (!item) return;
+      lbImg.src = item.url;
+      lbCap.textContent = `${currentLbIndex + 1} / ${currentGallery.length} — ${item.caption || ""}`;
+    }
+
+    document.getElementById("lb-close").onclick = () => lb.classList.remove("open");
+    document.getElementById("lb-prev").onclick = () => {
+      currentLbIndex = (currentLbIndex - 1 + currentGallery.length) % currentGallery.length;
+      updateLightbox();
+    };
+    document.getElementById("lb-next").onclick = () => {
+      currentLbIndex = (currentLbIndex + 1) % currentGallery.length;
+      updateLightbox();
+    };
+    document.addEventListener("keydown", e => {
+      if (!lb.classList.contains("open")) return;
+      if (e.key === "Escape") lb.classList.remove("open");
+      if (e.key === "ArrowLeft") document.getElementById("lb-prev").click();
+      if (e.key === "ArrowRight") document.getElementById("lb-next").click();
     });
 
-    renderProjects();
-  </script>
+    /* ================= ROUTER ================= */
+    function router() {
+      const hash = location.hash || "#archivio";
+      if (hash.startsWith("#item/")) {
+        renderDetailView(hash.replace("#item/", ""));
+      } else if (hash === "#cv") {
+        renderCVView();
+      } else if (["#progetti", "#viaggi", "#lab", "#wip"].includes(hash)) {
+        filterState = { anno: "all", tipo: "all", tema: "all", onlyDownload: false };
+        renderListView(hash.replace("#", ""));
+      } else {
+        renderListView("archivio");
+      }
+    }
 
+    window.addEventListener("hashchange", router);
+    router();
+  </script>
 </body>
 </html>
