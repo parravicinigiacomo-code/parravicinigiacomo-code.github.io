@@ -280,17 +280,17 @@
     .map-pin:hover { z-index: 100; }
 
     .pin-dot {
-      width: 11px;
-      height: 11px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
       border: 2px solid #ffffff;
-      box-shadow: 0 0 0 1px rgba(15, 15, 15, 0.45), 0 2px 5px rgba(0, 0, 0, 0.18);
+      box-shadow: 0 0 0 1px rgba(15, 15, 15, 0.45), 0 2px 6px rgba(0, 0, 0, 0.2);
       transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
 
     .map-pin:hover .pin-dot {
       transform: scale(1.4);
-      box-shadow: 0 0 0 1.5px #0f0f0f, 0 4px 12px rgba(0, 0, 0, 0.24);
+      box-shadow: 0 0 0 1.5px #0f0f0f, 0 4px 12px rgba(0, 0, 0, 0.25);
     }
 
     .pin-preview {
@@ -675,11 +675,12 @@
 
     const albums = buildAlbums(pins);
 
-    // ================= MOTORE 3D THREE.JS PURO =================
+    // ================= MOTORE 3D THREE.JS PURO + LOD A 5 LIVELLI =================
     const R = 100;
     let scene, camera, renderer, controls;
     let activePinNodes = [];
     let flyAnim = null;
+    let lodLayers = []; // 5 livelli di dettaglio progressivi
 
     function latLngToVec3(lat, lng, radius) {
       const phi = (90 - lat) * (Math.PI / 180);
@@ -714,7 +715,6 @@
       else if (geom.type === "FeatureCollection") geom.features.forEach(f => traceGeoGeometry(ctx, f.geometry, W, H));
     }
 
-    // Griglia geografica pulita: meridiani fermati a ±75° (zero groviglio ai poli)
     function addVectorGraticule() {
       const positions = [];
       const r = R + 0.14;
@@ -741,29 +741,12 @@
       scene.add(new THREE.LineSegments(geom, mat));
     }
 
-    // Griglia ordinata per righe di latitudine (identica alla reference: niente spirale, zero deformazione)
-    function addVectorGridDots(landGeoJson) {
-      const W = 4096;
-      const H = 2048;
-      const canvas = document.createElement("canvas");
-      canvas.width = W;
-      canvas.height = H;
-      const ctx = canvas.getContext("2d");
-
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      traceGeoGeometry(ctx, landGeoJson, W, H);
-      ctx.fill("evenodd");
-
-      const imgData = ctx.getImageData(0, 0, W, H).data;
-      const isMobile = window.innerWidth < 768;
-
-      const LAT_STEP = isMobile ? 0.8 : 0.65; // Passo verticale fine: Sardegna, Corsica e UK nitidi
-      const DOT_RADIUS = isMobile ? 0.30 : 0.26;
-      const stepDist = (LAT_STEP * Math.PI / 180) * R;
+    // Costruisce un singolo livello LOD su griglia ordinata per paralleli
+    function buildLodMesh(imgData, W, H, cfg, levelIdx) {
+      const stepDist = (cfg.latStep * Math.PI / 180) * R;
       const landPoints = [];
 
-      for (let lat = -80; lat <= 80; lat += LAT_STEP) {
+      for (let lat = -80; lat <= 80; lat += cfg.latStep) {
         const latRad = lat * (Math.PI / 180);
         const ringCircumference = 2 * Math.PI * R * Math.cos(latRad);
         const count = Math.max(1, Math.round(ringCircumference / stepDist));
@@ -779,13 +762,21 @@
         }
       }
 
-      const dotGeom = new THREE.CircleGeometry(DOT_RADIUS, 10);
-      const dotMat = new THREE.MeshBasicMaterial({ color: 0x6e737a, side: THREE.FrontSide });
+      const dotGeom = new THREE.CircleGeometry(cfg.dotRadius, 8);
+      const dotMat = new THREE.MeshBasicMaterial({
+        color: cfg.color,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        side: THREE.FrontSide
+      });
+
       const instanced = new THREE.InstancedMesh(dotGeom, dotMat, landPoints.length);
       const dummy = new THREE.Object3D();
+      const layerR = R + 0.25 + levelIdx * 0.015; // Leggero offset per evitare z-fighting nel crossfade
 
       for (let i = 0; i < landPoints.length; i++) {
-        const pos = latLngToVec3(landPoints[i].lat, landPoints[i].lng, R + 0.28);
+        const pos = latLngToVec3(landPoints[i].lat, landPoints[i].lng, layerR);
         dummy.position.copy(pos);
         dummy.lookAt(pos.clone().multiplyScalar(2));
         dummy.updateMatrix();
@@ -793,7 +784,98 @@
       }
 
       instanced.instanceMatrix.needsUpdate = true;
+      instanced.visible = false;
       scene.add(instanced);
+      return { mesh: instanced, mat: dotMat };
+    }
+
+    // Genera i 5 livelli progressivi in modo asincrono (UI sempre reattiva)
+    function initFiveLevelLOD(landGeoJson) {
+      const W = 4096;
+      const H = 2048;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      traceGeoGeometry(ctx, landGeoJson, W, H);
+      ctx.fill("evenodd");
+
+      const imgData = ctx.getImageData(0, 0, W, H).data;
+      const isMobile = window.innerWidth < 768;
+
+      // 5 livelli: dal globale (0) allo zoom ravvicinato (4), progressivamente più fitti, fini e chiari
+      const levels = isMobile ? [
+        { latStep: 0.95, dotRadius: 0.37, color: 0x6c7178 },
+        { latStep: 0.76, dotRadius: 0.29, color: 0x7c828a },
+        { latStep: 0.60, dotRadius: 0.23, color: 0x8d939c },
+        { latStep: 0.48, dotRadius: 0.18, color: 0x9ea4ad },
+        { latStep: 0.38, dotRadius: 0.14, color: 0xaeb4bd }
+      ] : [
+        { latStep: 0.85, dotRadius: 0.34, color: 0x6c7178 },
+        { latStep: 0.65, dotRadius: 0.26, color: 0x7c828a },
+        { latStep: 0.50, dotRadius: 0.20, color: 0x8d939c },
+        { latStep: 0.38, dotRadius: 0.15, color: 0x9ea4ad },
+        { latStep: 0.28, dotRadius: 0.11, color: 0xaeb4bd }
+      ];
+
+      lodLayers = new Array(levels.length).fill(null);
+
+      // Livello 1 subito (è quello vicino allo zoom iniziale)
+      lodLayers[1] = buildLodMesh(imgData, W, H, levels[1], 1);
+      updateLODVisibility();
+
+      // Carica gli altri 4 livelli a piccoli intervalli per non bloccare mai l'animazione
+      const order = [0, 2, 3, 4];
+      order.forEach((idx, step) => {
+        setTimeout(() => {
+          lodLayers[idx] = buildLodMesh(imgData, W, H, levels[idx], idx);
+          updateLODVisibility();
+        }, (step + 1) * 80);
+      });
+    }
+
+    // Dissolvenza incrociata continua tra i 5 livelli in base alla distanza della camera
+    function updateLODVisibility() {
+      if (!lodLayers.length) return;
+
+      const dist = camera.position.length();
+      const MAX_DIST = 280; // Livello 0 (globale)
+      const MIN_DIST = 132; // Livello 4 (zoom massimo)
+
+      const norm = THREE.MathUtils.clamp((MAX_DIST - dist) / (MAX_DIST - MIN_DIST), 0, 1);
+      const exactLevel = norm * (lodLayers.length - 1);
+      let lowIdx = Math.floor(exactLevel);
+      let highIdx = Math.min(lodLayers.length - 1, lowIdx + 1);
+      const frac = exactLevel - lowIdx;
+
+      // Fallback se un livello ad alta risoluzione è ancora in caricamento nei primi 300ms
+      while (lowIdx > 0 && !lodLayers[lowIdx]) lowIdx--;
+      while (highIdx > 0 && !lodLayers[highIdx]) highIdx--;
+
+      for (let i = 0; i < lodLayers.length; i++) {
+        const layer = lodLayers[i];
+        if (!layer) continue;
+
+        if (lowIdx === highIdx) {
+          const isCur = i === lowIdx;
+          layer.mesh.visible = isCur;
+          layer.mat.opacity = isCur ? 1 : 0;
+        } else if (i === lowIdx) {
+          const op = 1 - frac;
+          layer.mesh.visible = op > 0.01;
+          layer.mat.opacity = op;
+        } else if (i === highIdx) {
+          const op = frac;
+          layer.mesh.visible = op > 0.01;
+          layer.mat.opacity = op;
+        } else {
+          layer.mesh.visible = false;
+          layer.mat.opacity = 0;
+        }
+      }
     }
 
     function renderPinsDOM(items) {
@@ -824,7 +906,7 @@
             selectTrip(d.viaggio, d.photos[0]);
           } else {
             const group = pins.filter(p => p.viaggio === d.viaggio);
-            flyTo(d.lat, d.lng, 160, 800);
+            flyTo(d.lat, d.lng, 152, 800);
             openGlobeCard(d, group);
           }
         });
@@ -891,7 +973,7 @@
       controls.enableDamping = true;
       controls.dampingFactor = 0.06;
       controls.rotateSpeed = 0.55;
-      controls.minDistance = 135;
+      controls.minDistance = 128;
       controls.maxDistance = 420;
       controls.addEventListener("start", () => { flyAnim = null; });
 
@@ -902,7 +984,7 @@
         .then(res => res.json())
         .then(worldData => {
           const land = topojson.feature(worldData, worldData.objects.land);
-          addVectorGridDots(land);
+          initFiveLevelLOD(land);
         })
         .catch(err => console.error("Errore caricamento mappa:", err));
 
@@ -927,6 +1009,7 @@
         }
 
         controls.update();
+        updateLODVisibility();
         renderer.render(scene, camera);
         updatePinPositions();
       }
@@ -983,7 +1066,7 @@
         renderPinsDOM(group);
         if (group.length) {
           const target = focusPin || group[0];
-          flyTo(target.lat, target.lng, 165, 850);
+          flyTo(target.lat, target.lng, 155, 850);
           openGlobeCard(target, group);
         }
       }
