@@ -10,10 +10,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-  <!-- Librerie 3D classiche (affidabili su tutti i browser) -->
+  <!-- Three.js puro + OrbitControls + TopoJSON (nessun conflitto di versioni) -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-  <script src="https://unpkg.com/topojson-client@3"></script>
-  <script src="https://unpkg.com/globe.gl"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 
   <style>
     :root {
@@ -152,6 +152,14 @@
 
     .globe-viewport:active { cursor: grabbing; }
 
+    .pins-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 15;
+    }
+
     /* HUD superiore flottante */
     .globe-hud-top {
       position: absolute;
@@ -249,7 +257,7 @@
 
     /* ================= PIN MINIMALI + HOVER PREVIEW ================= */
     .map-pin {
-      position: relative;
+      position: absolute;
       pointer-events: auto;
       cursor: pointer;
       transform: translate(-50%, -50%);
@@ -548,6 +556,7 @@
     </div>
 
     <div class="globe-viewport" id="globe-viewport"></div>
+    <div class="pins-layer" id="pins-layer"></div>
 
     <div class="globe-hud-hint" data-i18n="globe_hint">Trascina per ruotare · Passa sui pin per l'anteprima</div>
 
@@ -620,7 +629,6 @@
     let currentGallery = [];
     let currentLbIndex = 0;
     let activeTrip = "all";
-    let worldInstance = null;
 
     function buildAlbums(list) {
       const map = new Map();
@@ -656,6 +664,257 @@
 
     const albums = buildAlbums(pins);
 
+    // ================= MOTORE 3D THREE.JS PURO =================
+    const R = 100;
+    let scene, camera, renderer, controls;
+    let activePinNodes = [];
+    let flyAnim = null;
+
+    function latLngToVec3(lat, lng, radius) {
+      const phi = (90 - lat) * (Math.PI / 180);
+      const theta = (lng + 180) * (Math.PI / 180);
+      return new THREE.Vector3(
+        -radius * Math.sin(phi) * Math.cos(theta),
+        radius * Math.cos(phi),
+        radius * Math.sin(phi) * Math.sin(theta)
+      );
+    }
+
+    function flyTo(lat, lng, distance, duration = 900) {
+      const startPos = camera.position.clone();
+      const endPos = latLngToVec3(lat, lng, distance);
+      flyAnim = { startPos, endPos, startTime: performance.now(), duration };
+    }
+
+    function traceGeoGeometry(ctx, geom, W, H) {
+      if (!geom) return;
+      const drawRing = ring => {
+        for (let i = 0; i < ring.length; i++) {
+          const x = ((ring[i][0] + 180) / 360) * W;
+          const y = ((90 - ring[i][1]) / 180) * H;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+      };
+      if (geom.type === "Polygon") geom.coordinates.forEach(drawRing);
+      else if (geom.type === "MultiPolygon") geom.coordinates.forEach(poly => poly.forEach(drawRing));
+      else if (geom.type === "Feature") traceGeoGeometry(ctx, geom.geometry, W, H);
+      else if (geom.type === "FeatureCollection") geom.features.forEach(f => traceGeoGeometry(ctx, f.geometry, W, H));
+    }
+
+    function addVectorGraticule() {
+      const positions = [];
+      const r = R + 0.18;
+
+      for (let lng = -180; lng < 180; lng += 15) {
+        for (let lat = -84; lat < 84; lat += 3) {
+          const p1 = latLngToVec3(lat, lng, r);
+          const p2 = latLngToVec3(lat + 3, lng, r);
+          positions.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+        }
+      }
+
+      for (let lat = -75; lat <= 75; lat += 15) {
+        for (let lng = -180; lng < 180; lng += 3) {
+          const p1 = latLngToVec3(lat, lng, r);
+          const p2 = latLngToVec3(lat, lng + 3, r);
+          positions.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+        }
+      }
+
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      const mat = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.1 });
+      scene.add(new THREE.LineSegments(geom, mat));
+    }
+
+    function addVectorFibonacciDots(landGeoJson) {
+      const W = 2048;
+      const H = 1024;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      traceGeoGeometry(ctx, landGeoJson, W, H);
+      ctx.fill("evenodd");
+
+      const imgData = ctx.getImageData(0, 0, W, H).data;
+      const TOTAL_SAMPLES = 34000;
+      const goldenRatio = (1 + Math.sqrt(5)) / 2;
+      const landPoints = [];
+
+      for (let i = 0; i < TOTAL_SAMPLES; i++) {
+        const theta = (2 * Math.PI * i) / goldenRatio;
+        const phi = Math.acos(1 - (2 * (i + 0.5)) / TOTAL_SAMPLES);
+        const lat = 90 - (phi * 180) / Math.PI;
+        const lng = ((((theta * 180) / Math.PI) % 360) + 540) % 360 - 180;
+
+        const px = Math.min(W - 1, Math.max(0, Math.floor(((lng + 180) / 360) * W)));
+        const py = Math.min(H - 1, Math.max(0, Math.floor(((90 - lat) / 180) * H)));
+        if (imgData[(py * W + px) * 4 + 3] > 128) {
+          landPoints.push({ lat, lng });
+        }
+      }
+
+      const dotGeom = new THREE.CircleGeometry(0.42, 12);
+      const dotMat = new THREE.MeshBasicMaterial({ color: 0x5c5c58, side: THREE.FrontSide });
+      const instanced = new THREE.InstancedMesh(dotGeom, dotMat, landPoints.length);
+      const dummy = new THREE.Object3D();
+
+      for (let i = 0; i < landPoints.length; i++) {
+        const pos = latLngToVec3(landPoints[i].lat, landPoints[i].lng, R + 0.38);
+        dummy.position.copy(pos);
+        dummy.lookAt(pos.clone().multiplyScalar(2));
+        dummy.updateMatrix();
+        instanced.setMatrixAt(i, dummy.matrix);
+      }
+
+      instanced.instanceMatrix.needsUpdate = true;
+      scene.add(instanced);
+    }
+
+    function renderPinsDOM(items) {
+      const layer = document.getElementById("pins-layer");
+      layer.innerHTML = "";
+      activePinNodes = [];
+
+      items.forEach(d => {
+        const el = document.createElement("div");
+        el.className = "map-pin";
+        const countText = d.isAlbum ? `${d.photos.length} ${t("photos_lower")}` : d.data;
+
+        el.innerHTML = `
+          <div class="pin-preview">
+            <div class="pin-preview-img-box">
+              <img class="pin-preview-img" src="${d.foto}" alt="${d.titolo}">
+              <span class="pin-preview-date">${d.data}</span>
+              <span class="pin-preview-badge" style="background:${d.colore || '#e6e72a'}">${countText}</span>
+            </div>
+            <div class="pin-preview-title">${d.titolo}</div>
+          </div>
+          <div class="pin-dot" style="background:${d.colore || '#e6e72a'}"></div>
+        `;
+
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (d.isAlbum) {
+            selectTrip(d.viaggio, d.photos[0]);
+          } else {
+            const group = pins.filter(p => p.viaggio === d.viaggio);
+            flyTo(d.lat, d.lng, 160, 800);
+            openGlobeCard(d, group);
+          }
+        });
+
+        layer.appendChild(el);
+        activePinNodes.push({
+          el,
+          pos3D: latLngToVec3(d.lat, d.lng, R + 1.0)
+        });
+      });
+    }
+
+    function updatePinPositions() {
+      const container = document.getElementById("globe-viewport");
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      const camDir = camera.position.clone().normalize();
+
+      for (let i = 0; i < activePinNodes.length; i++) {
+        const { el, pos3D } = activePinNodes[i];
+        const visible = pos3D.clone().normalize().dot(camDir) > 0.12;
+        if (!visible) {
+          el.style.display = "none";
+        } else {
+          const proj = pos3D.clone().project(camera);
+          el.style.display = "flex";
+          el.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
+          el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
+        }
+      }
+    }
+
+    function initGlobe() {
+      const container = document.getElementById("globe-viewport");
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(42, w / h, 1, 2000);
+      camera.position.copy(latLngToVec3(20, -40, 320));
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      // Luci morbide da studio per dare volume alla sfera chiara
+      scene.add(new THREE.AmbientLight(0xffffff, 0.88));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.22);
+      dirLight.position.set(160, 220, 180);
+      scene.add(dirLight);
+
+      // Sfera base bianco-carta opaca
+      const sphereGeom = new THREE.SphereGeometry(R, 72, 72);
+      const sphereMat = new THREE.MeshLambertMaterial({ color: 0xf4f4ef });
+      scene.add(new THREE.Mesh(sphereGeom, sphereMat));
+
+      addVectorGraticule();
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enablePan = false;
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.rotateSpeed = 0.55;
+      controls.minDistance = 135;
+      controls.maxDistance = 420;
+      controls.addEventListener("start", () => { flyAnim = null; });
+
+      // Animazione iniziale fluida verso l'Europa
+      renderPinsDOM(albums);
+      flyTo(48.5, 6.5, 225, 1100);
+
+      // Carica le terre emerse e genera i puntini vettoriali 3D
+      fetch("https://unpkg.com/world-atlas@2/land-50m.json")
+        .then(res => res.json())
+        .then(worldData => {
+          const land = topojson.feature(worldData, worldData.objects.land);
+          addVectorFibonacciDots(land);
+        })
+        .catch(err => console.error("Errore caricamento mappa:", err));
+
+      window.addEventListener("resize", () => {
+        const nw = container.clientWidth;
+        const nh = container.clientHeight;
+        camera.aspect = nw / nh;
+        camera.updateProjectionMatrix();
+        renderer.setSize(nw, nh);
+      });
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+
+        if (flyAnim) {
+          const progress = Math.min(1, (now - flyAnim.startTime) / flyAnim.duration);
+          const ease = 1 - Math.pow(1 - progress, 3);
+          const curDist = THREE.MathUtils.lerp(flyAnim.startPos.length(), flyAnim.endPos.length(), ease);
+          const dir = flyAnim.startPos.clone().normalize().lerp(flyAnim.endPos.clone().normalize(), ease).normalize();
+          camera.position.copy(dir.multiplyScalar(curDist));
+          if (progress >= 1) flyAnim = null;
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+        updatePinPositions();
+      }
+      requestAnimationFrame(animate);
+    }
+
+    // ================= UI, FILTRI & LINGUA =================
     function applyI18n() {
       document.documentElement.lang = lang;
       document.getElementById("lang-toggle").textContent = lang.toUpperCase();
@@ -689,224 +948,23 @@
       lang = lang === "it" ? "en" : "it";
       localStorage.setItem("site_lang", lang);
       applyI18n();
-      if (worldInstance) {
-        const data = activeTrip === "all" ? albums : pins.filter(p => p.viaggio === activeTrip);
-        worldInstance.htmlElementsData(data);
-      }
+      renderPinsDOM(activeTrip === "all" ? albums : pins.filter(p => p.viaggio === activeTrip));
     });
-
-    // ================= MASCHERA TERRE EMERSE (SOLO LOOKUP) =================
-    function traceGeoGeometry(ctx, geom, W, H) {
-      if (!geom) return;
-      const drawRing = ring => {
-        for (let i = 0; i < ring.length; i++) {
-          const x = ((ring[i][0] + 180) / 360) * W;
-          const y = ((90 - ring[i][1]) / 180) * H;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.closePath();
-      };
-
-      if (geom.type === "Polygon") {
-        geom.coordinates.forEach(drawRing);
-      } else if (geom.type === "MultiPolygon") {
-        geom.coordinates.forEach(poly => poly.forEach(drawRing));
-      } else if (geom.type === "Feature") {
-        traceGeoGeometry(ctx, geom.geometry, W, H);
-      } else if (geom.type === "FeatureCollection") {
-        geom.features.forEach(f => traceGeoGeometry(ctx, f.geometry, W, H));
-      }
-    }
-
-    // ================= PUNTI 3D VETTORIALI SU SFERA DI FIBONACCI =================
-    function addVectorFibonacciDots(world, landGeoJson) {
-      const W = 2048;
-      const H = 1024;
-      const canvas = document.createElement("canvas");
-      canvas.width = W;
-      canvas.height = H;
-      const ctx = canvas.getContext("2d");
-
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      traceGeoGeometry(ctx, landGeoJson, W, H);
-      ctx.fill("evenodd");
-
-      const imgData = ctx.getImageData(0, 0, W, H).data;
-
-      // Spirale di Fibonacci: spaziatura perfettamente uniforme fino ai poli
-      const TOTAL_SAMPLES = 34000;
-      const goldenRatio = (1 + Math.sqrt(5)) / 2;
-      const landPoints = [];
-
-      for (let i = 0; i < TOTAL_SAMPLES; i++) {
-        const theta = (2 * Math.PI * i) / goldenRatio;
-        const phi = Math.acos(1 - (2 * (i + 0.5)) / TOTAL_SAMPLES);
-        const lat = 90 - (phi * 180) / Math.PI;
-        const lng = ((((theta * 180) / Math.PI) % 360) + 540) % 360 - 180;
-
-        const px = Math.min(W - 1, Math.max(0, Math.floor(((lng + 180) / 360) * W)));
-        const py = Math.min(H - 1, Math.max(0, Math.floor(((90 - lat) / 180) * H)));
-        const alpha = imgData[(py * W + px) * 4 + 3];
-
-        if (alpha > 128) {
-          landPoints.push({ lat, lng });
-        }
-      }
-
-      const dotGeom = new THREE.CircleGeometry(0.42, 12);
-      const dotMat = new THREE.MeshBasicMaterial({
-        color: 0x5c5c58,
-        side: THREE.FrontSide
-      });
-
-      const instanced = new THREE.InstancedMesh(dotGeom, dotMat, landPoints.length);
-      const dummy = new THREE.Object3D();
-
-      for (let i = 0; i < landPoints.length; i++) {
-        const { lat, lng } = landPoints[i];
-        const pos = world.getCoords(lat, lng, 0.004);
-        dummy.position.set(pos.x, pos.y, pos.z);
-        dummy.lookAt(pos.x * 2, pos.y * 2, pos.z * 2);
-        dummy.updateMatrix();
-        instanced.setMatrixAt(i, dummy.matrix);
-      }
-
-      instanced.instanceMatrix.needsUpdate = true;
-      world.scene().add(instanced);
-    }
-
-    // ================= GRIGLIA GEOGRAFICA 3D VETTORIALE =================
-    function addVectorGraticule(world) {
-      const positions = [];
-      const alt = 0.002;
-
-      for (let lng = -180; lng < 180; lng += 15) {
-        for (let lat = -85; lat < 85; lat += 3) {
-          const p1 = world.getCoords(lat, lng, alt);
-          const p2 = world.getCoords(lat + 3, lng, alt);
-          positions.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
-        }
-      }
-
-      for (let lat = -75; lat <= 75; lat += 15) {
-        for (let lng = -180; lng < 180; lng += 3) {
-          const p1 = world.getCoords(lat, lng, alt);
-          const p2 = world.getCoords(lat, lng + 3, alt);
-          positions.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
-        }
-      }
-
-      const geom = new THREE.BufferGeometry();
-      geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-      const mat = new THREE.LineBasicMaterial({
-        color: 0x000000,
-        transparent: true,
-        opacity: 0.1
-      });
-
-      world.scene().add(new THREE.LineSegments(geom, mat));
-    }
-
-    // ================= INIZIALIZZAZIONE GLOBO =================
-    const DEFAULT_POV = { lat: 48.5, lng: 6.5, altitude: 1.15 };
-
-    function initGlobe() {
-      const container = document.getElementById("globe-viewport");
-      if (!container || typeof Globe === "undefined") return;
-
-      worldInstance = Globe()(container)
-        .width(container.clientWidth)
-        .height(container.clientHeight)
-        .backgroundColor("rgba(0,0,0,0)")
-        .showAtmosphere(true)
-        .atmosphereColor("#d0d0c8")
-        .atmosphereAltitude(0.07)
-        .htmlLat("lat")
-        .htmlLng("lng")
-        .htmlAltitude(0.015)
-        .htmlElement(d => {
-          const el = document.createElement("div");
-          el.className = "map-pin";
-          const countText = d.isAlbum ? `${d.photos.length} ${t("photos_lower")}` : d.data;
-
-          el.innerHTML = `
-            <div class="pin-preview">
-              <div class="pin-preview-img-box">
-                <img class="pin-preview-img" src="${d.foto}" alt="${d.titolo}">
-                <span class="pin-preview-date">${d.data}</span>
-                <span class="pin-preview-badge" style="background:${d.colore || '#e6e72a'}">${countText}</span>
-              </div>
-              <div class="pin-preview-title">${d.titolo}</div>
-            </div>
-            <div class="pin-dot" style="background:${d.colore || '#e6e72a'}"></div>
-          `;
-
-          el.addEventListener("click", (e) => {
-            e.stopPropagation();
-            if (d.isAlbum) {
-              selectTrip(d.viaggio, d.photos[0]);
-            } else {
-              const group = pins.filter(p => p.viaggio === d.viaggio);
-              worldInstance.pointOfView({ lat: d.lat, lng: d.lng, altitude: 0.52 }, 800);
-              openGlobeCard(d, group);
-            }
-          });
-
-          return el;
-        });
-
-      const globeMat = worldInstance.globeMaterial();
-      if (globeMat) {
-        globeMat.color.set("#f4f4f0");
-        if (globeMat.emissive) {
-          globeMat.emissive.set("#ecece8");
-          globeMat.emissiveIntensity = 0.55;
-        }
-        globeMat.shininess = 0;
-      }
-
-      const controls = worldInstance.controls();
-      if (controls) {
-        controls.minDistance = 135;
-        controls.maxDistance = 420;
-      }
-
-      addVectorGraticule(worldInstance);
-      worldInstance.htmlElementsData(albums);
-      worldInstance.pointOfView(DEFAULT_POV, 0);
-
-      fetch("https://unpkg.com/world-atlas@2/land-50m.json")
-        .then(res => res.json())
-        .then(worldData => {
-          const land = topojson.feature(worldData, worldData.objects.land);
-          addVectorFibonacciDots(worldInstance, land);
-        })
-        .catch(err => console.error("Errore caricamento mappa:", err));
-
-      window.addEventListener("resize", () => {
-        if (!worldInstance) return;
-        worldInstance.width(container.clientWidth);
-        worldInstance.height(container.clientHeight);
-      });
-    }
 
     function selectTrip(tripName, focusPin = null) {
       activeTrip = tripName;
       renderChips();
-      if (!worldInstance) return;
 
       if (tripName === "all") {
-        worldInstance.htmlElementsData(albums);
-        worldInstance.pointOfView(DEFAULT_POV, 850);
+        renderPinsDOM(albums);
+        flyTo(48.5, 6.5, 225, 850);
         document.getElementById("globe-card").classList.remove("open");
       } else {
         const group = pins.filter(p => p.viaggio === tripName);
-        worldInstance.htmlElementsData(group);
+        renderPinsDOM(group);
         if (group.length) {
           const target = focusPin || group[0];
-          worldInstance.pointOfView({ lat: target.lat, lng: target.lng, altitude: 0.56 }, 850);
+          flyTo(target.lat, target.lng, 165, 850);
           openGlobeCard(target, group);
         }
       }
