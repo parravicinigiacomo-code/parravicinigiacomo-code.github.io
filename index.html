@@ -60,7 +60,7 @@
   </footer>
 
   <!-- Lightbox per foto -->
-  <div class="lightbox" id="lightbox">
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Galleria immagini">
     <button class="lb-close" id="lb-close" aria-label="Chiudi">×</button>
     <button class="lb-prev" id="lb-prev" aria-label="Precedente">←</button>
     <img id="lb-img" src="" alt="">
@@ -68,16 +68,22 @@
     <button class="lb-next" id="lb-next" aria-label="Successiva">→</button>
   </div>
 
-  <!-- Database Archivio + Motore Traduzione -->
+  <!-- Database Archivio + Motore Animazioni + Motore Traduzione -->
   <script src="archivio.js"></script>
+  <script src="animations.js"></script>
   <script src="translate.js"></script>
 
   <script>
     const CURRENT_YEAR = "2026";
+    const CONFIG = window.SITE_CONFIG || {};
+    const ALL_ITEMS = Array.isArray(window.ARCHIVIO) ? window.ARCHIVIO : [];
+    const PUBLIC_ITEMS = ALL_ITEMS.filter(item => !item.bozza);
+
     let filterState = { anno: CURRENT_YEAR, tipo: "all", tema: "all" };
     let searchQuery = "";
     let currentGallery = [];
     let currentLbIndex = 0;
+    let lbHistoryPushed = false;
 
     // SVG inline ufficiale GIPARC (6 gruppi animabili singolarmente, geometria KANAL)
     const GIPARC_SVG = `
@@ -112,8 +118,34 @@
     topbarBrand.innerHTML = GIPARC_SVG;
     morphLogo.innerHTML = GIPARC_SVG;
 
-    document.getElementById("footer-left").textContent = `© 2026 ${SITE_CONFIG.nome || "Giacomo Parravicini"}${SITE_CONFIG.citta ? " — " + SITE_CONFIG.citta : ""}`;
-    document.getElementById("footer-right").textContent = SITE_CONFIG.email || "";
+    function getValidEmail() {
+      const em = (CONFIG.email || "").trim();
+      if (!em || /esempio\.com|example\.com/i.test(em)) return "";
+      return em;
+    }
+
+    const validEmail = getValidEmail();
+    document.getElementById("footer-left").textContent =
+      `© 2026 ${CONFIG.nome || "Giacomo Parravicini"}${CONFIG.citta ? " — " + CONFIG.citta : ""}`;
+    document.getElementById("footer-right").textContent =
+      validEmail || "GIPARC — Archive & Playground";
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Inserisce punti di a-capo puliti nei nomi file tecnici con underscore o trattini
+    function formatDownloadTitle(str) {
+      return escapeHtml(str).replace(/([_\-/\.])/g, "$1<wbr>");
+    }
+
+    function isSameText(a, b) {
+      return Boolean(a && b && a.trim().toLowerCase() === b.trim().toLowerCase());
+    }
 
     // ================= SEARCH BAR =================
     document.getElementById("open-search-btn").addEventListener("click", () => {
@@ -185,9 +217,10 @@
       if (!morphMetrics) measureLogoMorph();
       if (!morphMetrics) return;
 
-      const MORPH_DIST = 220;
+      const MORPH_DIST = 200;
       const t = Math.min(1, Math.max(0, window.scrollY / MORPH_DIST));
-      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      // Curva reattiva fin dai primi pixel di scroll, poi atterraggio morbido in topbar
+      const eased = 1 - Math.pow(1 - t, 1.85);
 
       const targetScale = morphMetrics.topW / morphMetrics.heroW;
       const curScale = 1 + (targetScale - 1) * eased;
@@ -208,12 +241,12 @@
 
     // ================= MARQUEE INFINITO =================
     function buildMarqueeHTML() {
-      if (!ARCHIVIO.length) return "";
-      const pillsHTML = ARCHIVIO.map(item => `
+      if (!PUBLIC_ITEMS.length) return "";
+      const pillsHTML = PUBLIC_ITEMS.map(item => `
         <a href="#item/${item.id}" class="marquee-pill bg-${item.colore || "grigio"}">
-          <span class="marquee-date notranslate">${item.data}</span>
-          <span>${item.titolo}</span>
-          <span>· ${item.tipo}</span>
+          <span class="marquee-date notranslate">${escapeHtml(item.data)}</span>
+          <span>${escapeHtml(item.titolo)}</span>
+          <span>· ${escapeHtml(item.tipo)}</span>
         </a>
       `).join("");
       return `
@@ -224,7 +257,7 @@
     }
 
     function getUnique(fieldName) {
-      return [...new Set(ARCHIVIO.map(item => item[fieldName]).filter(Boolean))];
+      return [...new Set(PUBLIC_ITEMS.map(item => item[fieldName]).filter(Boolean))];
     }
 
     function getCurrentSection() {
@@ -241,10 +274,10 @@
     function renderTicket(item) {
       return `
         <div class="ticket">
-          <div class="ticket-date notranslate">${item.data}</div>
+          <div class="ticket-date notranslate">${escapeHtml(item.data)}</div>
           <div class="ticket-tags">
-            <span class="tag-box">${item.tipo}</span>
-            ${item.tema ? `<span class="tag-box">${item.tema}</span>` : ""}
+            <span class="tag-box">${escapeHtml(item.tipo)}</span>
+            ${item.tema ? `<span class="tag-box">${escapeHtml(item.tema)}</span>` : ""}
           </div>
         </div>
       `;
@@ -258,25 +291,42 @@
       return vars.length ? `style="${vars.join(";")}"` : "";
     }
 
-    function buildTitleHTML(item, tagName, baseClass) {
-      const fontClass = `t-${item.stileTitolo || "italic-light"}`;
+    function getEffectiveAnim(item, isDetail) {
       const anim = item.animazione || "none";
-      if (anim === "marquee-title") {
-        const chunk = `<span>${item.titolo}</span><span>·</span>`;
-        return `<${tagName} class="${baseClass} ${fontClass}"><span class="title-marquee-track">${chunk}${chunk}${chunk}${chunk}</span></${tagName}>`;
-      }
-      return `<${tagName} class="${baseClass} ${fontClass}">${item.titolo}</${tagName}>`;
+      if (!isDetail) return anim;
+      // Nella scheda di lettura il titolo resta fermo e leggibile di default (e mai tagliato in marquee)
+      if (!item.animaInDettaglio || anim === "marquee-title") return "none";
+      return anim;
     }
 
-    function buildKineticBgHTML(item) {
-      if (item.animazione !== "kinetic-bg") return "";
-      const rep = `<span>${item.titolo}</span>`.repeat(6);
+    function buildAnimAttrs(anim, mode) {
+      if (!anim || anim === "none") return { cssClass: "", dataAttrs: "" };
+      const isCss = window.KineticCatalog ? KineticCatalog.isCssAnim(anim) : true;
+      const cssClass = isCss ? `anim-${anim}` : "";
+      const dataAttrs = `data-anim="${escapeHtml(anim)}" data-anim-mode="${escapeHtml(mode || "auto")}"`;
+      return { cssClass, dataAttrs };
+    }
+
+    function buildTitleHTML(item, tagName, baseClass, effectiveAnim) {
+      const fontClass = `t-${item.stileTitolo || "italic-light"}`;
+      const safeTitle = escapeHtml(item.titolo);
+      if (effectiveAnim === "marquee-title") {
+        const chunk = `<span>${safeTitle}</span><span>·</span>`;
+        return `<${tagName} class="${baseClass} ${fontClass}"><span class="title-marquee-track">${chunk}${chunk}${chunk}${chunk}</span></${tagName}>`;
+      }
+      return `<${tagName} class="${baseClass} ${fontClass}">${safeTitle}</${tagName}>`;
+    }
+
+    function buildKineticBgHTML(item, effectiveAnim) {
+      if (effectiveAnim !== "kinetic-bg") return "";
+      const rep = `<span>${escapeHtml(item.titolo)}</span>`.repeat(6);
       return `<div class="kinetic-bg-wrap notranslate" aria-hidden="true"><div class="kinetic-bg-track">${rep}${rep}</div></div>`;
     }
 
     function renderBand(item) {
       const bgClass = `bg-${item.colore || "grigio"}`;
-      const animClass = item.animazione && item.animazione !== "none" ? `anim-${item.animazione}` : "";
+      const effectiveAnim = getEffectiveAnim(item, false);
+      const { cssClass, dataAttrs } = buildAnimAttrs(effectiveAnim, item.ritmoAnimazione);
       const inlineVars = buildBandInlineVars(item);
       const ratioClass = `ratio-${item.formatoCopertina || "auto"}`;
       const isFullBleed = item.layout === "fullbleed" && (item.copertina || (item.galleria && item.galleria[0]?.url));
@@ -285,14 +335,14 @@
         const bgImg = item.copertina || item.galleria[0].url;
         const contrastClass = item.contrastoFoto === "dark" ? "ink-dark" : "ink-light";
         return `
-          <section class="band band-hero band-fullbleed ${contrastClass} ${animClass}" ${inlineVars} onclick="location.hash='#item/${item.id}'">
-            <img class="band-bg-photo" src="${bgImg}" alt="${item.titolo}" loading="lazy">
+          <section class="band band-hero band-fullbleed ${contrastClass} ${cssClass}" ${dataAttrs} ${inlineVars} onclick="location.hash='#item/${item.id}'">
+            <img class="band-bg-photo" src="${bgImg}" alt="${escapeHtml(item.titolo)}" loading="lazy">
             <div class="band-bg-scrim"></div>
-            ${buildKineticBgHTML(item)}
+            ${buildKineticBgHTML(item, effectiveAnim)}
             ${renderTicket(item)}
             <div class="band-hero-center">
-              ${buildTitleHTML(item, "h2", "band-title")}
-              ${item.sottotitolo ? `<p class="band-subtitle">${item.sottotitolo}</p>` : ""}
+              ${buildTitleHTML(item, "h2", "band-title", effectiveAnim)}
+              ${item.sottotitolo ? `<p class="band-subtitle">${escapeHtml(item.sottotitolo)}</p>` : ""}
             </div>
             <div></div>
           </section>
@@ -301,22 +351,22 @@
 
       if (item.layout === "compact") {
         return `
-          <section class="band band-compact ${bgClass} ${animClass}" ${inlineVars} onclick="location.hash='#item/${item.id}'">
-            ${buildKineticBgHTML(item)}
+          <section class="band band-compact ${bgClass} ${cssClass}" ${dataAttrs} ${inlineVars} onclick="location.hash='#item/${item.id}'">
+            ${buildKineticBgHTML(item, effectiveAnim)}
             ${renderTicket(item)}
-            ${buildTitleHTML(item, "h2", "compact-title")}
+            ${buildTitleHTML(item, "h2", "compact-title", effectiveAnim)}
           </section>
         `;
       }
 
       return `
-        <section class="band band-hero ${bgClass} ${animClass}" ${inlineVars} onclick="location.hash='#item/${item.id}'">
-          ${buildKineticBgHTML(item)}
+        <section class="band band-hero ${bgClass} ${cssClass}" ${dataAttrs} ${inlineVars} onclick="location.hash='#item/${item.id}'">
+          ${buildKineticBgHTML(item, effectiveAnim)}
           ${renderTicket(item)}
           <div class="band-hero-center">
-            ${item.copertina ? `<img class="hero-thumb ${ratioClass}" src="${item.copertina}" alt="${item.titolo}" loading="lazy">` : ""}
-            ${buildTitleHTML(item, "h2", "band-title")}
-            ${item.sottotitolo ? `<p class="band-subtitle">${item.sottotitolo}</p>` : ""}
+            ${item.copertina ? `<img class="hero-thumb ${ratioClass}" src="${item.copertina}" alt="${escapeHtml(item.titolo)}" loading="lazy">` : ""}
+            ${buildTitleHTML(item, "h2", "band-title", effectiveAnim)}
+            ${item.sottotitolo ? `<p class="band-subtitle">${escapeHtml(item.sottotitolo)}</p>` : ""}
           </div>
           <div></div>
         </section>
@@ -324,33 +374,60 @@
     }
 
     function renderFeaturedBlock() {
-      const featId = SITE_CONFIG.featuredId;
+      const featId = CONFIG.featuredId;
       if (!featId) return "";
-      const item = ARCHIVIO.find(x => x.id === featId);
+      const item = PUBLIC_ITEMS.find(x => x.id === featId);
       if (!item) return "";
 
       const imgUrl = item.copertina || (item.galleria && item.galleria[0]?.url) || "";
-      const bgClass = `bg-${SITE_CONFIG.featuredColor || "bianco"}`;
-      const label = SITE_CONFIG.featuredLabel || "In evidenza";
+      const bgClass = `bg-${CONFIG.featuredColor || "bianco"}`;
+      const label = CONFIG.featuredLabel || "In evidenza";
+      const layout = CONFIG.featuredLayout || "split-left";
+      const layoutClass = layout === "split-left" ? "" : `feat-${layout}`;
+      const titleFontClass = CONFIG.featuredTitleStyle ? `t-${CONFIG.featuredTitleStyle}` : "";
+      const coverRatioClass = CONFIG.featuredCoverRatio ? `ratio-${CONFIG.featuredCoverRatio}` : "";
+      const showAbstract = CONFIG.featuredShowAbstract !== false;
+      const featStyle = CONFIG.featuredHeight ? `style="--feat-h:${CONFIG.featuredHeight}px;"` : "";
+      const showCaption = Boolean(item.didascaliaCopertina) && !isSameText(item.didascaliaCopertina, item.titolo);
+
+      if (layout === "fullbleed" && imgUrl) {
+        return `
+          <section class="featured-section feat-fullbleed" ${featStyle} onclick="location.hash='#item/${item.id}'">
+            <img class="band-bg-photo" src="${imgUrl}" alt="${escapeHtml(item.titolo)}">
+            <div class="band-bg-scrim"></div>
+            <div class="featured-grid">
+              <div class="featured-content">
+                <div class="featured-meta-row">
+                  <span class="featured-pill">${escapeHtml(label)}</span>
+                  <span class="notranslate">${escapeHtml(item.data)}</span>
+                </div>
+                <h2 class="featured-title ${titleFontClass}">${escapeHtml(item.titolo)}</h2>
+                ${showAbstract && item.abstract ? `<p class="featured-abstract">${escapeHtml(item.abstract)}</p>` : ""}
+                <span class="btn-black">Esplora progetto →</span>
+              </div>
+            </div>
+          </section>
+        `;
+      }
 
       return `
-        <section class="featured-section ${bgClass}" onclick="location.hash='#item/${item.id}'">
+        <section class="featured-section ${bgClass} ${layoutClass}" ${featStyle} onclick="location.hash='#item/${item.id}'">
           <div class="featured-grid">
             ${imgUrl ? `
               <div class="featured-media">
-                <div class="featured-media-frame">
-                  <img src="${imgUrl}" alt="${item.titolo}">
+                <div class="featured-media-frame ${coverRatioClass}">
+                  <img src="${imgUrl}" alt="${escapeHtml(item.titolo)}">
                 </div>
-                ${item.didascaliaCopertina ? `<div class="featured-caption">${item.didascaliaCopertina}</div>` : ""}
+                ${showCaption ? `<div class="featured-caption">${escapeHtml(item.didascaliaCopertina)}</div>` : ""}
               </div>
             ` : ""}
             <div class="featured-content" ${!imgUrl ? 'style="grid-column:1/-1;"' : ""}>
               <div class="featured-meta-row">
-                <span class="featured-pill">${label}</span>
-                <span class="notranslate">${item.data}</span>
+                <span class="featured-pill">${escapeHtml(label)}</span>
+                <span class="notranslate">${escapeHtml(item.data)}</span>
               </div>
-              <h2 class="featured-title">${item.titolo}</h2>
-              ${item.abstract ? `<p class="featured-abstract">${item.abstract}</p>` : ""}
+              <h2 class="featured-title ${titleFontClass}">${escapeHtml(item.titolo)}</h2>
+              ${showAbstract && item.abstract ? `<p class="featured-abstract">${escapeHtml(item.abstract)}</p>` : ""}
               <span class="btn-black">Esplora progetto →</span>
             </div>
           </div>
@@ -359,15 +436,16 @@
     }
 
     // ================= VISTE LISTA PRINCIPALI =================
-    function renderListView(section) {
+    function renderListView(section, animateCountBump) {
+      if (window.KineticEngine) KineticEngine.destroy(app);
       setActiveNav(section);
 
-      let baseItems = ARCHIVIO;
+      let baseItems = PUBLIC_ITEMS;
       if (!searchQuery) {
-        if (section === "progetti") baseItems = ARCHIVIO.filter(i => ["Progetto Uni", "Personale"].includes(i.tipo));
-        if (section === "viaggi") baseItems = ARCHIVIO.filter(i => i.tipo === "Viaggio");
-        if (section === "lab") baseItems = ARCHIVIO.filter(i => ["Codice / App", "Making"].includes(i.tipo));
-        if (section === "wip") baseItems = ARCHIVIO.filter(i => i.tipo === "Idea / WIP" || (i.stato && i.stato.toLowerCase().includes("wip")));
+        if (section === "progetti") baseItems = PUBLIC_ITEMS.filter(i => ["Progetto Uni", "Personale"].includes(i.tipo));
+        if (section === "viaggi") baseItems = PUBLIC_ITEMS.filter(i => i.tipo === "Viaggio");
+        if (section === "lab") baseItems = PUBLIC_ITEMS.filter(i => ["Codice / App", "Making"].includes(i.tipo));
+        if (section === "wip") baseItems = PUBLIC_ITEMS.filter(i => i.tipo === "Idea / WIP" || (i.stato && i.stato.toLowerCase().includes("wip")));
       }
 
       const filtered = baseItems.filter(item => {
@@ -388,16 +466,16 @@
       const types = getUnique("tipo");
       const themes = getUnique("tema");
 
-      const introText = SITE_CONFIG.intro_it || SITE_CONFIG.intro || "";
-      const ownerUpper = (SITE_CONFIG.nome || "GIACOMO PARRAVICINI").toUpperCase();
+      const introText = CONFIG.intro_it || CONFIG.intro || "";
+      const ownerUpper = (CONFIG.nome || "GIACOMO PARRAVICINI").toUpperCase();
 
       const archiveHeroHTML = section === "archivio" && !searchQuery ? `
         <section class="archive-hero">
           <div class="archive-hero-grid">
             <div class="archive-hero-logo-slot" id="hero-logo-slot" aria-hidden="true"></div>
             <div class="archive-hero-copy">
-              <div class="archive-eyebrow notranslate">BY ${ownerUpper} — ARCHIVE &amp; PLAYGROUND</div>
-              ${introText ? `<p class="intro-text">${introText}</p>` : ""}
+              <div class="archive-eyebrow notranslate">BY ${escapeHtml(ownerUpper)} — ARCHIVE &amp; PLAYGROUND</div>
+              ${introText ? `<p class="intro-text">${escapeHtml(introText)}</p>` : ""}
             </div>
           </div>
         </section>
@@ -421,24 +499,24 @@
 
         <div class="filter-bar">
           <select class="filter-select" id="f-anno">
-            ${years.map(y => `<option value="${y}" ${filterState.anno === y ? "selected" : ""}>${y}</option>`).join("")}
+            ${years.map(y => `<option value="${escapeHtml(y)}" ${filterState.anno === y ? "selected" : ""}>${escapeHtml(y)}</option>`).join("")}
             <option value="all" ${filterState.anno === "all" ? "selected" : ""}>Tutti gli anni</option>
           </select>
 
           ${section === "archivio" ? `
           <select class="filter-select" id="f-tipo">
             <option value="all">Tipo</option>
-            ${types.map(tp => `<option value="${tp}" ${filterState.tipo === tp ? "selected" : ""}>${tp}</option>`).join("")}
+            ${types.map(tp => `<option value="${escapeHtml(tp)}" ${filterState.tipo === tp ? "selected" : ""}>${escapeHtml(tp)}</option>`).join("")}
           </select>` : ""}
 
           <select class="filter-select" id="f-tema">
             <option value="all">Tema</option>
-            ${themes.map(th => `<option value="${th}" ${filterState.tema === th ? "selected" : ""}>${th}</option>`).join("")}
+            ${themes.map(th => `<option value="${escapeHtml(th)}" ${filterState.tema === th ? "selected" : ""}>${escapeHtml(th)}</option>`).join("")}
           </select>
 
           <div class="filter-right">
-            <span class="filter-count">
-              ${searchQuery ? `Risultati per "${searchQuery}" · ` : ""}${filtered.length} elementi
+            <span class="filter-count" id="filter-count">
+              ${searchQuery ? `Risultati per "${escapeHtml(searchQuery)}" · ` : ""}${filtered.length} elementi
             </span>
             ${openGlobeBtn}
           </div>
@@ -449,47 +527,66 @@
         </main>
       `;
 
-      document.getElementById("f-anno").addEventListener("change", e => { filterState.anno = e.target.value; renderListView(section); });
+      document.getElementById("f-anno").addEventListener("change", e => {
+        filterState.anno = e.target.value;
+        renderListView(section, true);
+      });
       const fTipo = document.getElementById("f-tipo");
-      if (fTipo) fTipo.addEventListener("change", e => { filterState.tipo = e.target.value; renderListView(section); });
-      document.getElementById("f-tema").addEventListener("change", e => { filterState.tema = e.target.value; renderListView(section); });
+      if (fTipo) fTipo.addEventListener("change", e => {
+        filterState.tipo = e.target.value;
+        renderListView(section, true);
+      });
+      document.getElementById("f-tema").addEventListener("change", e => {
+        filterState.tema = e.target.value;
+        renderListView(section, true);
+      });
+
+      if (animateCountBump && window.KineticEngine) {
+        KineticEngine.bump(document.getElementById("filter-count"));
+      }
 
       morphMetrics = null;
       requestAnimationFrame(() => {
         measureLogoMorph();
         updateLogoMorph();
+        if (window.KineticEngine) KineticEngine.init(app);
       });
     }
 
     // ================= SCHEDA DETTAGLIO POST =================
     function renderDetailView(id) {
-      const item = ARCHIVIO.find(x => x.id === id);
+      if (window.KineticEngine) KineticEngine.destroy(app);
+      const item = ALL_ITEMS.find(x => x.id === id);
       if (!item) { location.hash = "#archivio"; return; }
       setActiveNav("");
 
       const bgClass = `bg-${item.colore || "grigio"}`;
-      const animClass = item.animazione && item.animazione !== "none" ? `anim-${item.animazione}` : "";
+      const effectiveAnim = getEffectiveAnim(item, true);
+      const { cssClass, dataAttrs } = buildAnimAttrs(effectiveAnim, item.ritmoAnimazione);
       const ratioClass = `ratio-${item.formatoCopertina || "auto"}`;
       const showCover = Boolean(item.copertina) && item.layout !== "compact";
       const isFullBleed = item.layout === "fullbleed" && Boolean(item.copertina);
       const contrastClass = item.contrastoFoto === "dark" ? "ink-dark" : "ink-light";
+      const showDetailCaption = showCover && Boolean(item.didascaliaCopertina) && !isSameText(item.didascaliaCopertina, item.titolo);
+      const showAbstract = Boolean(item.abstract) && !isSameText(item.abstract, item.sottotitolo);
 
       const articleHTML = item.testoHtml
         ? item.testoHtml
         : (item.testo || []).map(p => `<p>${p}</p>`).join("");
 
       currentGallery = item.galleria || [];
+      const galleryFitClass = item.stileGalleria === "contain" ? "fit-contain" : "";
 
       const galleryHTML = currentGallery.length ? `
         <section class="section-divider">
           <h3 class="section-heading">Galleria (${currentGallery.length})</h3>
-          <div class="gallery-grid">
+          <div class="gallery-grid ${galleryFitClass}">
             ${currentGallery.map((img, idx) => `
               <figure class="gallery-item" onclick="openLightbox(${idx})">
                 <div class="gallery-img-wrap">
-                  <img src="${img.url}" alt="${img.caption || item.titolo}" loading="lazy">
+                  <img src="${img.url}" alt="${escapeHtml(img.caption || item.titolo)}" loading="lazy">
                 </div>
-                ${img.caption ? `<figcaption class="gallery-cap">${img.caption}</figcaption>` : ""}
+                ${img.caption ? `<figcaption class="gallery-cap">${escapeHtml(img.caption)}</figcaption>` : ""}
               </figure>
             `).join("")}
           </div>
@@ -503,11 +600,11 @@
             ${item.downloads.map(dl => `
               <div class="dl-card ${bgClass}">
                 <div class="dl-meta notranslate">
-                  <span>${dl.data || item.data}</span>
-                  <span>${dl.peso || "File"}</span>
+                  <span>${escapeHtml(dl.data || item.data)}</span>
+                  <span>${escapeHtml(dl.peso || "File")}</span>
                 </div>
-                <div class="dl-title">${dl.titolo}</div>
-                <a class="dl-btn" href="${dl.url}" target="_blank">Download ↓</a>
+                <div class="dl-title">${formatDownloadTitle(dl.titolo)}</div>
+                <a class="dl-btn" href="${dl.url}" target="_blank" rel="noopener">Download ↓</a>
               </div>
             `).join("")}
           </div>
@@ -526,28 +623,28 @@
       const codeHTML = item.codice ? `
         <section class="section-divider">
           <h3 class="section-heading">Codice / Script</h3>
-          <pre class="notranslate" style="background:#141414;color:#f3f3f3;padding:20px;border-radius:var(--r-lg);overflow-x:auto;font-family:'IBM Plex Mono',monospace;font-size:0.82rem;line-height:1.5;"><code>${item.codice.replace(/</g, "&lt;")}</code></pre>
+          <pre class="notranslate" style="background:#141414;color:#f3f3f3;padding:20px;border-radius:var(--r-lg);overflow-x:auto;font-family:'IBM Plex Mono',monospace;font-size:0.82rem;line-height:1.5;"><code>${escapeHtml(item.codice)}</code></pre>
         </section>
       ` : "";
 
       app.innerHTML = `
-        <section class="detail-hero ${isFullBleed ? `band-fullbleed ${contrastClass}` : bgClass} ${!showCover ? "no-cover" : ""} ${animClass}" ${buildBandInlineVars(item)}>
-          ${isFullBleed ? `<img class="band-bg-photo" src="${item.copertina}" alt="${item.titolo}"><div class="band-bg-scrim"></div>` : ""}
-          ${buildKineticBgHTML(item)}
+        <section class="detail-hero ${isFullBleed ? `band-fullbleed ${contrastClass}` : bgClass} ${!showCover ? "no-cover" : ""} ${cssClass}" ${dataAttrs} ${buildBandInlineVars(item)}>
+          ${isFullBleed ? `<img class="band-bg-photo" src="${item.copertina}" alt="${escapeHtml(item.titolo)}"><div class="band-bg-scrim"></div>` : ""}
+          ${buildKineticBgHTML(item, effectiveAnim)}
           <div class="detail-hero-top">
             ${renderTicket(item)}
             <a href="#archivio" class="btn-black">← Indice</a>
           </div>
           <div class="band-hero-center">
-            ${showCover && !isFullBleed ? `<img class="hero-thumb ${ratioClass}" src="${item.copertina}" alt="${item.titolo}">` : ""}
-            ${buildTitleHTML(item, "h1", "band-title")}
-            ${item.sottotitolo ? `<p class="band-subtitle">${item.sottotitolo}</p>` : ""}
+            ${showCover && !isFullBleed ? `<img class="hero-thumb ${ratioClass}" src="${item.copertina}" alt="${escapeHtml(item.titolo)}">` : ""}
+            ${buildTitleHTML(item, "h1", "band-title", effectiveAnim)}
+            ${item.sottotitolo ? `<p class="band-subtitle">${escapeHtml(item.sottotitolo)}</p>` : ""}
           </div>
-          <div class="detail-caption">${showCover && item.didascaliaCopertina ? item.didascaliaCopertina : ""}</div>
+          <div class="detail-caption">${showDetailCaption ? escapeHtml(item.didascaliaCopertina) : ""}</div>
         </section>
 
         <article class="detail-container">
-          ${item.abstract ? `<p class="detail-abstract">${item.abstract}</p>` : ""}
+          ${showAbstract ? `<p class="detail-abstract">${escapeHtml(item.abstract)}</p>` : ""}
 
           <div class="detail-grid">
             <div class="article-body">
@@ -557,28 +654,28 @@
             <aside class="dashboard">
               <div class="dash-row">
                 <span class="dash-label">Stato</span>
-                <span class="dash-val"><span class="tag-box">${item.stato || "—"}</span></span>
+                <span class="dash-val"><span class="tag-box">${escapeHtml(item.stato || "—")}</span></span>
               </div>
               <div class="dash-row">
                 <span class="dash-label">Data</span>
-                <span class="dash-val notranslate">${item.data}</span>
+                <span class="dash-val is-mono notranslate">${escapeHtml(item.data)}</span>
               </div>
               <div class="dash-row">
                 <span class="dash-label">Tipo</span>
                 <span class="dash-val">
-                  <span class="tag-box">${item.tipo}</span>
-                  ${item.tema ? `<span class="tag-box">${item.tema}</span>` : ""}
+                  <span class="tag-box">${escapeHtml(item.tipo)}</span>
+                  ${item.tema ? `<span class="tag-box">${escapeHtml(item.tema)}</span>` : ""}
                 </span>
               </div>
               ${item.luogo ? `
               <div class="dash-row">
                 <span class="dash-label">Luogo</span>
-                <span class="dash-val">${item.luogo}</span>
+                <span class="dash-val">${escapeHtml(item.luogo)}</span>
               </div>` : ""}
               ${item.strumenti ? `
               <div class="dash-row">
                 <span class="dash-label">Strumenti</span>
-                <span class="dash-val">${item.strumenti}</span>
+                <span class="dash-val">${escapeHtml(item.strumenti)}</span>
               </div>` : ""}
             </aside>
           </div>
@@ -591,20 +688,50 @@
       `;
       window.scrollTo(0, 0);
       updateLogoMorph();
+      if (window.KineticEngine) KineticEngine.init(app);
     }
 
-    // ================= CV / INFO =================
+    // ================= CV / INFO (STANDBY WIP DI DEFAULT) =================
     function renderCVView() {
+      if (window.KineticEngine) KineticEngine.destroy(app);
       setActiveNav("cv");
 
-      const cvIntro = CV_DATA.intro_it || CV_DATA.intro || "";
-      const sezioni = Array.isArray(CV_DATA.sezioni) ? CV_DATA.sezioni : [];
+      // Resta in standby pulito finché non viene riattivato da SITE_CONFIG.cvAttivo = true
+      if (CONFIG.cvAttivo !== true) {
+        app.innerHTML = `
+          <section class="wip-stage">
+            <span class="wip-badge">
+              <span class="wip-dot" aria-hidden="true">
+                <span class="ka-ping-ring"></span>
+                <span class="ka-ping-ring delay"></span>
+              </span>
+              Work in Progress
+            </span>
+            <h1 class="wip-title">CV / Info in aggiornamento.</h1>
+            <p class="wip-text">
+              Questa sezione è attualmente in fase di impaginazione. Nel frattempo puoi esplorare
+              l'archivio completo di progetti, sperimentazioni e viaggi.
+            </p>
+            <div class="wip-actions">
+              <a href="#archivio" class="btn-black">← Torna all'Archivio</a>
+              ${validEmail ? `<a href="mailto:${escapeHtml(validEmail)}" class="btn-black" style="background:#fff;color:var(--ink);">Scrivi una mail ↗</a>` : ""}
+            </div>
+          </section>
+        `;
+        window.scrollTo(0, 0);
+        updateLogoMorph();
+        return;
+      }
+
+      const cv = window.CV_DATA || {};
+      const cvIntro = cv.intro_it || cv.intro || "";
+      const sezioni = Array.isArray(cv.sezioni) ? cv.sezioni : [];
 
       app.innerHTML = `
         <section class="detail-hero bg-grigio no-cover">
           <div class="detail-hero-top">
             <div class="ticket">
-              <div class="ticket-date notranslate">Aggiornato ${CV_DATA.pdfData || "12.2026"}</div>
+              <div class="ticket-date notranslate">Aggiornato ${escapeHtml(cv.pdfData || "12.2026")}</div>
               <div class="ticket-tags"><span class="tag-box">Curriculum</span><span class="tag-box">Info</span></div>
             </div>
             <a href="#archivio" class="btn-black">← Indice</a>
@@ -616,18 +743,18 @@
         </section>
 
         <article class="detail-container">
-          <p class="detail-abstract">${cvIntro}</p>
+          <p class="detail-abstract">${escapeHtml(cvIntro)}</p>
 
           <div class="detail-grid">
             <div>
               ${sezioni.map(sec => `
                 <div style="margin-bottom: 42px;">
-                  <h3 class="section-heading">${sec.titolo_it || sec.titolo || ""}</h3>
+                  <h3 class="section-heading">${escapeHtml(sec.titolo_it || sec.titolo || "")}</h3>
                   <div class="dashboard">
                     ${(sec.righe || []).map(r => `
                       <div class="dash-row">
-                        <span class="dash-label">${r.sinistra || ""}</span>
-                        <span class="dash-val">${r.destra_it || r.destra || ""}</span>
+                        <span class="dash-label">${escapeHtml(r.sinistra || "")}</span>
+                        <span class="dash-val">${escapeHtml(r.destra_it || r.destra || "")}</span>
                       </div>
                     `).join("")}
                   </div>
@@ -638,11 +765,11 @@
             <div>
               <div class="dl-card bg-giallo">
                 <div class="dl-meta notranslate">
-                  <span>${CV_DATA.pdfData || "12.2026"}</span>
-                  <span>${CV_DATA.pdfPeso || "PDF"}</span>
+                  <span>${escapeHtml(cv.pdfData || "12.2026")}</span>
+                  <span>${escapeHtml(cv.pdfPeso || "PDF")}</span>
                 </div>
-                <div class="dl-title">Curriculum Vitae — ${SITE_CONFIG.nome || "Giacomo Parravicini"}</div>
-                <a class="dl-btn" href="${CV_DATA.pdfUrl || "#"}" target="_blank">Download CV.pdf ↓</a>
+                <div class="dl-title">Curriculum Vitae — ${escapeHtml(CONFIG.nome || "Giacomo Parravicini")}</div>
+                <a class="dl-btn" href="${cv.pdfUrl || "#"}" target="_blank" rel="noopener">Download CV.pdf ↓</a>
               </div>
             </div>
           </div>
@@ -652,42 +779,75 @@
       updateLogoMorph();
     }
 
-    // ================= LIGHTBOX =================
+    // ================= LIGHTBOX CON SUPPORTO TASTO INDIETRO / SWIPE =================
     const lb = document.getElementById("lightbox");
     const lbImg = document.getElementById("lb-img");
     const lbCap = document.getElementById("lb-cap");
 
+    function closeLightboxUI() {
+      lb.classList.remove("open");
+      document.body.style.overflow = "";
+      lbHistoryPushed = false;
+    }
+
+    function requestCloseLightbox() {
+      if (!lb.classList.contains("open")) return;
+      if (lbHistoryPushed && history.state && history.state.giparcLightbox) {
+        history.back();
+      } else {
+        closeLightboxUI();
+      }
+    }
+
     window.openLightbox = function(index) {
       currentLbIndex = index;
       updateLightbox();
-      lb.classList.add("open");
+      if (!lb.classList.contains("open")) {
+        lb.classList.add("open");
+        document.body.style.overflow = "hidden";
+        history.pushState({ giparcLightbox: true }, "", location.href);
+        lbHistoryPushed = true;
+      }
     };
 
     function updateLightbox() {
       const item = currentGallery[currentLbIndex];
       if (!item) return;
       lbImg.src = item.url;
-      lbCap.textContent = `${currentLbIndex + 1} / ${currentGallery.length} — ${item.caption || ""}`;
+      lbCap.textContent = `${currentLbIndex + 1} / ${currentGallery.length}${item.caption ? " — " + item.caption : ""}`;
     }
 
-    document.getElementById("lb-close").onclick = () => lb.classList.remove("open");
-    document.getElementById("lb-prev").onclick = () => {
+    document.getElementById("lb-close").onclick = requestCloseLightbox;
+    lb.addEventListener("click", (e) => {
+      if (e.target === lb) requestCloseLightbox();
+    });
+    document.getElementById("lb-prev").onclick = (e) => {
+      e.stopPropagation();
       currentLbIndex = (currentLbIndex - 1 + currentGallery.length) % currentGallery.length;
       updateLightbox();
     };
-    document.getElementById("lb-next").onclick = () => {
+    document.getElementById("lb-next").onclick = (e) => {
+      e.stopPropagation();
       currentLbIndex = (currentLbIndex + 1) % currentGallery.length;
       updateLightbox();
     };
+
+    window.addEventListener("popstate", (e) => {
+      if (lb.classList.contains("open") && !(e.state && e.state.giparcLightbox)) {
+        closeLightboxUI();
+      }
+    });
+
     document.addEventListener("keydown", e => {
       if (!lb.classList.contains("open")) return;
-      if (e.key === "Escape") lb.classList.remove("open");
+      if (e.key === "Escape") requestCloseLightbox();
       if (e.key === "ArrowLeft") document.getElementById("lb-prev").click();
       if (e.key === "ArrowRight") document.getElementById("lb-next").click();
     });
 
     // ================= ROUTER =================
     function router() {
+      if (lb.classList.contains("open")) closeLightboxUI();
       const hash = location.hash || "#archivio";
       if (hash.startsWith("#item/")) {
         renderDetailView(hash.replace("#item/", ""));
