@@ -3,701 +3,605 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mappamondo 3D — Giacomo Parravicini</title>
+  <title>Mappamondo 3D — GIPARC</title>
 
-  <!-- Font -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-
-  <!-- Three.js puro + OrbitControls + TopoJSON -->
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="animations.css">
 
   <style>
-    :root {
-      --bg: #ffffff;
-      --ink: #0f0f0f;
-      --muted: #666666;
-      --line: #e2e2e2;
-
-      /* Scala raccordi G2 (Squircle) */
-      --r-sm: 4px;
-      --r-md: 10px;
-      --r-lg: 18px;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    html, body {
-      height: 100%;
+    body.globe-body {
       overflow: hidden;
-      font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-      background: #fafafa;
-      color: var(--ink);
-      -webkit-font-smoothing: antialiased;
-    }
-
-    /* ================= HEADER COMPATTO ================= */
-    .topbar {
-      position: relative;
-      z-index: 200;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
       background: #ffffff;
-      border-bottom: 1px solid var(--line);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 28px;
-      gap: 20px;
-      height: 58px;
     }
 
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      text-decoration: none;
-      flex-shrink: 0;
-    }
-
-    .brand img {
-      height: 18px;
-      width: auto;
-      display: block;
-    }
-
-    .nav-links {
-      display: flex;
-      gap: 24px;
-      align-items: center;
-      height: 100%;
-    }
-
-    .nav-links a {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      height: 100%;
-      text-decoration: none;
-      color: var(--muted);
-      font-size: 0.88rem;
-      font-weight: 500;
-      white-space: nowrap;
-      transition: color 0.15s ease;
-    }
-
-    .nav-links a:hover { color: var(--ink); }
-
-    .nav-links a.active {
-      color: var(--ink);
-      font-weight: 600;
-    }
-
-    .nav-links a.active::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 2px;
-      background: var(--ink);
-    }
-
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .lang-btn {
-      height: 34px;
-      padding: 0 11px;
-      border: 1px solid #cccccc;
-      border-radius: var(--r-md);
-      corner-shape: squircle;
-      background: #ffffff;
-      color: var(--ink);
-      font-family: "DM Sans", sans-serif;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-    }
-
-    .lang-btn:hover { border-color: var(--ink); background: #f5f5f5; }
-
-    .btn-black {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--ink);
-      color: #ffffff;
-      text-decoration: none;
-      font-size: 0.82rem;
-      font-weight: 600;
-      padding: 8px 14px;
-      border-radius: var(--r-md);
-      corner-shape: squircle;
-      white-space: nowrap;
-      border: 1px solid var(--ink);
-      cursor: pointer;
-      transition: background 0.15s, color 0.15s;
-    }
-
-    .btn-black:hover { background: #ffffff; color: var(--ink); }
-
-    /* ================= AREA MAPPAMONDO FULLSCREEN ================= */
     .globe-stage {
       position: relative;
+      flex: 1;
+      min-height: 0;
       width: 100%;
-      height: calc(100vh - 58px);
-      background-color: #fafafa;
-      background-image: radial-gradient(#d2d5d9 1.05px, transparent 1.05px);
-      background-size: 20px 20px;
+      background: radial-gradient(circle at 50% 48%, #ffffff 0%, #f7f7f5 72%, #efefec 100%);
       overflow: hidden;
+      cursor: grab;
+      user-select: none;
     }
+    .globe-stage:active { cursor: grabbing; }
 
-    .globe-viewport {
-      position: relative;
+    #globe-canvas {
+      display: block;
       width: 100%;
       height: 100%;
-      cursor: grab;
+      opacity: 0;
+      transition: opacity 0.65s ease;
     }
+    #globe-canvas.is-ready { opacity: 1; }
 
-    .globe-viewport:active { cursor: grabbing; }
-
-    .pins-layer {
+    /* Schermata caricamento pulita */
+    .globe-loader {
       position: absolute;
       inset: 0;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      transition: opacity 0.45s ease, visibility 0.45s ease;
       pointer-events: none;
-      overflow: hidden;
-      z-index: 15;
+    }
+    .globe-loader.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+    .loader-spinner {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid #e2e2e2;
+      border-top-color: var(--ink);
+      animation: globeSpin 0.8s linear infinite;
+    }
+    .loader-label {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.76rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    @keyframes globeSpin {
+      to { transform: rotate(360deg); }
     }
 
-    /* HUD superiore flottante */
+    /* Barra superiore flottante (contatore + pill viaggi rapidi) */
     .globe-hud-top {
       position: absolute;
       top: 18px;
-      left: 28px;
-      right: 28px;
-      z-index: 30;
+      left: 24px;
+      right: 24px;
+      z-index: 15;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
+      justify-content: space-between;
       gap: 12px;
       pointer-events: none;
     }
 
-    .globe-chips {
+    .hud-pill-row {
       display: flex;
-      gap: 7px;
+      flex-wrap: wrap;
       align-items: center;
-      flex-wrap: nowrap;
-      overflow-x: auto;
+      gap: 7px;
+      max-width: 72%;
       pointer-events: auto;
-      padding: 2px 0;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
     }
 
-    .globe-chips::-webkit-scrollbar { display: none; }
-
-    .globe-chip {
+    .hud-chip {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      font-family: "DM Sans", sans-serif;
-      font-size: 0.8rem;
-      font-weight: 500;
-      padding: 7px 14px;
-      border-radius: 999px;
-      border: 1px solid #d4d4d4;
-      background: rgba(255, 255, 255, 0.94);
+      padding: 6px 11px;
+      background: rgba(255, 255, 255, 0.9);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(15, 15, 15, 0.16);
+      border-radius: 10px;
+      corner-shape: squircle;
+      font-family: "DM Sans", sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
       color: var(--ink);
-      text-decoration: none;
-      white-space: nowrap;
-      flex-shrink: 0;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: border-color 0.15s, background 0.15s, transform 0.15s;
     }
-
-    .globe-chip:hover {
+    .hud-chip:hover {
       border-color: var(--ink);
       background: #ffffff;
+      transform: translateY(-1px);
     }
-
-    .globe-chip.active {
+    .hud-chip.is-active {
       background: var(--ink);
       color: #ffffff;
       border-color: var(--ink);
-      font-weight: 600;
     }
-
-    .globe-chip-dot {
-      width: 7px;
-      height: 7px;
+    .hud-chip-dot {
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      display: inline-block;
-    }
-
-    .globe-back {
-      pointer-events: auto;
       flex-shrink: 0;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+    }
+    .hud-chip.is-active .hud-chip-dot {
+      border-color: rgba(255, 255, 255, 0.75);
     }
 
-    /* Legenda discreta in basso a destra */
-    .globe-hud-hint {
-      position: absolute;
-      right: 28px;
-      bottom: 20px;
-      z-index: 20;
-      font-family: "IBM Plex Mono", monospace;
-      font-size: 0.7rem;
-      color: var(--muted);
-      background: rgba(255, 255, 255, 0.9);
-      backdrop-filter: blur(6px);
-      border: 1px solid var(--line);
-      padding: 6px 11px;
-      border-radius: 9px;
-      corner-shape: squircle;
-      pointer-events: none;
-    }
-
-    /* ================= PIN MINIMALI + HOVER PREVIEW ================= */
-    .map-pin {
-      position: absolute;
+    .hud-counter {
       pointer-events: auto;
-      cursor: pointer;
-      transform: translate(-50%, -50%);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.74rem;
+      font-weight: 500;
+      padding: 6px 11px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(15, 15, 15, 0.14);
+      border-radius: 10px;
+      corner-shape: squircle;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* Controlli in basso a sinistra + Hint leggibile in basso a destra */
+    .globe-hud-bottom {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 20px;
+      z-index: 15;
       display: flex;
       align-items: center;
-      justify-content: center;
-      z-index: 1;
-    }
-
-    .map-pin:hover { z-index: 100; }
-
-    .pin-dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      border: 2px solid #ffffff;
-      box-shadow: 0 0 0 1px rgba(15, 15, 15, 0.45), 0 2px 6px rgba(0, 0, 0, 0.2);
-      transition: transform 0.18s ease, box-shadow 0.18s ease;
-    }
-
-    .map-pin:hover .pin-dot {
-      transform: scale(1.4);
-      box-shadow: 0 0 0 1.5px #0f0f0f, 0 4px 12px rgba(0, 0, 0, 0.25);
-    }
-
-    .pin-preview {
-      position: absolute;
-      bottom: calc(100% + 12px);
-      left: 50%;
-      transform: translateX(-50%) translateY(6px);
-      width: 196px;
-      background: #ffffff;
-      border: 1px solid #d4d4d4;
-      border-radius: var(--r-lg);
-      corner-shape: squircle;
-      overflow: hidden;
-      opacity: 0;
-      visibility: hidden;
+      justify-content: space-between;
+      gap: 12px;
       pointer-events: none;
-      transition: opacity 0.16s ease, transform 0.16s ease;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.15);
     }
 
-    .map-pin:hover .pin-preview {
-      opacity: 1;
-      visibility: visible;
-      transform: translateX(-50%) translateY(0);
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      pointer-events: auto;
     }
 
-    .pin-preview-img-box {
-      position: relative;
-      width: 100%;
-      height: 112px;
-      background: #ececec;
-      overflow: hidden;
-    }
-
-    .pin-preview-img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .pin-preview-date {
-      position: absolute;
-      top: 8px;
-      left: 8px;
+    .hud-btn {
+      height: 34px;
+      padding: 0 12px;
       background: rgba(255, 255, 255, 0.92);
-      padding: 2px 6px;
-      border-radius: 5px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(15, 15, 15, 0.2);
+      border-radius: 10px;
+      corner-shape: squircle;
       font-family: "IBM Plex Mono", monospace;
-      font-size: 0.65rem;
-      color: var(--ink);
-    }
-
-    .pin-preview-badge {
-      position: absolute;
-      bottom: 8px;
-      right: 8px;
-      padding: 2px 7px;
-      border-radius: 5px;
-      font-family: "IBM Plex Mono", monospace;
-      font-size: 0.66rem;
+      font-size: 0.72rem;
       font-weight: 500;
       color: var(--ink);
-      border: 1px solid rgba(0, 0, 0, 0.16);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .hud-btn:hover { border-color: var(--ink); background: #ffffff; }
+    .hud-btn.is-on { background: var(--ink); color: #ffffff; border-color: var(--ink); }
+
+    .hud-hint {
+      pointer-events: none;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      color: #444444;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(15, 15, 15, 0.12);
+      border-radius: 10px;
+      corner-shape: squircle;
+      padding: 7px 12px;
+      white-space: nowrap;
     }
 
-    .pin-preview-title {
-      padding: 9px 12px;
-      font-size: 0.88rem;
+    /* Tooltip anteprima al passaggio del mouse sul pin */
+    .pin-tooltip {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 30;
+      width: 236px;
+      background: #ffffff;
+      border: 1.5px solid var(--ink);
+      border-radius: 16px;
+      corner-shape: squircle;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.14);
+      overflow: hidden;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate3d(-9999px, -9999px, 0);
+      transition: opacity 0.16s ease;
+    }
+    .pin-tooltip.is-visible { opacity: 1; }
+    .pin-tooltip img {
+      width: 100%;
+      height: 128px;
+      object-fit: cover;
+      display: block;
+      background: #f0f0f0;
+    }
+    .pin-tooltip-body {
+      padding: 10px 12px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .pin-tooltip-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+    .pin-tooltip-title {
+      font-size: 0.92rem;
       font-weight: 700;
       color: var(--ink);
       line-height: 1.2;
-      white-space: nowrap;
+    }
+    .pin-tooltip-cap {
+      font-size: 0.76rem;
+      color: #4a4a4a;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
       overflow: hidden;
-      text-overflow: ellipsis;
     }
 
-    /* ================= SCHEDA ALBUM APERTA ================= */
-    .globe-card {
+    /* Scheda laterale pin selezionato */
+    .pin-drawer {
       position: absolute;
-      left: 28px;
-      bottom: 24px;
-      width: 330px;
-      max-width: calc(100% - 56px);
-      background: #ffffff;
-      color: var(--ink);
-      border: 1px solid #d4d4d4;
-      border-radius: 22px;
-      corner-shape: squircle;
-      overflow: hidden;
+      top: 18px;
+      right: 24px;
       z-index: 35;
-      display: none;
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.14);
+      width: 340px;
+      max-width: calc(100vw - 32px);
+      max-height: calc(100% - 82px);
+      background: #ffffff;
+      border: 1.5px solid var(--ink);
+      border-radius: 20px;
+      corner-shape: squircle;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.16);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .pin-drawer.is-open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
     }
 
-    .globe-card.open { display: block; }
-
-    .globe-card-img-wrap {
+    .drawer-media {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 10;
-      background: #ececec;
-      cursor: zoom-in;
-      overflow: hidden;
+      background: #f2f2f2;
+      flex-shrink: 0;
     }
-
-    .globe-card-img-wrap img {
+    .drawer-media img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
     }
-
-    .globe-card-close {
+    .drawer-close {
       position: absolute;
       top: 10px;
       right: 10px;
-      width: 30px;
-      height: 30px;
-      border: 1px solid rgba(0, 0, 0, 0.15);
-      border-radius: 9px;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
       corner-shape: squircle;
+      border: 1px solid rgba(15, 15, 15, 0.2);
       background: rgba(255, 255, 255, 0.94);
       color: var(--ink);
+      font-size: 1.1rem;
       font-weight: 700;
-      font-size: 1rem;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
+    .drawer-close:hover { background: var(--ink); color: #ffffff; }
 
-    .globe-card-body { padding: 14px 16px 16px; }
-
-    .globe-card-meta {
+    .drawer-body {
+      padding: 16px 18px 18px;
       display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+    .drawer-meta {
+      display: flex;
+      align-items: center;
       justify-content: space-between;
+      gap: 8px;
       font-family: "IBM Plex Mono", monospace;
       font-size: 0.72rem;
       color: var(--muted);
-      margin-bottom: 6px;
     }
-
-    .globe-card-title {
-      font-size: 1.05rem;
-      font-weight: 700;
-      line-height: 1.25;
-      margin-bottom: 4px;
+    .drawer-coords {
+      font-variant-numeric: tabular-nums;
     }
-
-    .globe-card-sub {
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-bottom: 14px;
+    .drawer-title {
+      font-family: "Inter", sans-serif;
+      font-size: 1.32rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      color: var(--ink);
     }
-
-    .globe-card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-
-    .globe-card-btn {
-      font-family: "DM Sans", sans-serif;
-      font-size: 0.8rem;
-      font-weight: 600;
-      padding: 8px 13px;
-      border: 1px solid var(--ink);
-      border-radius: 10px;
-      corner-shape: squircle;
-      background: var(--ink);
-      color: #ffffff;
-      text-decoration: none;
-      cursor: pointer;
+    .drawer-caption {
+      font-size: 0.88rem;
+      line-height: 1.48;
+      color: #333333;
     }
-
-    .globe-card-btn.secondary { background: #ffffff; color: var(--ink); }
-    .globe-card-btn:hover { opacity: 0.86; }
-
-    /* ================= LIGHTBOX ================= */
-    .lightbox {
-      position: fixed;
-      inset: 0;
-      background: rgba(10, 10, 10, 0.94);
-      z-index: 999;
-      display: none;
-      flex-direction: column;
+    .drawer-nav {
+      display: flex;
       align-items: center;
-      justify-content: center;
-      padding: 32px;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--line);
     }
-    .lightbox.open { display: flex; }
-    .lightbox img {
-      max-width: 92vw;
-      max-height: 80vh;
-      object-fit: contain;
-      border-radius: 12px;
+    .drawer-nav-btns {
+      display: inline-flex;
+      gap: 6px;
+    }
+    .drawer-step-btn {
+      width: 32px;
+      height: 32px;
+      border: 1px solid #cccccc;
+      border-radius: 9px;
       corner-shape: squircle;
-    }
-    .lightbox-cap { color: #dddddd; margin-top: 14px; font-size: 0.9rem; text-align: center; }
-    .lb-close, .lb-prev, .lb-next {
-      position: fixed;
       background: #ffffff;
       color: var(--ink);
-      border: none;
-      font-size: 1.2rem;
       font-weight: 700;
-      width: 44px;
-      height: 44px;
-      border-radius: 13px;
-      corner-shape: squircle;
       cursor: pointer;
     }
-    .lb-close { top: 20px; right: 24px; }
-    .lb-prev { left: 24px; top: 50%; transform: translateY(-50%); }
-    .lb-next { right: 24px; top: 50%; transform: translateY(-50%); }
+    .drawer-step-btn:hover { border-color: var(--ink); background: #f3f3f3; }
 
-    /* ================= MOBILE ================= */
     @media (max-width: 860px) {
-      .topbar {
-        padding: 10px 16px 0;
-        flex-wrap: wrap;
-        gap: 0;
-        height: auto;
+      .globe-hud-top { top: 12px; left: 12px; right: 12px; }
+      .hud-pill-row { max-width: 100%; }
+      .hud-counter { display: none; }
+      .globe-hud-bottom { left: 12px; right: 12px; bottom: 12px; }
+      .hud-hint { display: none; }
+      .pin-drawer {
+        top: auto;
+        bottom: 12px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-height: 58vh;
       }
-      .brand { order: 1; padding-bottom: 10px; }
-      .brand img { height: 15px; }
-      .topbar-right { order: 2; gap: 6px; padding-bottom: 10px; }
-      .lang-btn { height: 32px; padding: 0 9px; font-size: 0.76rem; }
-      .btn-black { padding: 6px 11px; font-size: 0.78rem; }
-
-      .nav-links {
-        order: 3;
-        width: calc(100% + 32px);
-        margin: 0 -16px;
-        padding: 0 16px;
-        height: 38px;
-        gap: 18px;
-        overflow-x: auto;
-        flex-wrap: nowrap;
-        border-top: 1px solid var(--line);
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-      }
-      .nav-links::-webkit-scrollbar { display: none; }
-      .nav-links a { font-size: 0.84rem; }
-
-      .globe-stage { height: calc(100vh - 91px); }
-      .globe-hud-top { top: 12px; left: 12px; right: 12px; gap: 8px; }
-      .globe-chip { padding: 6px 11px; font-size: 0.76rem; }
-      .globe-hud-hint { display: none; }
-      .globe-card { left: 14px; bottom: 14px; width: calc(100% - 28px); }
+      .pin-tooltip { display: none; }
     }
   </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
-<body>
+<body class="globe-body">
 
-  <header class="topbar">
-    <a href="index.html#archivio" class="brand" aria-label="Giacomo Parravicini">
-      <img src="logo.svg" alt="GIACOMO PARRAVICINI">
-    </a>
+  <header class="topbar" id="topbar">
+    <a href="index.html#archivio" class="brand giparc-trigger notranslate" id="topbar-brand" aria-label="GIPARC — Giacomo Parravicini"></a>
 
-    <nav class="nav-links">
-      <a href="index.html#archivio" data-i18n="nav_archivio">Archivio</a>
-      <a href="index.html#progetti" data-i18n="nav_progetti">Progetti</a>
-      <a href="index.html#viaggi" class="active" data-i18n="nav_viaggi">Viaggi</a>
-      <a href="index.html#lab" data-i18n="nav_lab">Lab &amp; Codice</a>
-      <a href="index.html#wip" data-i18n="nav_wip">Quaderno / WIP</a>
+    <nav class="nav-links" id="main-nav">
+      <a href="index.html#archivio">Archivio</a>
+      <a href="index.html#progetti">Progetti</a>
+      <a href="index.html#viaggi" class="active">Viaggi</a>
+      <a href="index.html#lab">Lab &amp; Codice</a>
+      <a href="index.html#wip">Quaderno / WIP</a>
     </nav>
 
     <div class="topbar-right">
-      <button class="lang-btn" id="lang-toggle" title="Switch Language">IT</button>
+      <button class="icon-btn" id="open-search-btn" aria-label="Cerca luogo sul mappamondo">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </button>
+
+      <div class="lang-select-wrap notranslate">
+        <button class="lang-btn" id="lang-toggle" title="Cambia lingua">IT</button>
+        <div class="lang-menu" id="lang-menu"></div>
+      </div>
+
       <a href="index.html#cv" class="btn-black">CV / Info</a>
+    </div>
+
+    <div class="search-bar-wrap">
+      <div class="search-input-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="globe-search-input" placeholder="Cerca città, viaggio o didascalia sul mappamondo...">
+      </div>
+      <button class="search-close-btn" id="close-search-btn">Chiudi</button>
     </div>
   </header>
 
-  <main class="globe-stage">
-    <div class="globe-hud-top">
-      <a href="index.html#viaggi" class="btn-black globe-back" data-i18n="back_travels">← Viaggi</a>
-      <div class="globe-chips" id="globe-chips"></div>
+  <main class="globe-stage" id="globe-stage">
+    <canvas id="globe-canvas"></canvas>
+
+    <div class="globe-loader" id="globe-loader">
+      <div class="loader-spinner" aria-hidden="true"></div>
+      <div class="loader-label">Caricamento globo 3D...</div>
     </div>
 
-    <div class="globe-viewport" id="globe-viewport"></div>
-    <div class="pins-layer" id="pins-layer"></div>
+    <div class="globe-hud-top">
+      <div class="hud-pill-row" id="trip-chips"></div>
+      <div class="hud-counter notranslate" id="pin-counter">0 pin</div>
+    </div>
 
-    <div class="globe-hud-hint" data-i18n="globe_hint">Trascina per ruotare · Passa sui pin per l'anteprima</div>
+    <div class="pin-tooltip" id="pin-tooltip" aria-hidden="true">
+      <img id="tt-img" src="" alt="">
+      <div class="pin-tooltip-body">
+        <div class="pin-tooltip-meta">
+          <span id="tt-city"></span>
+          <span id="tt-date" class="notranslate"></span>
+        </div>
+        <div class="pin-tooltip-title" id="tt-title"></div>
+        <div class="pin-tooltip-cap" id="tt-cap"></div>
+      </div>
+    </div>
 
-    <div class="globe-card" id="globe-card">
-      <div class="globe-card-img-wrap" id="gc-img-wrap">
-        <img id="gc-img" src="" alt="">
-        <button class="globe-card-close" id="globe-card-close" aria-label="Chiudi">×</button>
+    <aside class="pin-drawer" id="pin-drawer" aria-label="Dettaglio tappa">
+      <div class="drawer-media" id="drawer-media">
+        <img id="drawer-img" src="" alt="">
+        <button class="drawer-close" id="drawer-close" aria-label="Chiudi">×</button>
       </div>
-      <div class="globe-card-body">
-        <div class="globe-card-meta">
-          <span id="gc-date"></span>
-          <span id="gc-coords"></span>
+      <div class="drawer-body">
+        <div class="drawer-meta">
+          <span id="drawer-date" class="notranslate"></span>
+          <span id="drawer-coords" class="drawer-coords notranslate"></span>
         </div>
-        <div class="globe-card-title" id="gc-title"></div>
-        <div class="globe-card-sub" id="gc-sub"></div>
-        <div class="globe-card-actions">
-          <button class="globe-card-btn" id="gc-full-btn">Apri galleria</button>
-          <a class="globe-card-btn secondary" id="gc-story-btn" href="index.html#archivio">Scheda completa →</a>
+        <h2 class="drawer-title" id="drawer-title"></h2>
+        <p class="drawer-caption" id="drawer-caption"></p>
+        <div class="drawer-nav">
+          <div class="drawer-nav-btns">
+            <button class="drawer-step-btn" id="drawer-prev" title="Pin precedente">←</button>
+            <button class="drawer-step-btn" id="drawer-next" title="Pin successivo">→</button>
+          </div>
+          <a class="btn-black" id="drawer-link" href="index.html#viaggi">Apri diario →</a>
         </div>
       </div>
+    </aside>
+
+    <div class="globe-hud-bottom">
+      <div class="hud-controls">
+        <button class="hud-btn" id="btn-reset" title="Ripristina vista iniziale">Reset</button>
+        <button class="hud-btn is-on" id="btn-borders" title="Mostra/nascondi confini allo zoom">Confini</button>
+        <button class="hud-btn is-on" id="btn-spin" title="Attiva/pausa rotazione automatica">Rotazione</button>
+      </div>
+      <div class="hud-hint">Trascina per ruotare · Scorri per zoom &amp; confini · Clicca un pin</div>
     </div>
   </main>
 
-  <!-- Lightbox -->
-  <div class="lightbox" id="lightbox">
-    <button class="lb-close" id="lb-close" aria-label="Chiudi">×</button>
-    <button class="lb-prev" id="lb-prev" aria-label="Precedente">←</button>
-    <img id="lb-img" src="" alt="">
-    <div class="lightbox-cap" id="lb-cap"></div>
-    <button class="lb-next" id="lb-next" aria-label="Successiva">→</button>
-  </div>
-
-  <!-- Database Pin Viaggi -->
   <script src="viaggi.js"></script>
+  <script src="translate.js"></script>
 
   <script>
-    const I18N = {
-      it: {
-        nav_archivio: "Archivio",
-        nav_progetti: "Progetti",
-        nav_viaggi: "Viaggi",
-        nav_lab: "Lab & Codice",
-        nav_wip: "Quaderno / WIP",
-        back_travels: "← Viaggi",
-        world_view: "Tutti gli album",
-        globe_hint: "Trascina per ruotare · Passa sui pin per l'anteprima",
-        photos_lower: "foto",
-        open_gallery: "Apri galleria",
-        open_story: "Scheda completa →"
-      },
-      en: {
-        nav_archivio: "Archive",
-        nav_progetti: "Projects",
-        nav_viaggi: "Travels",
-        nav_lab: "Lab & Code",
-        nav_wip: "Notebook / WIP",
-        back_travels: "← Travels",
-        world_view: "All albums",
-        globe_hint: "Drag to rotate · Hover pins for cover preview",
-        photos_lower: "photos",
-        open_gallery: "Open gallery",
-        open_story: "Full story →"
-      }
+    // Logo inline GIPARC (identico a index.html)
+    document.getElementById("topbar-brand").innerHTML = `
+      <svg class="giparc-logo" viewBox="0 -2 380 104" fill="currentColor" aria-hidden="true">
+        <g class="giparc-letter"><path d="M 73 30 C 71 11, 57 0, 38 0 C 14 0, 0 15, 0 40 L 0 60 C 0 85, 14 100, 38 100 C 60 100, 74 87, 74 63 L 74 46 L 38 46 L 38 63 L 55 63 L 55 66 C 55 77, 48 83, 38 83 C 25 83, 19 74, 19 60 L 19 40 C 19 26, 25 17, 38 17 C 48 17, 54 22, 55 30 Z"/></g>
+        <g class="giparc-letter"><path d="M 77.5 0 H 96.5 V 100 H 77.5 Z"/></g>
+        <g class="giparc-letter"><path fill-rule="evenodd" d="M 100 0 H 136 C 155 0, 165 11, 165 30 C 165 49, 155 60, 136 60 H 127 C 121 60, 119 63, 119 69 V 100 H 100 Z M 119 17 H 134 C 142 17, 146 22, 146 30 C 146 38, 142 43, 134 43 H 119 Z"/></g>
+        <g class="giparc-letter"><path fill-rule="evenodd" d="M 178 0 H 204 L 232 100 H 212 L 207 82 H 175 L 170 100 H 150 Z M 180 65 L 187.5 38 C 189.5 29, 192.5 29, 194.5 38 L 202 65 Z"/></g>
+        <g class="giparc-letter"><path fill-rule="evenodd" d="M 232 0 H 268 C 287 0, 297 10, 297 29 C 297 44, 290 54, 278 57 L 304 100 H 282 L 260 61 C 258 58, 256 57, 253 58 C 251 59, 251 62, 251 67 V 100 H 232 Z M 251 17 H 266 C 274 17, 278 21, 278 29 C 278 37, 274 42, 266 42 H 251 Z"/></g>
+        <g class="giparc-letter"><path d="M 378 32 C 376 12, 362 0, 342 0 C 318 0, 304 15, 304 40 V 60 C 304 85, 318 100, 342 100 C 362 100, 376 88, 378 68 H 359 C 358 77, 352 83, 342 83 C 329 83, 323 74, 323 60 V 40 C 323 26, 329 17, 342 17 C 352 17, 358 23, 359 32 Z"/></g>
+      </svg>
+    `;
+    if (window.SiteTranslator) SiteTranslator.init();
+  </script>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import * as topojson from "https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/+esm";
+
+    /* ================= 1. PALETTE & NORMALIZZAZIONE DATI VIAGGI ================= */
+    const KANAL_HEX = {
+      giallo: "#d6c900",
+      ottanio: "#167d9a",
+      rosso: "#c7413d",
+      blu: "#0077b6",
+      celeste: "#289ebb",
+      lilla: "#847bc4",
+      arancione: "#e34612",
+      "arancio-chiaro": "#f0761e",
+      ocra: "#c49419",
+      rosa: "#e04a98",
+      "verde-lime": "#5cb528",
+      grigio: "#444444",
+      nero: "#111111",
+      bianco: "#111111"
     };
 
-    let lang = localStorage.getItem("site_lang") || "it";
-    const t = key => I18N[lang][key] || key;
-
-    const pins = (typeof VIAGGI_PINS !== "undefined" && Array.isArray(VIAGGI_PINS)) ? VIAGGI_PINS : [];
-    let currentGallery = [];
-    let currentLbIndex = 0;
-    let activeTrip = "all";
-
-    function buildAlbums(list) {
-      const map = new Map();
-      list.forEach(pin => {
-        const key = pin.viaggio || pin.citta || pin.id;
-        if (!map.has(key)) {
-          map.set(key, {
-            isAlbum: true,
-            viaggio: key,
-            citta: pin.citta || key,
-            titolo: key,
-            data: pin.data,
-            lat: pin.lat,
-            lng: pin.lng,
-            colore: pin.colore || "#e6e72a",
-            foto: pin.foto,
-            fotocamera: pin.fotocamera,
-            linkArchivio: pin.linkArchivio || "",
-            photos: []
-          });
-        }
-        const alb = map.get(key);
-        alb.photos.push(pin);
-        if (!alb.linkArchivio && pin.linkArchivio) alb.linkArchivio = pin.linkArchivio;
-      });
-
-      map.forEach(alb => {
-        alb.lat = alb.photos.reduce((s, p) => s + p.lat, 0) / alb.photos.length;
-        alb.lng = alb.photos.reduce((s, p) => s + p.lng, 0) / alb.photos.length;
-      });
-      return Array.from(map.values());
+    function resolvePinColor(col) {
+      if (!col) return "#0077b6";
+      if (String(col).startsWith("#")) return col;
+      return KANAL_HEX[String(col).toLowerCase()] || "#0077b6";
     }
 
-    const albums = buildAlbums(pins);
+    function resolveLink(p) {
+      const raw = p.linkArchivio || p.link || p.postId || p.id || "";
+      if (!raw) return "index.html#viaggi";
+      if (raw.startsWith("http") || raw.includes(".html")) return raw;
+      if (raw.startsWith("#")) return `index.html${raw}`;
+      return `index.html#item/${raw}`;
+    }
 
-    // ================= MOTORE 3D THREE.JS + 4 LIVELLI ATOMICI AUTONOMI =================
-    const R = 100;
-    const isMobile = window.innerWidth < 860;
-    const MIN_DIST = 112;
-    const MAX_DIST = isMobile ? 680 : 420;
-    const INITIAL_DIST = isMobile ? 470 : 225;
-    const TRIP_DIST = isMobile ? 215 : 130;
+    const ALL_PINS = (Array.isArray(window.VIAGGI_PINS) ? window.VIAGGI_PINS : [])
+      .map((p, idx) => ({
+        idx,
+        lat: Number(p.lat ?? p.latitude),
+        lng: Number(p.lng ?? p.lon ?? p.longitude),
+        viaggio: p.viaggio || p.titolo || p.title || p.citta || "Viaggio",
+        citta: p.citta || p.luogo || p.city || "",
+        caption: p.caption || p.didascalia || p.descrizione || "",
+        data: p.data || p.date || "",
+        coloreHex: resolvePinColor(p.colore || p.color),
+        img: p.img || p.foto || p.url || p.copertina || "",
+        link: resolveLink(p)
+      }))
+      .filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
 
-    let scene, camera, renderer, controls;
-    let activePinNodes = [];
-    let flyAnim = null;
-    let atomicDotMaterial = null;
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // Stato zoom inerziale morbido
-    let wheelTargetDist = null;
+    /* ================= 2. SETUP SCENA THREE.JS ================= */
+    const stage = document.getElementById("globe-stage");
+    const canvas = document.getElementById("globe-canvas");
+    const loaderEl = document.getElementById("globe-loader");
 
-    // Stato animazione autonoma dei puntini (sempre agganciata a 0, 1, 2 o 3)
-    let targetLevel = isMobile ? 0 : 1;
-    let currentAnimLevel = isMobile ? 0.0 : 1.0;
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(stage.clientWidth, stage.clientHeight, false);
 
-    function latLngToVec3(lat, lng, radius) {
-      const phi = (90 - lat) * (Math.PI / 180);
-      const theta = (lng + 180) * (Math.PI / 180);
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(38, stage.clientWidth / stage.clientHeight, 0.05, 50);
+    // Vista iniziale centrata sull'Europa (lat ~46°N, lng ~10°E) con margine comodo dai bordi
+    const DEFAULT_DIST = 3.35;
+    const MIN_DIST = 1.24;
+    const MAX_DIST = 4.6;
+
+    function latLngToVec3(lat, lng, radius = 1) {
+      const phi = THREE.MathUtils.degToRad(90 - lat);
+      const theta = THREE.MathUtils.degToRad(lng + 180);
       return new THREE.Vector3(
         -radius * Math.sin(phi) * Math.cos(theta),
         radius * Math.cos(phi),
@@ -705,537 +609,663 @@
       );
     }
 
-    function flyTo(lat, lng, distance, duration = 950) {
-      wheelTargetDist = null;
-      const startPos = camera.position.clone();
-      const endPos = latLngToVec3(lat, lng, distance);
-      flyAnim = { startPos, endPos, startTime: performance.now(), duration };
-    }
+    camera.position.copy(latLngToVec3(46, 10, DEFAULT_DIST));
 
-    function traceGeoGeometry(ctx, geom, W, H) {
-      if (!geom) return;
-      const drawRing = ring => {
-        for (let i = 0; i < ring.length; i++) {
-          const x = ((ring[i][0] + 180) / 360) * W;
-          const y = ((90 - ring[i][1]) / 180) * H;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.closePath();
-      };
-      if (geom.type === "Polygon") geom.coordinates.forEach(drawRing);
-      else if (geom.type === "MultiPolygon") geom.coordinates.forEach(poly => poly.forEach(drawRing));
-      else if (geom.type === "Feature") traceGeoGeometry(ctx, geom.geometry, W, H);
-      else if (geom.type === "FeatureCollection") geom.features.forEach(f => traceGeoGeometry(ctx, f.geometry, W, H));
-    }
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enablePan = false;
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.minDistance = MIN_DIST;
+    controls.maxDistance = MAX_DIST;
+    // Poli completamente raggiungibili (Lapponia, Islanda, Svalbard e Antartide)
+    controls.minPolarAngle = 0.03;
+    controls.maxPolarAngle = Math.PI - 0.03;
+    controls.autoRotate = !reducedMotion;
+    controls.autoRotateSpeed = 0.35;
 
-    function addVectorGraticule() {
-      const positions = [];
-      const r = R + 0.14;
+    /* ================= 3. SFERA BASE + RETICOLO GEOGRAFICO ================= */
+    const globeGroup = new THREE.Group();
+    scene.add(globeGroup);
 
-      for (let lng = -180; lng < 180; lng += 15) {
-        for (let lat = -75; lat < 75; lat += 2) {
-          const p1 = latLngToVec3(lat, lng, r);
-          const p2 = latLngToVec3(lat + 2, lng, r);
-          positions.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+    // Sfera bianca opaca (maschera i puntini sul lato posteriore)
+    const oceanMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.996, 64, 64),
+      new THREE.MeshBasicMaterial({ color: 0xfbfbfa })
+    );
+    globeGroup.add(oceanMesh);
+
+    // Sottile alone perimetrale atmosferico (stile stampa cartografica)
+    const rimMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(1.001, 64, 64),
+      new THREE.MeshBasicMaterial({
+        color: 0x0f0f0f,
+        transparent: true,
+        opacity: 0.04,
+        side: THREE.BackSide
+      })
+    );
+    globeGroup.add(rimMesh);
+
+    // Reticolo meridiani/paralleli leggerissimo (ogni 30°)
+    function buildGraticule() {
+      const pts = [];
+      const r = 0.9985;
+      for (let lat = -60; lat <= 60; lat += 30) {
+        for (let lng = -180; lng < 180; lng += 3) {
+          pts.push(latLngToVec3(lat, lng, r), latLngToVec3(lat, lng + 3, r));
         }
       }
-
-      for (let lat = -75; lat <= 75; lat += 15) {
-        for (let lng = -180; lng < 180; lng += 2) {
-          const p1 = latLngToVec3(lat, lng, r);
-          const p2 = latLngToVec3(lat, lng + 2, r);
-          positions.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+      for (let lng = -180; lng < 180; lng += 30) {
+        for (let lat = -84; lat < 84; lat += 3) {
+          pts.push(latLngToVec3(lat, lng, r), latLngToVec3(lat + 3, lng, r));
         }
       }
-
-      const geom = new THREE.BufferGeometry();
-      geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-      const mat = new THREE.LineBasicMaterial({ color: 0x1a1e24, transparent: true, opacity: 0.10 });
-      scene.add(new THREE.LineSegments(geom, mat));
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({ color: 0x0f0f0f, transparent: true, opacity: 0.055 });
+      return new THREE.LineSegments(geo, mat);
     }
+    globeGroup.add(buildGraticule());
 
-    // 4 livelli gerarchici esatti: 1 -> 4 -> 16 -> 64
-    function addAtomicSubdivisionDots(landGeoJson) {
-      const W = 4096;
-      const H = 2048;
-      const canvas = document.createElement("canvas");
-      canvas.width = W;
-      canvas.height = H;
-      const ctx = canvas.getContext("2d");
-
-      ctx.fillStyle = "#ffffff";
+    /* ================= 4. TEXTURE PUNTINI + GENERAZIONE TERRE LOD & CONFINI ================= */
+    function createCircleTexture() {
+      const size = 64;
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext("2d");
       ctx.beginPath();
-      traceGeoGeometry(ctx, landGeoJson, W, H);
-      ctx.fill("evenodd");
+      ctx.arc(size / 2, size / 2, size * 0.44, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
 
-      const imgData = ctx.getImageData(0, 0, W, H).data;
+    const dotTexture = createCircleTexture();
+    let dotsBaseMat = null;
+    let dotsDetailMat = null;
+    let bordersMat = null;
+    let bordersEnabled = true;
 
-      const LAT_0 = isMobile ? 2.24 : 1.76;
-      const LAT_3 = LAT_0 / 8;
-      const stepDist0 = (LAT_0 * Math.PI / 180) * R;
-      const dotR = R + 0.28;
+    function buildLandMaskCanvas(landGeo) {
+      const W = 2048;
+      const H = 1024;
+      const off = document.createElement("canvas");
+      off.width = W;
+      off.height = H;
+      const ctx = off.getContext("2d");
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#ffffff";
 
-      const p0List = [];
-      const p1List = [];
-      const p2List = [];
-      const p3List = [];
+      function drawPolygon(rings) {
+        ctx.beginPath();
+        for (const ring of rings) {
+          for (let i = 0; i < ring.length; i++) {
+            const [lng, lat] = ring[i];
+            const x = ((lng + 180) / 360) * W;
+            const y = ((90 - lat) / 180) * H;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+        }
+        ctx.fill("evenodd");
+      }
 
-      const maxBands = Math.floor(80 / LAT_0);
+      const geoms = landGeo.type === "FeatureCollection"
+        ? landGeo.features.map(f => f.geometry)
+        : landGeo.type === "Feature" ? [landGeo.geometry] : [landGeo];
 
-      for (let b = -maxBands; b < maxBands; b++) {
-        const lat0 = (b + 0.5) * LAT_0;
-        const ringCirc = 2 * Math.PI * R * Math.cos(lat0 * Math.PI / 180);
-        const cols0 = Math.max(4, Math.round(ringCirc / stepDist0));
-        const lngStep0 = 360 / cols0;
+      for (const g of geoms) {
+        if (!g) continue;
+        if (g.type === "Polygon") drawPolygon(g.coordinates);
+        else if (g.type === "MultiPolygon") g.coordinates.forEach(drawPolygon);
+      }
 
-        for (let c = 0; c < cols0; c++) {
-          const lng0 = -180 + (c + 0.5) * lngStep0;
-          const v0 = latLngToVec3(lat0, lng0, dotR);
+      return { W, H, data: ctx.getImageData(0, 0, W, H).data };
+    }
 
-          for (let y1 = 0; y1 < 2; y1++) {
-            const lat1 = b * LAT_0 + (y1 + 0.5) * (LAT_0 / 2);
-            for (let x1 = 0; x1 < 2; x1++) {
-              const lng1 = -180 + (c + (x1 + 0.5) / 2) * lngStep0;
-              const v1 = latLngToVec3(lat1, lng1, dotR);
+    function createLandDotCloud(mask, totalSamples, phaseOffset, colorHex, baseSize, opacity) {
+      const positions = [];
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      const { W, H, data } = mask;
 
-              for (let y2 = 0; y2 < 2; y2++) {
-                const lat2 = b * LAT_0 + (y1 * 2 + y2 + 0.5) * (LAT_0 / 4);
-                for (let x2 = 0; x2 < 2; x2++) {
-                  const lng2 = -180 + (c + (x1 * 2 + x2 + 0.5) / 4) * lngStep0;
-                  const v2 = latLngToVec3(lat2, lng2, dotR);
+      for (let i = 0; i < totalSamples; i++) {
+        const y = 1 - ((i + 0.5) / totalSamples) * 2;
+        const r = Math.sqrt(Math.max(0, 1 - y * y));
+        const theta = goldenAngle * i + phaseOffset;
+        const x = Math.cos(theta) * r;
+        const z = Math.sin(theta) * r;
 
-                  for (let y3 = 0; y3 < 2; y3++) {
-                    const lat3 = b * LAT_0 + (y1 * 4 + y2 * 2 + y3 + 0.5) * LAT_3;
-                    const py = Math.min(H - 1, Math.max(0, Math.floor(((90 - lat3) / 180) * H)));
+        const lat = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(y, -1, 1)));
+        const lng = THREE.MathUtils.radToDeg(Math.atan2(-z, x));
 
-                    for (let x3 = 0; x3 < 2; x3++) {
-                      const lng3 = -180 + (c + (x1 * 4 + x2 * 2 + x3 + 0.5) / 8) * lngStep0;
-                      const px = Math.min(W - 1, Math.max(0, Math.floor(((lng3 + 180) / 360) * W)));
+        const px = Math.min(W - 1, Math.max(0, Math.floor(((lng + 180) / 360) * W)));
+        const py = Math.min(H - 1, Math.max(0, Math.floor(((90 - lat) / 180) * H)));
+        const alphaIdx = (py * W + px) * 4;
 
-                      if (imgData[(py * W + px) * 4 + 3] > 128) {
-                        const v3 = latLngToVec3(lat3, lng3, dotR);
-                        p0List.push(v0.x, v0.y, v0.z);
-                        p1List.push(v1.x, v1.y, v1.z);
-                        p2List.push(v2.x, v2.y, v2.z);
-                        p3List.push(v3.x, v3.y, v3.z);
-                      }
-                    }
-                  }
-                }
-              }
-            }
+        if (data[alphaIdx] > 120) {
+          positions.push(x * 1.0012, y * 1.0012, z * 1.0012);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+
+      const mat = new THREE.PointsMaterial({
+        color: colorHex,
+        size: baseSize,
+        sizeAttenuation: true,
+        map: dotTexture,
+        alphaTest: 0.35,
+        transparent: true,
+        opacity
+      });
+
+      return { mesh: new THREE.Points(geo, mat), mat };
+    }
+
+    function createCountryBorders(topology) {
+      const meshGeo = topojson.mesh(topology, topology.objects.countries);
+      const pts = [];
+      const r = 1.0022;
+
+      function addLineString(coords) {
+        for (let i = 0; i < coords.length - 1; i++) {
+          const [lng1, lat1] = coords[i];
+          const [lng2, lat2] = coords[i + 1];
+          // Evita tratti spurii attraverso l'antimeridiano
+          if (Math.abs(lng2 - lng1) > 90) continue;
+
+          const maxDelta = Math.max(Math.abs(lng2 - lng1), Math.abs(lat2 - lat1));
+          const steps = Math.max(1, Math.ceil(maxDelta / 2.2));
+          for (let s = 0; s < steps; s++) {
+            const t0 = s / steps;
+            const t1 = (s + 1) / steps;
+            pts.push(
+              latLngToVec3(lat1 + (lat2 - lat1) * t0, lng1 + (lng2 - lng1) * t0, r),
+              latLngToVec3(lat1 + (lat2 - lat1) * t1, lng1 + (lng2 - lng1) * t1, r)
+            );
           }
         }
       }
 
-      const baseGeom = new THREE.CircleGeometry(1, 8);
-      const instGeom = new THREE.InstancedBufferGeometry();
-      instGeom.index = baseGeom.index;
-      instGeom.attributes.position = baseGeom.attributes.position;
-      instGeom.setAttribute("aPos0", new THREE.InstancedBufferAttribute(new Float32Array(p0List), 3));
-      instGeom.setAttribute("aPos1", new THREE.InstancedBufferAttribute(new Float32Array(p1List), 3));
-      instGeom.setAttribute("aPos2", new THREE.InstancedBufferAttribute(new Float32Array(p2List), 3));
-      instGeom.setAttribute("aPos3", new THREE.InstancedBufferAttribute(new Float32Array(p3List), 3));
-      instGeom.instanceCount = p0List.length / 3;
+      if (meshGeo.type === "MultiLineString") {
+        meshGeo.coordinates.forEach(addLineString);
+      } else if (meshGeo.type === "LineString") {
+        addLineString(meshGeo.coordinates);
+      }
 
-      const r0 = isMobile ? 0.72 : 0.62;
-      const r1 = r0 * 0.52;
-      const r2 = r0 * 0.27;
-      const r3 = r0 * 0.145;
-
-      atomicDotMaterial = new THREE.ShaderMaterial({
-        uniforms: {
-          uLevel: { value: currentAnimLevel },
-          uSphereRadius: { value: dotR },
-          uRadii: { value: new THREE.Vector4(r0, r1, r2, r3) },
-          uColor0: { value: new THREE.Color(0x62676e) },
-          uColor1: { value: new THREE.Color(0x747a82) },
-          uColor2: { value: new THREE.Color(0x90969f) },
-          uColor3: { value: new THREE.Color(0xadb3bc) }
-        },
-        vertexShader: `
-          attribute vec3 aPos0;
-          attribute vec3 aPos1;
-          attribute vec3 aPos2;
-          attribute vec3 aPos3;
-
-          uniform float uLevel;
-          uniform float uSphereRadius;
-          uniform vec4 uRadii;
-          uniform vec3 uColor0;
-          uniform vec3 uColor1;
-          uniform vec3 uColor2;
-          uniform vec3 uColor3;
-
-          varying vec3 vColor;
-
-          void main() {
-            float t1 = smoothstep(0.0, 1.0, uLevel);
-            float t2 = smoothstep(1.0, 2.0, uLevel);
-            float t3 = smoothstep(2.0, 3.0, uLevel);
-
-            vec3 p = mix(aPos0, aPos1, t1);
-            p = mix(p, aPos2, t2);
-            p = mix(p, aPos3, t3);
-
-            vec3 n = normalize(p);
-            vec3 center = n * uSphereRadius;
-
-            float rad = mix(uRadii.x, uRadii.y, t1);
-            rad = mix(rad, uRadii.z, t2);
-            rad = mix(rad, uRadii.w, t3);
-
-            vec3 col = mix(uColor0, uColor1, t1);
-            col = mix(col, uColor2, t2);
-            vColor = mix(col, uColor3, t3);
-
-            vec3 upRef = abs(n.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
-            vec3 right = normalize(cross(upRef, n));
-            vec3 up = cross(n, right);
-
-            vec3 worldPos = center + (right * position.x + up * position.y) * rad;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(worldPos, 1.0);
-          }
-        `,
-        fragmentShader: `
-          varying vec3 vColor;
-          void main() {
-            gl_FragColor = vec4(vColor, 1.0);
-          }
-        `,
-        transparent: false,
-        side: THREE.FrontSide
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({
+        color: 0x161616,
+        transparent: true,
+        opacity: 0
       });
-
-      const mesh = new THREE.Mesh(instGeom, atomicDotMaterial);
-      mesh.frustumCulled = false;
-      scene.add(mesh);
+      return { mesh: new THREE.LineSegments(geo, mat), mat };
     }
 
-    // Calcola il livello target discreto (0, 1, 2 o 3) con isteresi e anima sempre fino in fondo
-    function updateAtomicLevel() {
-      if (!atomicDotMaterial) return;
-      const dist = camera.position.length();
+    async function loadWorldCartography() {
+      try {
+        const res = await fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json");
+        const topology = await res.json();
+        const landGeo = topojson.feature(topology, topology.objects.land);
+        const mask = buildLandMaskCanvas(landGeo);
 
-      const th01Down = isMobile ? 350 : 260;
-      const th01Up   = isMobile ? 375 : 275;
-      const th12Down = isMobile ? 225 : 185;
-      const th12Up   = isMobile ? 245 : 200;
-      const th23Down = isMobile ? 152 : 138;
-      const th23Up   = isMobile ? 166 : 148;
+        // LOD 0: puntinato base pulito ed editoriale (copre fino ai poli)
+        const baseCloud = createLandDotCloud(mask, 24000, 0, 0x2c2c2c, 0.017, 0.88);
+        dotsBaseMat = baseCloud.mat;
+        globeGroup.add(baseCloud.mesh);
 
-      if (targetLevel === 0) {
-        if (dist < th01Down) targetLevel = 1;
-      } else if (targetLevel === 1) {
-        if (dist > th01Up) targetLevel = 0;
-        else if (dist < th12Down) targetLevel = 2;
-      } else if (targetLevel === 2) {
-        if (dist > th12Up) targetLevel = 1;
-        else if (dist < th23Down) targetLevel = 3;
-      } else if (targetLevel === 3) {
-        if (dist > th23Up) targetLevel = 2;
+        // LOD 1: puntinato fitto ad alta risoluzione che entra in crossfade allo zoom
+        const detailCloud = createLandDotCloud(mask, 82000, 1.37, 0x454545, 0.0085, 0.0);
+        dotsDetailMat = detailCloud.mat;
+        globeGroup.add(detailCloud.mesh);
+
+        // Layer confini nazionali (compare in dissolvenza avvicinandosi)
+        const borders = createCountryBorders(topology);
+        bordersMat = borders.mat;
+        globeGroup.add(borders.mesh);
+      } catch (err) {
+        console.error("Errore caricamento atlante 3D:", err);
+      } finally {
+        canvas.classList.add("is-ready");
+        loaderEl.classList.add("is-hidden");
       }
-
-      const diff = targetLevel - currentAnimLevel;
-      if (Math.abs(diff) < 0.002) {
-        currentAnimLevel = targetLevel;
-      } else {
-        currentAnimLevel += diff * 0.14;
-      }
-
-      atomicDotMaterial.uniforms.uLevel.value = currentAnimLevel;
     }
 
-    function renderPinsDOM(items) {
-      const layer = document.getElementById("pins-layer");
-      layer.innerHTML = "";
-      activePinNodes = [];
+    /* ================= 5. PIN GERARCHICI CON DOPPIO ANELLO PING ================= */
+    const pinsGroup = new THREE.Group();
+    globeGroup.add(pinsGroup);
 
-      items.forEach(d => {
-        const el = document.createElement("div");
-        el.className = "map-pin";
-        const countText = d.isAlbum ? `${d.photos.length} ${t("photos_lower")}` : d.data;
+    const pinEntries = [];
+    const hitMeshes = [];
 
-        el.innerHTML = `
-          <div class="pin-preview">
-            <div class="pin-preview-img-box">
-              <img class="pin-preview-img" src="${d.foto}" alt="${d.titolo}">
-              <span class="pin-preview-date">${d.data}</span>
-              <span class="pin-preview-badge" style="background:${d.colore || '#e6e72a'}">${countText}</span>
-            </div>
-            <div class="pin-preview-title">${d.titolo}</div>
-          </div>
-          <div class="pin-dot" style="background:${d.colore || '#e6e72a'}"></div>
-        `;
+    const coreGeo = new THREE.CircleGeometry(1, 24);
+    const haloGeo = new THREE.CircleGeometry(1.42, 24);
+    const outlineGeo = new THREE.RingGeometry(1.42, 1.56, 24);
+    const pingRingGeo = new THREE.RingGeometry(1.05, 1.32, 32);
+    const hitGeo = new THREE.SphereGeometry(2.6, 10, 10);
+    const hitMat = new THREE.MeshBasicMaterial({ visible: false });
 
-        el.addEventListener("click", (e) => {
-          e.stopPropagation();
-          if (d.isAlbum) {
-            selectTrip(d.viaggio, d.photos[0]);
-          } else {
-            const group = pins.filter(p => p.viaggio === d.viaggio);
-            flyTo(d.lat, d.lng, isMobile ? 195 : 128, 900);
-            openGlobeCard(d, group);
-          }
+    function buildPins() {
+      ALL_PINS.forEach((pin, i) => {
+        const anchor = new THREE.Group();
+        const pos = latLngToVec3(pin.lat, pin.lng, 1.0055);
+        anchor.position.copy(pos);
+        anchor.lookAt(pos.clone().multiplyScalar(2));
+
+        // Bordo scuro sottile + alone bianco di stacco + nucleo colorato
+        const outline = new THREE.Mesh(
+          outlineGeo,
+          new THREE.MeshBasicMaterial({ color: 0x0f0f0f, transparent: true, opacity: 0.78, depthWrite: false })
+        );
+        const halo = new THREE.Mesh(
+          haloGeo,
+          new THREE.MeshBasicMaterial({ color: 0xffffff, depthWrite: false })
+        );
+        halo.position.z = 0.0005;
+
+        const core = new THREE.Mesh(
+          coreGeo,
+          new THREE.MeshBasicMaterial({ color: new THREE.Color(pin.coloreHex), depthWrite: false })
+        );
+        core.position.z = 0.001;
+
+        // Due anelli concentrici "ping" sfalsati di 0.22s (pattern ambient.md)
+        const ringMat1 = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(pin.coloreHex),
+          transparent: true,
+          opacity: 0,
+          side: THREE.DoubleSide,
+          depthWrite: false
         });
+        const ringMat2 = ringMat1.clone();
+        const ring1 = new THREE.Mesh(pingRingGeo, ringMat1);
+        const ring2 = new THREE.Mesh(pingRingGeo, ringMat2);
+        ring1.position.z = 0.0002;
+        ring2.position.z = 0.0002;
 
-        layer.appendChild(el);
-        activePinNodes.push({
-          el,
-          pos3D: latLngToVec3(d.lat, d.lng, R + 1.0)
+        // Sfera invisibile generosa per facilitare hover e click
+        const hit = new THREE.Mesh(hitGeo, hitMat);
+        hit.userData.pinIndex = i;
+
+        anchor.add(ring1, ring2, outline, halo, core, hit);
+        pinsGroup.add(anchor);
+        hitMeshes.push(hit);
+
+        pinEntries.push({
+          pin,
+          anchor,
+          ring1,
+          ring2,
+          ringMat1,
+          ringMat2,
+          phase: (i * 0.43) % 2.4,
+          visible: true
         });
       });
     }
 
-    function updatePinPositions() {
-      const container = document.getElementById("globe-viewport");
-      const w = container.clientWidth;
-      const h = container.clientHeight;
-      const camDir = camera.position.clone().normalize();
+    buildPins();
 
-      for (let i = 0; i < activePinNodes.length; i++) {
-        const { el, pos3D } = activePinNodes[i];
-        const visible = pos3D.clone().normalize().dot(camDir) > 0.12;
-        if (!visible) {
-          el.style.display = "none";
-        } else {
-          const proj = pos3D.clone().project(camera);
-          el.style.display = "flex";
-          el.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
-          el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
-        }
-      }
-    }
+    /* ================= 6. VOLO MORBIDO VERSO UN PIN (FLY-TO) ================= */
+    let flyState = null;
 
-    function initGlobe() {
-      const container = document.getElementById("globe-viewport");
-      const w = container.clientWidth;
-      const h = container.clientHeight;
-
-      scene = new THREE.Scene();
-      camera = new THREE.PerspectiveCamera(42, w / h, 1, 2000);
-      camera.position.copy(latLngToVec3(20, -40, isMobile ? 620 : 320));
-
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setSize(w, h);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      container.appendChild(renderer.domElement);
-
-      scene.add(new THREE.AmbientLight(0xf6f8fa, 0.88));
-      const dirLight = new THREE.DirectionalLight(0xffffff, 0.22);
-      dirLight.position.set(160, 220, 180);
-      scene.add(dirLight);
-
-      const sphereGeom = new THREE.SphereGeometry(R, 72, 72);
-      const sphereMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-      scene.add(new THREE.Mesh(sphereGeom, sphereMat));
-
-      const rimGeom = new THREE.SphereGeometry(R * 1.005, 72, 72);
-      const rimMat = new THREE.MeshBasicMaterial({ color: 0xc8ccd0, side: THREE.BackSide });
-      scene.add(new THREE.Mesh(rimGeom, rimMat));
-
-      addVectorGraticule();
-
-      controls = new THREE.OrbitControls(camera, renderer.domElement);
-      controls.enablePan = false;
-      controls.enableDamping = true;
-      controls.dampingFactor = 0.06;
-      controls.rotateSpeed = 0.55;
-      controls.minDistance = MIN_DIST;
-      controls.maxDistance = MAX_DIST;
-      controls.addEventListener("start", () => {
-        flyAnim = null;
-        wheelTargetDist = null;
-      });
-
-      // Zoom inerziale morbido sulla rotellina (lascia intatto il pinch-to-zoom su telefono)
-      renderer.domElement.addEventListener("wheel", (e) => {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        flyAnim = null;
-
-        const baseDist = wheelTargetDist !== null ? wheelTargetDist : camera.position.length();
-        const delta = Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 120);
-        const factor = 1 + delta * 0.0018;
-        wheelTargetDist = THREE.MathUtils.clamp(baseDist * factor, MIN_DIST, MAX_DIST);
-      }, { passive: false, capture: true });
-
-      renderPinsDOM(albums);
-      flyTo(48.5, 6.5, INITIAL_DIST, 1100);
-
-      fetch("https://unpkg.com/world-atlas@2/land-50m.json")
-        .then(res => res.json())
-        .then(worldData => {
-          const land = topojson.feature(worldData, worldData.objects.land);
-          addAtomicSubdivisionDots(land);
-        })
-        .catch(err => console.error("Errore caricamento mappa:", err));
-
-      window.addEventListener("resize", () => {
-        const nw = container.clientWidth;
-        const nh = container.clientHeight;
-        camera.aspect = nw / nh;
-        camera.updateProjectionMatrix();
-        renderer.setSize(nw, nh);
-      });
-
-      function animate(now) {
-        requestAnimationFrame(animate);
-
-        if (flyAnim) {
-          const progress = Math.min(1, (now - flyAnim.startTime) / flyAnim.duration);
-          const ease = 1 - Math.pow(1 - progress, 3);
-          const curDist = THREE.MathUtils.lerp(flyAnim.startPos.length(), flyAnim.endPos.length(), ease);
-          const dir = flyAnim.startPos.clone().normalize().lerp(flyAnim.endPos.clone().normalize(), ease).normalize();
-          camera.position.copy(dir.multiplyScalar(curDist));
-          if (progress >= 1) flyAnim = null;
-        } else if (wheelTargetDist !== null) {
-          const curDist = camera.position.length();
-          const nextDist = curDist + (wheelTargetDist - curDist) * 0.09;
-          camera.position.setLength(nextDist);
-          if (Math.abs(wheelTargetDist - nextDist) < 0.08) {
-            camera.position.setLength(wheelTargetDist);
-            wheelTargetDist = null;
-          }
-        }
-
-        controls.update();
-        updateAtomicLevel();
-        renderer.render(scene, camera);
-        updatePinPositions();
-      }
-      requestAnimationFrame(animate);
-    }
-
-    // ================= UI, FILTRI & LINGUA =================
-    function applyI18n() {
-      document.documentElement.lang = lang;
-      document.getElementById("lang-toggle").textContent = lang.toUpperCase();
-      document.querySelectorAll("[data-i18n]").forEach(el => {
-        el.textContent = t(el.dataset.i18n);
-      });
-      document.getElementById("gc-story-btn").textContent = t("open_story");
-      renderChips();
-    }
-
-    function renderChips() {
-      const chipsWrap = document.getElementById("globe-chips");
-      chipsWrap.innerHTML = `
-        <button class="globe-chip ${activeTrip === "all" ? "active" : ""}" data-trip="all">
-          ${t("world_view")} (${albums.length})
-        </button>
-        ${albums.map(alb => `
-          <button class="globe-chip ${activeTrip === alb.viaggio ? "active" : ""}" data-trip="${alb.viaggio}">
-            <span class="globe-chip-dot" style="background:${alb.colore}"></span>
-            ${alb.viaggio}
-          </button>
-        `).join("")}
-      `;
-
-      chipsWrap.querySelectorAll(".globe-chip").forEach(btn => {
-        btn.addEventListener("click", () => selectTrip(btn.dataset.trip));
-      });
-    }
-
-    document.getElementById("lang-toggle").addEventListener("click", () => {
-      lang = lang === "it" ? "en" : "it";
-      localStorage.setItem("site_lang", lang);
-      applyI18n();
-      renderPinsDOM(activeTrip === "all" ? albums : pins.filter(p => p.viaggio === activeTrip));
-    });
-
-    function selectTrip(tripName, focusPin = null) {
-      activeTrip = tripName;
-      renderChips();
-
-      if (tripName === "all") {
-        renderPinsDOM(albums);
-        flyTo(48.5, 6.5, INITIAL_DIST, 850);
-        document.getElementById("globe-card").classList.remove("open");
-      } else {
-        const group = pins.filter(p => p.viaggio === tripName);
-        renderPinsDOM(group);
-        if (group.length) {
-          const target = focusPin || group[0];
-          flyTo(target.lat, target.lng, TRIP_DIST, 950);
-          openGlobeCard(target, group);
-        }
-      }
-    }
-
-    function openGlobeCard(pin, groupPins) {
-      const card = document.getElementById("globe-card");
-      document.getElementById("gc-img").src = pin.foto;
-      document.getElementById("gc-date").textContent = `${pin.data} · ${groupPins.length} ${t("photos_lower")}`;
-      document.getElementById("gc-coords").textContent = `${pin.lat.toFixed(3)}°N, ${pin.lng.toFixed(3)}°E`;
-      document.getElementById("gc-title").textContent = pin.titolo;
-      document.getElementById("gc-sub").textContent = `${pin.citta}${pin.fotocamera ? " · " + pin.fotocamera : ""}`;
-
-      const openFull = () => {
-        currentGallery = groupPins.map(p => ({
-          url: p.foto,
-          caption: `${p.titolo} — ${p.citta} (${p.data})`
-        }));
-        const idx = Math.max(0, groupPins.findIndex(p => p.id === pin.id));
-        openLightbox(idx);
+    function flyToLatLng(lat, lng, targetDist = 1.95) {
+      const startPos = camera.position.clone();
+      const endPos = latLngToVec3(lat, lng, targetDist);
+      flyState = {
+        startDir: startPos.clone().normalize(),
+        endDir: endPos.clone().normalize(),
+        startDist: startPos.length(),
+        endDist: targetDist,
+        startTime: performance.now(),
+        duration: reducedMotion ? 10 : 900
       };
+    }
 
-      document.getElementById("gc-img-wrap").onclick = openFull;
-      document.getElementById("gc-full-btn").onclick = openFull;
-      document.getElementById("gc-full-btn").textContent = `${t("open_gallery")} (${groupPins.length})`;
+    function updateFlyTo(now) {
+      if (!flyState) return;
+      const t = Math.min(1, (now - flyState.startTime) / flyState.duration);
+      const ease = 1 - Math.pow(1 - t, 3);
 
-      const storyBtn = document.getElementById("gc-story-btn");
-      if (pin.linkArchivio) {
-        storyBtn.style.display = "inline-block";
-        storyBtn.href = `index.html#item/${pin.linkArchivio}`;
-      } else {
-        storyBtn.style.display = "none";
+      const dir = new THREE.Vector3().lerpVectors(flyState.startDir, flyState.endDir, ease).normalize();
+      const dist = THREE.MathUtils.lerp(flyState.startDist, flyState.endDist, ease);
+      camera.position.copy(dir.multiplyScalar(dist));
+      controls.update();
+
+      if (t >= 1) flyState = null;
+    }
+
+    /* ================= 7. HUD VIAGGI, RICERCA, TOOLTIP & DRAWER ================= */
+    const tripChipsEl = document.getElementById("trip-chips");
+    const counterEl = document.getElementById("pin-counter");
+    const tooltipEl = document.getElementById("pin-tooltip");
+    const drawerEl = document.getElementById("pin-drawer");
+
+    let filteredPinIndices = ALL_PINS.map((_, i) => i);
+    let selectedPinIndex = -1;
+    let hoveredPinIndex = -1;
+
+    function getTripGroups(indices) {
+      const map = new Map();
+      indices.forEach((idx) => {
+        const p = ALL_PINS[idx];
+        const key = p.viaggio || p.citta;
+        if (!map.has(key)) {
+          map.set(key, { name: key, color: p.coloreHex, indices: [] });
+        }
+        map.get(key).indices.push(idx);
+      });
+      return [...map.values()];
+    }
+
+    function renderTripChips() {
+      const groups = getTripGroups(filteredPinIndices);
+      counterEl.textContent = `${filteredPinIndices.length} ${filteredPinIndices.length === 1 ? "pin" : "pin"} · ${groups.length} ${groups.length === 1 ? "viaggio" : "viaggi"}`;
+
+      if (!groups.length) {
+        tripChipsEl.innerHTML = `<span class="hud-chip" style="cursor:default;opacity:0.75;">Nessun pin trovato</span>`;
+        return;
       }
 
-      card.classList.add("open");
+      tripChipsEl.innerHTML = groups.map((g) => {
+        const isActive = selectedPinIndex >= 0 && g.indices.includes(selectedPinIndex);
+        return `
+          <button class="hud-chip ${isActive ? "is-active" : ""}" data-trip-first="${g.indices[0]}">
+            <span class="hud-chip-dot" style="background:${g.color};"></span>
+            <span>${g.name}</span>
+            ${g.indices.length > 1 ? `<span style="opacity:0.65;font-family:'IBM Plex Mono',monospace;font-size:0.7rem;">(${g.indices.length})</span>` : ""}
+          </button>
+        `;
+      }).join("");
+
+      tripChipsEl.querySelectorAll("[data-trip-first]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.tripFirst);
+          selectPin(idx, true);
+        });
+      });
     }
 
-    document.getElementById("globe-card-close").onclick = () => {
-      document.getElementById("globe-card").classList.remove("open");
-    };
-
-    // ================= LIGHTBOX =================
-    const lb = document.getElementById("lightbox");
-    const lbImg = document.getElementById("lb-img");
-    const lbCap = document.getElementById("lb-cap");
-
-    function openLightbox(index) {
-      currentLbIndex = index;
-      updateLightbox();
-      lb.classList.add("open");
+    function applySearchFilter(query) {
+      const q = (query || "").trim().toLowerCase();
+      filteredPinIndices = [];
+      pinEntries.forEach((entry, i) => {
+        const hay = `${entry.pin.viaggio} ${entry.pin.citta} ${entry.pin.caption} ${entry.pin.data}`.toLowerCase();
+        const match = !q || hay.includes(q);
+        entry.visible = match;
+        entry.anchor.visible = match;
+        if (match) filteredPinIndices.push(i);
+      });
+      renderTripChips();
+      if (q && filteredPinIndices.length === 1) {
+        const p = ALL_PINS[filteredPinIndices[0]];
+        flyToLatLng(p.lat, p.lng, 1.95);
+      }
     }
 
-    function updateLightbox() {
-      const item = currentGallery[currentLbIndex];
-      if (!item) return;
-      lbImg.src = item.url;
-      lbCap.textContent = `${currentLbIndex + 1} / ${currentGallery.length} — ${item.caption || ""}`;
+    function showTooltip(pin, clientX, clientY) {
+      const rect = stage.getBoundingClientRect();
+      const ttImg = document.getElementById("tt-img");
+      if (pin.img) {
+        ttImg.src = pin.img;
+        ttImg.style.display = "block";
+      } else {
+        ttImg.style.display = "none";
+      }
+      document.getElementById("tt-city").textContent = pin.citta || pin.viaggio;
+      document.getElementById("tt-date").textContent = pin.data || "";
+      document.getElementById("tt-title").textContent = pin.viaggio;
+      document.getElementById("tt-cap").textContent = pin.caption || "";
+
+      const x = Math.min(rect.width - 252, Math.max(12, clientX - rect.left + 18));
+      const y = Math.min(rect.height - 220, Math.max(12, clientY - rect.top - 24));
+      tooltipEl.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      tooltipEl.classList.add("is-visible");
     }
 
-    document.getElementById("lb-close").onclick = () => lb.classList.remove("open");
-    document.getElementById("lb-prev").onclick = () => {
-      currentLbIndex = (currentLbIndex - 1 + currentGallery.length) % currentGallery.length;
-      updateLightbox();
-    };
-    document.getElementById("lb-next").onclick = () => {
-      currentLbIndex = (currentLbIndex + 1) % currentGallery.length;
-      updateLightbox();
-    };
-    document.addEventListener("keydown", e => {
-      if (!lb.classList.contains("open")) return;
-      if (e.key === "Escape") lb.classList.remove("open");
-      if (e.key === "ArrowLeft") document.getElementById("lb-prev").click();
-      if (e.key === "ArrowRight") document.getElementById("lb-next").click();
+    function hideTooltip() {
+      tooltipEl.classList.remove("is-visible");
+    }
+
+    function selectPin(index, shouldFly) {
+      const pin = ALL_PINS[index];
+      if (!pin) return;
+      selectedPinIndex = index;
+      hideTooltip();
+
+      const mediaEl = document.getElementById("drawer-media");
+      const imgEl = document.getElementById("drawer-img");
+      if (pin.img) {
+        imgEl.src = pin.img;
+        imgEl.alt = pin.caption || pin.viaggio;
+        mediaEl.style.display = "block";
+      } else {
+        mediaEl.style.display = "none";
+      }
+
+      document.getElementById("drawer-date").textContent = `${pin.data || "Viaggio"}${pin.citta && pin.citta !== pin.viaggio ? " · " + pin.citta : ""}`;
+      document.getElementById("drawer-coords").textContent = `${pin.lat.toFixed(2)}°, ${pin.lng.toFixed(2)}°`;
+      document.getElementById("drawer-title").textContent = pin.viaggio;
+      document.getElementById("drawer-caption").textContent = pin.caption || "Esplora la scheda completa nell'Archivio.";
+      document.getElementById("drawer-link").href = pin.link;
+
+      drawerEl.classList.add("is-open");
+      controls.autoRotate = false;
+      document.getElementById("btn-spin").classList.remove("is-on");
+
+      if (shouldFly) {
+        flyToLatLng(pin.lat, pin.lng, Math.min(camera.position.length(), 1.85));
+      }
+      renderTripChips();
+    }
+
+    function closeDrawer() {
+      selectedPinIndex = -1;
+      drawerEl.classList.remove("is-open");
+      renderTripChips();
+    }
+
+    document.getElementById("drawer-close").addEventListener("click", closeDrawer);
+
+    document.getElementById("drawer-prev").addEventListener("click", () => {
+      if (!filteredPinIndices.length) return;
+      const pos = filteredPinIndices.indexOf(selectedPinIndex);
+      const nextPos = (pos - 1 + filteredPinIndices.length) % filteredPinIndices.length;
+      selectPin(filteredPinIndices[nextPos], true);
     });
 
-    applyI18n();
-    initGlobe();
+    document.getElementById("drawer-next").addEventListener("click", () => {
+      if (!filteredPinIndices.length) return;
+      const pos = filteredPinIndices.indexOf(selectedPinIndex);
+      const nextPos = (pos + 1) % filteredPinIndices.length;
+      selectPin(filteredPinIndices[nextPos], true);
+    });
+
+    // Controlli HUD inferiori
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      closeDrawer();
+      flyToLatLng(46, 10, DEFAULT_DIST);
+    });
+
+    const btnBorders = document.getElementById("btn-borders");
+    btnBorders.addEventListener("click", () => {
+      bordersEnabled = !bordersEnabled;
+      btnBorders.classList.toggle("is-on", bordersEnabled);
+    });
+
+    const btnSpin = document.getElementById("btn-spin");
+    if (reducedMotion) btnSpin.classList.remove("is-on");
+    btnSpin.addEventListener("click", () => {
+      controls.autoRotate = !controls.autoRotate;
+      btnSpin.classList.toggle("is-on", controls.autoRotate);
+    });
+
+    // Barra di ricerca topbar
+    const topbar = document.getElementById("topbar");
+    const searchInput = document.getElementById("globe-search-input");
+    document.getElementById("open-search-btn").addEventListener("click", () => {
+      topbar.classList.add("search-open");
+      searchInput.focus();
+    });
+    document.getElementById("close-search-btn").addEventListener("click", () => {
+      topbar.classList.remove("search-open");
+      searchInput.value = "";
+      applySearchFilter("");
+    });
+    searchInput.addEventListener("input", (e) => applySearchFilter(e.target.value));
+
+    /* ================= 8. RAYCASTING INTERATTIVO (HOVER + CLICK SENZA CONFLITTI DRAG) ================= */
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    function pickPinAt(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const visibleHits = hitMeshes.filter((_, i) => pinEntries[i]?.visible);
+      const hits = raycaster.intersectObjects(visibleHits, false);
+      if (!hits.length) return -1;
+
+      // Verifica che il pin sia sul lato visibile della sfera (non dietro)
+      const camDir = camera.position.clone().normalize();
+      for (const h of hits) {
+        const idx = h.object.userData.pinIndex;
+        const pinNormal = pinEntries[idx].anchor.position.clone().normalize();
+        if (pinNormal.dot(camDir) > 0.08) return idx;
+      }
+      return -1;
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      flyState = null;
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (e.buttons > 0) {
+        hideTooltip();
+        return;
+      }
+      const idx = pickPinAt(e.clientX, e.clientY);
+      hoveredPinIndex = idx;
+      if (idx >= 0) {
+        stage.style.cursor = "pointer";
+        if (idx !== selectedPinIndex) showTooltip(ALL_PINS[idx], e.clientX, e.clientY);
+      } else {
+        stage.style.cursor = "grab";
+        hideTooltip();
+      }
+    });
+
+    canvas.addEventListener("pointerleave", hideTooltip);
+
+    canvas.addEventListener("pointerup", (e) => {
+      const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (moved > 6) return; // Era un trascinamento, non un click
+      const idx = pickPinAt(e.clientX, e.clientY);
+      if (idx >= 0) {
+        selectPin(idx, true);
+      }
+    });
+
+    /* ================= 9. LOOP RENDERING 60FPS (LOD, CONFINI, ROTAZIONE ADATTIVA, PING) ================= */
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (document.hidden) return;
+
+      const now = performance.now();
+      const elapsed = clock.getElapsedTime();
+
+      updateFlyTo(now);
+
+      // Distanza camera → scala dinamica di rotazione, LOD puntini, confini e dimensione pin
+      const dist = camera.position.length();
+      const zoomNorm = THREE.MathUtils.clamp((dist - MIN_DIST) / (MAX_DIST - MIN_DIST), 0, 1);
+
+      // Rotazione sempre precisa: veloce da lontano, micro-controllata da vicino
+      controls.rotateSpeed = 0.065 + Math.pow(zoomNorm, 1.55) * 0.62;
+      controls.zoomSpeed = 0.55 + zoomNorm * 0.45;
+      controls.update();
+
+      // Puntinato adattivo (LOD): i punti base si assottigliano e il layer fitto emerge allo zoom
+      if (dotsBaseMat && dotsDetailMat) {
+        const closeFactor = THREE.MathUtils.clamp((2.65 - dist) / (2.65 - MIN_DIST), 0, 1);
+        dotsBaseMat.size = 0.017 - closeFactor * 0.0085;
+        dotsBaseMat.opacity = 0.88 - closeFactor * 0.28;
+        dotsDetailMat.opacity = closeFactor * 0.78;
+        dotsDetailMat.size = 0.0092 - closeFactor * 0.0028;
+      }
+
+      // Confini nazionali: appaiono morbidamente avvicinandosi
+      if (bordersMat) {
+        const borderFactor = bordersEnabled
+          ? THREE.MathUtils.clamp((2.85 - dist) / (2.85 - 1.45), 0, 1)
+          : 0;
+        bordersMat.opacity = borderFactor * 0.44;
+      }
+
+      // Pin gerarchici (dimensione costante garantita a schermo) + doppio anello ping
+      const basePinScale = dist * 0.0118;
+      pinEntries.forEach((entry, i) => {
+        if (!entry.visible) return;
+        const boost = (i === selectedPinIndex) ? 1.38 : (i === hoveredPinIndex ? 1.24 : 1);
+        entry.anchor.scale.setScalar(basePinScale * boost);
+
+        if (reducedMotion) {
+          entry.ringMat1.opacity = 0;
+          entry.ringMat2.opacity = 0;
+          return;
+        }
+
+        // Ciclo ping: onda di 1.15s + pausa pulita (2 anelli sfalsati di 0.22s come in ambient.md)
+        const cycle = 2.6;
+        const t1 = (elapsed + entry.phase) % cycle;
+        const t2 = (elapsed + entry.phase - 0.22 + cycle) % cycle;
+
+        const updateRing = (mesh, mat, t) => {
+          const dur = 1.15;
+          if (t < dur) {
+            const p = t / dur;
+            const easeOut = 1 - Math.pow(1 - p, 2); // power2.out
+            mesh.scale.setScalar(1 + easeOut * 2.35);
+            mat.opacity = (1 - easeOut) * 0.78;
+          } else {
+            mat.opacity = 0;
+          }
+        };
+
+        updateRing(entry.ring1, entry.ringMat1, t1);
+        updateRing(entry.ring2, entry.ringMat2, t2);
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    function handleResize() {
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      if (!w || !h) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+
+    window.addEventListener("resize", handleResize);
+
+    // Avvio
+    renderTripChips();
+    loadWorldCartography();
+    animate();
   </script>
 </body>
 </html>
