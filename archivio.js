@@ -91,6 +91,43 @@ const CV_DATA = {
 
 const ARCHIVIO = [
   {
+    "id": "no-adv-pls-aqpl",
+    "anno": "2026",
+    "data": "08.2026",
+    "tipo": "Viaggio",
+    "tema": "Fotografia",
+    "stato": "In corso / WIP",
+    "luogo": "NO ADV PLS",
+    "strumenti": "",
+    "colore": "rosa",
+    "layout": "fullbleed",
+    "stileTitolo": "heavy-caps",
+    "animazione": "none",
+    "formatoCopertina": "auto",
+    "contrastoFoto": "light",
+    "altezzaFascia": 250,
+    "scalaTitolo": 1,
+    "dimCopertina": 220,
+    "titolo": "NO ADV PLS",
+    "sottotitolo": "",
+    "abstract": "",
+    "testoHtml": "",
+    "testo": [],
+    "demoUrl": "",
+    "codice": "",
+    "copertina": "img/posts/no-adv-pls-aqpl/01-x26i.jpg",
+    "didascaliaCopertina": "NO ADV PLS",
+    "galleria": [
+      {
+        "url": "img/posts/no-adv-pls-aqpl/01-x26i.jpg",
+        "caption": "",
+        "lat": null,
+        "lng": null
+      }
+    ],
+    "downloads": []
+  },
+  {
     "id": "no-stop-8ruz",
     "anno": "2026",
     "data": "12.2026",
