@@ -3,2305 +3,1491 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Studio Admin — Giacomo Parravicini</title>
+  <title>Studio Admin — GIPARC</title>
 
-  <!-- Stessi fogli di stile del sito reale per anteprima 1:1 fedele -->
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="animations.css">
 
-  <!-- Versione completa EXIFR per lettura affidabile di GPS e date -->
-  <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.min.js"></script>
-
   <style>
-    body {
-      background: #f6f6f6;
-      padding-bottom: 80px;
+    :root {
+      --adm-bg: #f4f4f2;
+      --adm-panel: #ffffff;
+      --adm-border: #dfdfdc;
+      --adm-soft: #f7f7f5;
+      --adm-danger: #c7413d;
+      --adm-ok: #1b7f4b;
     }
 
-    .adm-topbar {
+    body.admin-body {
+      background: var(--adm-bg);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ================= TOPBAR ADMIN ================= */
+    .admin-topbar {
       position: sticky;
       top: 0;
-      z-index: 200;
-      background: #ffffff;
-      border-bottom: 1px solid var(--line);
+      z-index: 300;
       height: 58px;
-      padding: 0 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .adm-brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: var(--ink);
-    }
-    .adm-brand img { height: 17px; display: block; }
-
-    .badge-admin {
-      font-family: "IBM Plex Mono", monospace;
-      font-size: 0.7rem;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--c-giallo);
-      border: 1px solid var(--ink);
-    }
-
-    .top-actions { display: flex; align-items: center; gap: 8px; }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      font-family: "DM Sans", sans-serif;
-      font-size: 0.84rem;
-      font-weight: 600;
-      padding: 8px 14px;
-      border-radius: var(--r-md);
-      corner-shape: squircle;
-      border: 1px solid var(--ink);
-      background: #ffffff;
-      color: var(--ink);
-      text-decoration: none;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .btn:hover:not(:disabled) { background: #f0f0f0; }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: var(--ink); color: #ffffff; }
-    .btn-primary:hover:not(:disabled) { background: #262626; }
-    .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
-    .btn-danger { border-color: #b91c1c; color: #b91c1c; }
-    .btn-danger:hover:not(:disabled) { background: #fef2f2; }
-
-    .adm-container {
-      max-width: 1460px;
-      margin: 20px auto 0;
       padding: 0 20px;
-    }
-
-    /* Login */
-    .auth-card {
-      max-width: 520px;
-      margin: 48px auto;
       background: #ffffff;
-      border: 1px solid var(--line);
-      border-radius: var(--r-xl);
-      corner-shape: squircle;
-      padding: 28px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.05);
-    }
-    .auth-card h1 { font-size: 1.4rem; letter-spacing: -0.02em; margin-bottom: 8px; }
-    .auth-card p { font-size: 0.9rem; color: var(--muted); margin-bottom: 18px; }
-
-    /* Tabs */
-    .tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 18px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-    }
-    .tab-btn {
-      padding: 8px 16px;
-      border-radius: 999px;
-      border: 1px solid #cccccc;
-      background: #ffffff;
-      color: var(--ink);
-      font-family: "DM Sans", sans-serif;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .tab-btn.active { background: var(--ink); color: #ffffff; border-color: var(--ink); }
-
-    /* Mode cards */
-    .mode-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      margin-bottom: 20px;
-    }
-    .mode-card {
-      background: #ffffff;
-      border: 1.5px solid #d4d4d4;
-      border-radius: var(--r-lg);
-      corner-shape: squircle;
-      padding: 13px 14px;
-      text-align: left;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .mode-card:hover { border-color: #777; }
-    .mode-card.active {
-      border-color: var(--ink);
-      box-shadow: 0 0 0 1px var(--ink), 0 8px 20px rgba(0, 0, 0, 0.06);
-    }
-    .mode-title { font-size: 0.92rem; font-weight: 700; margin-bottom: 3px; }
-    .mode-desc { font-size: 0.76rem; color: var(--muted); line-height: 1.35; }
-
-    /* Workstation 2 colonne */
-    .workstation-grid {
-      display: grid;
-      grid-template-columns: minmax(440px, 0.95fr) minmax(480px, 1.05fr);
-      gap: 22px;
-      align-items: start;
-    }
-
-    .panel {
-      background: #ffffff;
-      border: 1px solid var(--line);
-      border-radius: var(--r-lg);
-      corner-shape: squircle;
-      padding: 20px;
-      margin-bottom: 16px;
-    }
-
-    .panel-title {
-      font-size: 0.98rem;
-      font-weight: 700;
-      margin-bottom: 14px;
+      border-bottom: 1px solid var(--adm-border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
+      gap: 16px;
     }
 
-    .field { margin-bottom: 13px; }
-    .field:last-child { margin-bottom: 0; }
-
-    label.lbl {
-      display: block;
-      font-size: 0.8rem;
-      font-weight: 600;
-      margin-bottom: 5px;
-      color: var(--ink);
-    }
-
-    .hint { font-size: 0.74rem; color: var(--muted); margin-top: 4px; }
-
-    input[type="text"],
-    input[type="password"],
-    input[type="url"],
-    input[type="number"],
-    input[type="email"],
-    select,
-    textarea {
-      width: 100%;
-      font-family: "DM Sans", sans-serif;
-      font-size: 0.88rem;
-      color: var(--ink);
-      background: #ffffff;
-      border: 1px solid #c2c2c2;
-      border-radius: var(--r-md);
-      corner-shape: squircle;
-      padding: 9px 11px;
-      transition: border-color 0.15s;
-    }
-    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ink); }
-
-    textarea.code-area {
-      font-family: "IBM Plex Mono", monospace;
-      font-size: 0.8rem;
-      min-height: 120px;
-      background: #141414;
-      color: #f3f3f3;
-      border-color: #141414;
-    }
-
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
-    .row-3 { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
-
-    /* Dropzone */
-    .dropzone {
-      border: 2px dashed #b8b8b8;
-      border-radius: var(--r-lg);
-      corner-shape: squircle;
-      padding: 20px 14px;
-      text-align: center;
-      background: #fcfcfc;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .dropzone:hover, .dropzone.dragover { border-color: var(--ink); background: #f2f2f2; }
-    .dropzone strong { display: block; font-size: 0.9rem; margin-bottom: 3px; }
-    .dropzone span { font-size: 0.76rem; color: var(--muted); }
-
-    /* Galleria foto con Drag & Drop */
-    .photo-list {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
-      gap: 10px;
-      margin-top: 12px;
-    }
-
-    .photo-item {
-      border: 1px solid var(--line);
-      border-radius: var(--r-md);
-      corner-shape: squircle;
-      overflow: hidden;
-      background: #ffffff;
-      position: relative;
-      cursor: grab;
-      transition: transform 0.12s, box-shadow 0.12s, opacity 0.12s;
-    }
-    .photo-item:active { cursor: grabbing; }
-    .photo-item.dragging { opacity: 0.45; transform: scale(0.96); }
-    .photo-item.drag-over { box-shadow: 0 0 0 2px var(--c-blu); }
-    .photo-item.is-cover { border: 2px solid var(--ink); }
-
-    .photo-order-badge {
-      position: absolute;
-      top: 6px;
-      left: 6px;
-      background: rgba(15, 15, 15, 0.78);
-      color: #ffffff;
-      font-family: "IBM Plex Mono", monospace;
-      font-size: 0.65rem;
-      padding: 1px 6px;
-      border-radius: 999px;
-      pointer-events: none;
-    }
-
-    .photo-item img {
-      width: 100%;
-      aspect-ratio: 4 / 3;
-      object-fit: cover;
-      display: block;
-      pointer-events: none;
-    }
-
-    .photo-meta { padding: 7px; }
-    .photo-meta input { padding: 4px 6px; font-size: 0.73rem; margin-bottom: 5px; }
-    .photo-gps {
-      font-family: "IBM Plex Mono", monospace;
-      font-size: 0.64rem;
-      color: var(--muted);
-      margin-bottom: 5px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .photo-gps.has-gps { color: #065f46; font-weight: 600; }
-
-    .photo-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 3px;
-    }
-    .mini-btn {
-      font-family: "DM Sans", sans-serif;
-      font-size: 0.68rem;
-      font-weight: 600;
-      padding: 3px 6px;
-      border-radius: 5px;
-      border: 1px solid #cccccc;
-      background: #ffffff;
-      color: var(--ink);
-      cursor: pointer;
-    }
-    .mini-btn.active { background: var(--ink); color: #ffffff; border-color: var(--ink); }
-    .mini-btn.del { color: #b91c1c; border-color: #fca5a5; }
-
-    /* Rich Text Editor (Racconto / Note) */
-    .rte-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 4px;
-      padding: 7px 8px;
-      background: #f8f8f8;
-      border: 1px solid #c2c2c2;
-      border-bottom: none;
-      border-radius: var(--r-md) var(--r-md) 0 0;
-    }
-    .rte-btn {
-      font-family: "DM Sans", sans-serif;
-      font-size: 0.76rem;
-      font-weight: 700;
-      min-width: 28px;
-      height: 27px;
-      padding: 0 7px;
-      border: 1px solid #d0d0d0;
-      border-radius: 6px;
-      background: #ffffff;
-      color: var(--ink);
-      cursor: pointer;
-    }
-    .rte-btn:hover { background: #eaeaea; border-color: var(--ink); }
-
-    .rte-sep { width: 1px; height: 20px; background: #d4d4d4; margin: 0 3px; }
-
-    .rte-hl-dot {
-      width: 19px;
-      height: 19px;
-      border-radius: 50%;
-      border: 1.5px solid rgba(0, 0, 0, 0.25);
-      cursor: pointer;
-      transition: transform 0.12s;
-    }
-    .rte-hl-dot:hover { transform: scale(1.18); border-color: var(--ink); }
-
-    .rte-editor {
-      min-height: 180px;
-      max-height: 420px;
-      overflow-y: auto;
-      padding: 12px 14px;
-      background: #ffffff;
-      border: 1px solid #c2c2c2;
-      border-radius: 0 0 var(--r-md) var(--r-md);
-      outline: none;
-    }
-    .rte-editor:focus { border-color: var(--ink); }
-    .rte-editor:empty::before {
-      content: attr(data-placeholder);
-      color: #999999;
-      pointer-events: none;
-    }
-
-    /* Swatches & Sliders */
-    .swatches { display: flex; flex-wrap: wrap; gap: 7px; }
-    .swatch {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      border: 2px solid rgba(0, 0, 0, 0.22);
-      cursor: pointer;
-      transition: transform 0.12s;
-    }
-    .swatch.active {
-      transform: scale(1.16);
-      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--ink);
-    }
-
-    .slider-group {
-      background: #fafafa;
-      border: 1px solid var(--line);
-      border-radius: var(--r-md);
-      padding: 12px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-top: 12px;
-    }
-    .slider-row label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.76rem;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-    .slider-row label span {
-      font-family: "IBM Plex Mono", monospace;
-      color: var(--muted);
-    }
-    .slider-row input[type="range"] {
-      width: 100%;
-      accent-color: var(--ink);
-      cursor: pointer;
-    }
-
-    /* Drive & Geo box */
-    .sub-box {
-      background: #fafafa;
-      border: 1px solid var(--line);
-      border-radius: var(--r-md);
-      padding: 12px;
-      margin-top: 10px;
-    }
-    .drive-status-pill {
-      font-family: "IBM Plex Mono", monospace;
-      font-size: 0.68rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      border: 1px solid var(--line);
-      background: #f5f5f5;
-      color: var(--muted);
-    }
-    .drive-status-pill.ok { background: #ecfdf5; border-color: #10b981; color: #065f46; }
-
-    /* ================= COLONNA DESTRA: ANTEPRIMA 1:1 CONTESTUALE ================= */
-    .preview-sticky {
-      position: sticky;
-      top: 74px;
-    }
-
-    .preview-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-    }
-
-    .pv-switch {
+    .admin-brand-wrap {
       display: inline-flex;
-      background: #f0f0f0;
-      padding: 3px;
-      border-radius: 10px;
-      gap: 3px;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      flex-shrink: 0;
     }
-    .pv-switch button {
+    .admin-brand-wrap .giparc-logo {
+      height: 18px;
+      width: auto;
+    }
+    .admin-badge {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--c-giallo);
+      color: var(--ink);
+      border: 1px solid var(--ink);
+    }
+
+    .admin-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+    }
+    .admin-tab {
       border: none;
       background: transparent;
-      padding: 5px 11px;
+      height: 100%;
+      padding: 0 12px;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: "DM Sans", sans-serif;
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s;
+    }
+    .admin-tab:hover { color: var(--ink); }
+    .admin-tab.is-active {
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .admin-tab.is-active::after {
+      content: "";
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 0;
+      height: 2.5px;
+      background: var(--ink);
+    }
+    .tab-pill-count {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #eeeeee;
+      color: var(--ink);
+    }
+    .admin-tab.is-active .tab-pill-count {
+      background: var(--ink);
+      color: #ffffff;
+    }
+
+    .admin-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .gh-status-btn {
+      height: 34px;
+      padding: 0 11px;
+      border: 1px solid #cccccc;
+      border-radius: var(--r-md);
+      corner-shape: squircle;
+      background: #ffffff;
+      color: var(--ink);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.74rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+    .gh-status-btn:hover { border-color: var(--ink); }
+    .gh-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #cc4433;
+    }
+    .gh-dot.is-connected { background: var(--adm-ok); }
+
+    /* ================= VIEWS CONTAINER ================= */
+    .admin-view { display: none; }
+    .admin-view.is-active { display: block; }
+
+    /* ================= WORKSTATION 50/50 ================= */
+    .workstation {
+      display: grid;
+      grid-template-columns: 50% 50%;
+      height: calc(100vh - 58px);
+      overflow: hidden;
+    }
+
+    .ws-left {
+      height: 100%;
+      overflow-y: auto;
+      padding: 18px 20px 64px;
+      background: var(--adm-bg);
+      border-right: 1px solid var(--adm-border);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .ws-right {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: #e9e9e6;
+      overflow: hidden;
+    }
+
+    /* ================= BARRA CONTROLLO PREVIEW SCALATA ================= */
+    .preview-bar {
+      height: 48px;
+      padding: 0 14px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--adm-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: #f0f0ee;
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid #e0e0dc;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
       border-radius: 7px;
       font-family: "DM Sans", sans-serif;
       font-size: 0.78rem;
       font-weight: 600;
       color: var(--muted);
       cursor: pointer;
+      transition: background 0.14s, color 0.14s;
     }
-    .pv-switch button.active {
+    .seg-btn.is-active {
       background: #ffffff;
       color: var(--ink);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     }
 
-    .preview-frame {
-      border: 1px solid #d4d4d4;
-      border-radius: var(--r-lg);
-      corner-shape: squircle;
-      overflow: hidden;
-      background: #ffffff;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.06);
-      max-height: calc(100vh - 210px);
+    .preview-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .zoom-pill {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: #f4f4f2;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid #e2e2de;
+    }
+
+    .preview-stage {
+      flex: 1;
       overflow-y: auto;
-      margin-bottom: 14px;
+      overflow-x: hidden;
+      padding: 18px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
     }
 
-    /* Scala leggermente il font nell'anteprima destra per riflettere bene la proporzione desktop */
-    .preview-frame .band { cursor: default; }
-    .preview-frame .band:hover { filter: none; }
-    .preview-frame .detail-hero { min-height: 280px; }
-    .preview-frame .detail-hero.no-cover { min-height: 200px; }
-    .preview-frame .detail-container { padding: 24px 22px 32px; }
-    .preview-frame .detail-abstract { font-size: 1.15rem; margin-bottom: 24px; }
-    .preview-frame .detail-grid { grid-template-columns: 1.35fr 0.85fr; gap: 24px; }
-    .preview-frame .dash-row { grid-template-columns: 82px 1fr; padding: 9px 0; font-size: 0.78rem; }
-    .preview-frame .gallery-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .preview-frame .section-divider { margin-top: 28px; padding-top: 18px; }
-
-    /* Liste gestione post / pin / CV */
-    .post-row {
+    .preview-shell {
+      position: relative;
       background: #ffffff;
-      border: 1px solid var(--line);
-      border-radius: var(--r-md);
+      border-radius: 14px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.12);
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .preview-viewport {
+      transform-origin: 0 0;
+      background: #ffffff;
+      color: var(--ink);
+      will-change: transform;
+    }
+    /* Disattiva click di navigazione dentro l'anteprima */
+    .preview-viewport a,
+    .preview-viewport .band,
+    .preview-viewport .featured-section {
+      cursor: default;
+    }
+
+    /* ================= CARD PANNELLI SINISTRA ================= */
+    .adm-card {
+      background: var(--adm-panel);
+      border: 1px solid var(--adm-border);
+      border-radius: 16px;
       corner-shape: squircle;
-      padding: 13px 15px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .adm-card-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 9px;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #eeeeec;
     }
-    .post-row-info { display: flex; align-items: center; gap: 11px; min-width: 0; }
-    .post-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.22); flex-shrink: 0; }
-    .post-row-title { font-weight: 700; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .post-row-meta { font-family: "IBM Plex Mono", monospace; font-size: 0.72rem; color: var(--muted); }
 
-    .cv-sec-box {
-      border: 1px solid var(--line);
-      border-radius: var(--r-md);
-      padding: 14px;
-      margin-bottom: 12px;
-      background: #fafafa;
-    }
-    .cv-row-edit {
-      display: grid;
-      grid-template-columns: 180px 1fr auto;
+    .adm-card-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
       gap: 8px;
-      margin-top: 8px;
+    }
+
+    .adm-card-sub {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Mode Selector */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .mode-btn {
+      padding: 10px 8px;
+      border: 1.5px solid #dadad6;
+      border-radius: 12px;
+      corner-shape: squircle;
+      background: #ffffff;
+      color: var(--ink);
+      font-family: "DM Sans", sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.14s;
+    }
+    .mode-btn:hover { border-color: var(--ink); }
+    .mode-btn.is-active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    /* Action Bar Post */
+    .post-action-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid var(--adm-border);
+      border-radius: 14px;
+      corner-shape: squircle;
+      padding: 10px 14px;
+    }
+
+    .switch-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+    .switch-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--ink);
+      cursor: pointer;
+    }
+
+    /* Form Controls */
+    .field-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .field label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #444444;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .field label .val-badge {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      color: var(--ink);
+      background: #f0f0ee;
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    .adm-input,
+    .adm-select,
+    .adm-textarea {
+      width: 100%;
+      font-family: "DM Sans", sans-serif;
+      font-size: 0.86rem;
+      color: var(--ink);
+      background: #ffffff;
+      border: 1px solid #cfcfca;
+      border-radius: var(--r-md);
+      corner-shape: squircle;
+      padding: 8px 11px;
+      transition: border-color 0.14s;
+    }
+    .adm-input:focus,
+    .adm-select:focus,
+    .adm-textarea:focus {
+      outline: none;
+      border-color: var(--ink);
+    }
+    .adm-textarea {
+      resize: vertical;
+      min-height: 76px;
+      line-height: 1.48;
+    }
+    .adm-textarea.is-mono {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.78rem;
+      min-height: 130px;
+    }
+
+    .adm-range {
+      width: 100%;
+      accent-color: var(--ink);
+      cursor: pointer;
+    }
+
+    /* Bottoni Admin */
+    .adm-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--r-md);
+      corner-shape: squircle;
+      border: 1px solid #cccccc;
+      background: #ffffff;
+      color: var(--ink);
+      font-family: "DM Sans", sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s;
+    }
+    .adm-btn:hover { border-color: var(--ink); background: #f4f4f2; }
+    .adm-btn.is-primary {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+    .adm-btn.is-primary:hover { background: #2c2c2c; }
+    .adm-btn.is-danger { color: var(--adm-danger); border-color: #e4b6b4; }
+    .adm-btn.is-danger:hover { background: var(--adm-danger); color: #ffffff; border-color: var(--adm-danger); }
+    .adm-btn.is-sm { height: 28px; padding: 0 9px; font-size: 0.74rem; }
+    .adm-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Swatch Palette Kanal (14 colori) */
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+    .swatch-btn {
+      height: 30px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .swatch-btn:hover { transform: scale(1.06); }
+    .swatch-btn.is-active {
+      border: 2px solid var(--ink);
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--ink);
+    }
+
+    /* ================= GALLERIA COLLASSABILE ================= */
+    .dropzone {
+      border: 1.5px dashed #b9b9b3;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      background: var(--adm-soft);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone:hover,
+    .dropzone.is-dragover {
+      border-color: var(--ink);
+      background: #efefeb;
+    }
+    .dropzone-title { font-size: 0.84rem; font-weight: 600; }
+    .dropzone-sub { font-size: 0.74rem; color: var(--muted); margin-top: 3px; }
+
+    .gallery-collapse-wrap {
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 4px;
+      transition: max-height 0.25s ease;
+    }
+    .gallery-collapse-wrap.is-expanded { max-height: 1600px; }
+    .gallery-collapse-wrap.is-collapsed { display: none; }
+
+    .adm-gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .adm-photo-card {
+      border: 1px solid #dcdcd8;
+      border-radius: 12px;
+      background: #fafaf8;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: grab;
+    }
+    .adm-photo-card.is-cover {
+      border: 2px solid var(--ink);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+    .adm-photo-card.is-dragging { opacity: 0.45; }
+
+    .adm-photo-thumb {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: #ecece8;
+      overflow: hidden;
+    }
+    .adm-photo-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .photo-badge-cover {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.64rem;
+      font-weight: 600;
+      background: var(--c-giallo);
+      color: var(--ink);
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--ink);
+    }
+    .photo-badge-gps {
+      position: absolute;
+      bottom: 6px;
+      left: 6px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.62rem;
+      background: rgba(15, 15, 15, 0.78);
+      color: #ffffff;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+    .adm-photo-body {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .adm-photo-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    /* ================= RICH TEXT EDITOR POTENZIATO (TOOLBAR STICKY) ================= */
+    .rte-wrap {
+      border: 1px solid #cfcfca;
+      border-radius: 12px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .rte-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #f6f6f4;
+      border-bottom: 1px solid #e2e2de;
+      border-radius: 11px 11px 0 0;
+      padding: 7px 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .rte-sep {
+      width: 1px;
+      height: 20px;
+      background: #d8d8d2;
+      margin: 0 3px;
+    }
+
+    .rte-btn {
+      height: 27px;
+      min-width: 27px;
+      padding: 0 7px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink);
+      font-family: "DM Sans", sans-serif;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rte-btn:hover { background: #e8e8e4; border-color: #d0d0ca; }
+
+    .rte-hl-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      border: 1px solid rgba(0, 0, 0, 0.28);
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+    .rte-hl-dot:hover { transform: scale(1.14); }
+
+    .rte-editor {
+      min-height: 220px;
+      padding: 16px;
+      outline: none;
+      font-size: 0.96rem;
+      line-height: 1.68;
+      color: #1f1f1f;
+    }
+    .rte-editor:empty::before {
+      content: attr(data-placeholder);
+      color: #999999;
+      pointer-events: none;
+    }
+
+    /* Modalità Focus Scrittura (schermo intero pulito) */
+    .rte-wrap.is-fullscreen {
+      position: fixed;
+      inset: 18px;
+      z-index: 600;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+      border: 1.5px solid var(--ink);
+      overflow-y: auto;
+    }
+    .rte-wrap.is-fullscreen .rte-editor {
+      max-width: 820px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 28px 24px 80px;
+      min-height: 70vh;
+      font-size: 1.04rem;
+    }
+
+    /* ================= DOWNLOAD & LISTE ================= */
+    .dl-item-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      padding: 10px;
+      border: 1px solid #e0e0dc;
+      border-radius: 10px;
+      background: #fafaf8;
       align-items: center;
     }
 
-    /* Toast */
-    .toast {
+    /* ================= TAB LISTA POST & PIN ================= */
+    .page-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 24px 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .list-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #ffffff;
+      border: 1px solid var(--adm-border);
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+
+    .posts-table {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .post-row {
+      background: #ffffff;
+      border: 1px solid var(--adm-border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: 16px 64px 1fr auto;
+      align-items: center;
+      gap: 14px;
+    }
+    .post-row-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 0, 0, 0.22);
+    }
+    .post-row-thumb {
+      width: 64px;
+      height: 44px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #ecece8;
+      border: 1px solid #e2e2de;
+    }
+    .post-row-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .draft-tag {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: #ffe9c7;
+      color: #7c4200;
+      border: 1px solid #e0a957;
+    }
+    .post-row-meta {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .post-row-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pins-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .pin-card {
+      background: #ffffff;
+      border: 1px solid var(--adm-border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .pin-card img {
+      width: 100%;
+      height: 140px;
+      object-fit: cover;
+      background: #ecece8;
+    }
+    .pin-card-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* ================= MODAL GITHUB & TOAST ================= */
+    .adm-modal {
       position: fixed;
-      bottom: 24px;
-      right: 24px;
-      z-index: 999;
+      inset: 0;
+      z-index: 800;
+      background: rgba(15, 15, 15, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .adm-modal.is-open { display: flex; }
+    .adm-modal-card {
+      width: 100%;
+      max-width: 480px;
+      background: #ffffff;
+      border: 1.5px solid var(--ink);
+      border-radius: 18px;
+      corner-shape: squircle;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+    }
+
+    .admin-toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 900;
+      max-width: 380px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      corner-shape: squircle;
       background: var(--ink);
       color: #ffffff;
-      padding: 12px 18px;
-      border-radius: var(--r-md);
-      corner-shape: squircle;
-      font-size: 0.86rem;
-      font-weight: 500;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
-      display: none;
-      max-width: 390px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
     }
-    .toast.show { display: block; }
-    .hidden { display: none !important; }
+    .admin-toast.is-open {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .admin-toast.is-error { background: var(--adm-danger); }
+    .admin-toast.is-ok { background: var(--adm-ok); }
 
-    @media (max-width: 1024px) {
-      .workstation-grid { grid-template-columns: 1fr; }
-      .preview-sticky { position: static; }
-      .preview-frame { max-height: none; }
+    .is-hidden { display: none !important; }
+
+    @media (max-width: 1080px) {
+      .workstation {
+        grid-template-columns: 1fr;
+        height: auto;
+        overflow: visible;
+      }
+      .ws-left { height: auto; border-right: none; border-bottom: 1px solid var(--adm-border); }
+      .ws-right { height: 70vh; }
       .mode-grid { grid-template-columns: repeat(2, 1fr); }
-    }
-    @media (max-width: 600px) {
-      .row-2, .row-3, .slider-group, .cv-row-edit { grid-template-columns: 1fr; }
-      .post-row { flex-direction: column; align-items: flex-start; }
     }
   </style>
 </head>
-<body>
+<body class="admin-body">
 
-  <header class="adm-topbar">
-    <a href="index.html" class="adm-brand">
-      <img src="logo.svg" alt="Giacomo Parravicini">
-      <span class="badge-admin">STUDIO ADMIN</span>
+  <!-- TOPBAR -->
+  <header class="admin-topbar">
+    <a href="index.html#archivio" class="admin-brand-wrap notranslate">
+      <svg class="giparc-logo" viewBox="0 -2 380 104" fill="currentColor" aria-hidden="true">
+        <path d="M 73 30 C 71 11, 57 0, 38 0 C 14 0, 0 15, 0 40 L 0 60 C 0 85, 14 100, 38 100 C 60 100, 74 87, 74 63 L 74 46 L 38 46 L 38 63 L 55 63 L 55 66 C 55 77, 48 83, 38 83 C 25 83, 19 74, 19 60 L 19 40 C 19 26, 25 17, 38 17 C 48 17, 54 22, 55 30 Z"/>
+        <path d="M 77.5 0 H 96.5 V 100 H 77.5 Z"/>
+        <path fill-rule="evenodd" d="M 100 0 H 136 C 155 0, 165 11, 165 30 C 165 49, 155 60, 136 60 H 127 C 121 60, 119 63, 119 69 V 100 H 100 Z M 119 17 H 134 C 142 17, 146 22, 146 30 C 146 38, 142 43, 134 43 H 119 Z"/>
+        <path fill-rule="evenodd" d="M 178 0 H 204 L 232 100 H 212 L 207 82 H 175 L 170 100 H 150 Z M 180 65 L 187.5 38 C 189.5 29, 192.5 29, 194.5 38 L 202 65 Z"/>
+        <path fill-rule="evenodd" d="M 232 0 H 268 C 287 0, 297 10, 297 29 C 297 44, 290 54, 278 57 L 304 100 H 282 L 260 61 C 258 58, 256 57, 253 58 C 251 59, 251 62, 251 67 V 100 H 232 Z M 251 17 H 266 C 274 17, 278 21, 278 29 C 278 37, 274 42, 266 42 H 251 Z"/>
+        <path d="M 378 32 C 376 12, 362 0, 342 0 C 318 0, 304 15, 304 40 V 60 C 304 85, 318 100, 342 100 C 362 100, 376 88, 378 68 H 359 C 358 77, 352 83, 342 83 C 329 83, 323 74, 323 60 V 40 C 323 26, 329 17, 342 17 C 352 17, 358 23, 359 32 Z"/>
+      </svg>
+      <span class="admin-badge">Studio Admin</span>
     </a>
 
-    <div class="top-actions">
-      <a href="index.html" class="btn btn-sm">Sito ↗</a>
-      <a href="mappamondo.html" class="btn btn-sm">Globo ↗</a>
-      <button class="btn btn-sm hidden" id="logout-btn">Esci</button>
+    <nav class="admin-tabs">
+      <button class="admin-tab is-active" data-tab="editor">Editor Post</button>
+      <button class="admin-tab" data-tab="posts">I miei post <span class="tab-pill-count" id="count-posts">0</span></button>
+      <button class="admin-tab" data-tab="site">Sito &amp; CV</button>
+      <button class="admin-tab" data-tab="pins">Pin Mappamondo <span class="tab-pill-count" id="count-pins">0</span></button>
+    </nav>
+
+    <div class="admin-top-actions">
+      <button class="gh-status-btn" id="btn-gh-config">
+        <span class="gh-dot" id="gh-dot"></span>
+        <span id="gh-status-text">GitHub</span>
+      </button>
+      <a href="index.html#archivio" target="_blank" class="btn-black">Apri Sito ↗</a>
     </div>
   </header>
 
-  <!-- LOGIN -->
-  <div class="adm-container" id="auth-screen">
-    <div class="auth-card">
-      <h1>Il tuo Studio Personale</h1>
-      <p>Inserisci il tuo <strong>Personal Access Token</strong> di GitHub per gestire post, testi del sito, CV e pin del mappamondo.</p>
+  <!-- ======================================================================
+       TAB 1: EDITOR POST (WORKSTATION 50/50)
+       ====================================================================== -->
+  <section class="admin-view is-active" id="view-editor">
+    <div class="workstation">
 
-      <div class="field">
-        <label class="lbl">Repository (owner/nome)</label>
-        <input type="text" id="gh-repo" value="parravicinigiacomo-code/parravicinigiacomo-code.github.io">
-      </div>
+      <!-- COLONNA SINISTRA: CONTROLLI -->
+      <div class="ws-left">
+        <input type="hidden" id="p-id">
 
-      <div class="field">
-        <label class="lbl">Token GitHub</label>
-        <input type="password" id="gh-token" placeholder="github_pat_...">
-        <div class="hint">Permesso richiesto: <strong>Contents (Read and write)</strong> sul repository del sito.</div>
-      </div>
+        <!-- Selezione Modalità -->
+        <div class="mode-grid" id="mode-grid">
+          <button type="button" class="mode-btn" data-mode="viaggio">1. Viaggio &amp; Foto</button>
+          <button type="button" class="mode-btn is-active" data-mode="progetto">2. Progetto &amp; File</button>
+          <button type="button" class="mode-btn" data-mode="lab">3. Lab &amp; Demo App</button>
+          <button type="button" class="mode-btn" data-mode="wip">4. Nota / WIP</button>
+        </div>
 
-      <div class="field">
-        <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;cursor:pointer;">
-          <input type="checkbox" id="gh-remember" checked>
-          Salva in questo browser
-        </label>
-      </div>
+        <!-- Barra Stato & Pubblicazione -->
+        <div class="post-action-bar">
+          <label class="switch-label" title="Se attivo, il post resta salvato in archivio.js ma nascosto dal sito pubblico e dal marquee">
+            <input type="checkbox" id="p-bozza">
+            <span>Bozza (nascosto dal sito)</span>
+          </label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="adm-card-sub" id="editing-indicator">Nuovo post</span>
+            <button type="button" class="adm-btn is-danger is-sm" id="btn-clear-post">Svuota</button>
+            <button type="button" class="adm-btn is-primary" id="btn-publish-post">Pubblica su GitHub</button>
+          </div>
+        </div>
 
-      <button class="btn btn-primary" id="connect-btn" style="width:100%;margin-top:8px;">Connetti e carica archivio</button>
-    </div>
-  </div>
-
-  <!-- STUDIO PRINCIPALE -->
-  <div class="adm-container hidden" id="studio-screen">
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="create">+ Nuovo post</button>
-      <button class="tab-btn" data-tab="manage" id="tab-manage-btn">I miei post (0)</button>
-      <button class="tab-btn" data-tab="pins" id="tab-pins-btn">Pin Mappamondo (0)</button>
-      <button class="tab-btn" data-tab="sitecv">Sito &amp; CV</button>
-    </div>
-
-    <!-- ==================== TAB 1: CREA / MODIFICA ==================== -->
-    <div id="view-create">
-      <div class="mode-grid">
-        <button type="button" class="mode-card active" data-mode="viaggio">
-          <div class="mode-title">1. Viaggio &amp; Foto</div>
-          <div class="mode-desc">Foto con GPS/EXIF (o luogo), fascia + pin sul Mappamondo 3D.</div>
-        </button>
-        <button type="button" class="mode-card" data-mode="progetto">
-          <div class="mode-title">2. Progetto &amp; File</div>
-          <div class="mode-desc">Tavole, book PDF, file Rhino (.3dm), software e download su Drive.</div>
-        </button>
-        <button type="button" class="mode-card" data-mode="lab">
-          <div class="mode-title">3. Lab &amp; Demo App</div>
-          <div class="mode-desc">Codice, script e anteprima interattiva iframe.</div>
-        </button>
-        <button type="button" class="mode-card" data-mode="wip">
-          <div class="mode-title">4. Quaderno / WIP</div>
-          <div class="mode-desc">Appunti, ricerche e bozze in corso d'opera.</div>
-        </button>
-      </div>
-
-      <div class="workstation-grid">
-        <!-- COLONNA SINISTRA: WORKSPACE -->
-        <div>
-          <!-- 1. Foto & Galleria -->
-          <div class="panel" data-pv-focus="detail">
-            <div class="panel-title">
-              <span>Foto &amp; Galleria</span>
-              <div style="display:flex;gap:6px;align-items:center;">
-                <button type="button" class="btn btn-sm" id="no-cover-btn" title="Rimuovi immagine di copertina">Nessuna copertina</button>
-                <span style="font-size:0.72rem;color:var(--muted);font-weight:400;">Trascina per riordinare</span>
-              </div>
-            </div>
-
-            <div class="dropzone" id="dropzone">
-              <strong>Trascina qui le foto o tocca per selezionarle</strong>
-              <span>Apre il selettore file per mantenere il GPS intatto · Auto-compressione ~1800px</span>
-              <!-- Senza accept="image/*" così Android usa il file picker e NON cancella il GPS -->
-              <input type="file" id="photo-input" multiple style="display:none;">
-            </div>
-
-            <div class="photo-list" id="photo-list"></div>
+        <!-- PANNELLO 1: METADATI -->
+        <div class="adm-card">
+          <div class="adm-card-head">
+            <div class="adm-card-title">1. Dati Principali</div>
+            <span class="adm-card-sub">Scheda &amp; Indice</span>
           </div>
 
-          <!-- 2. Dettagli post -->
-          <div class="panel" data-pv-focus="band">
-            <div class="panel-title"><span>Dettagli post</span></div>
+          <div class="field">
+            <label for="p-titolo">Titolo *</label>
+            <input type="text" class="adm-input" id="p-titolo" placeholder="Es. Scissor Structure, Amsterdam, ArchiFocus...">
+          </div>
 
-            <div class="row-2">
-              <div class="field">
-                <label class="lbl">Titolo *</label>
-                <input type="text" id="f-titolo" placeholder="Es. Amsterdam">
-              </div>
-              <div class="field">
-                <label class="lbl">Data (MM.YYYY)</label>
-                <input type="text" id="f-data" value="12.2026">
-              </div>
-            </div>
+          <div class="field">
+            <label for="p-sottotitolo">Sottotitolo (opzionale, maiuscolo sotto il titolo)</label>
+            <input type="text" class="adm-input" id="p-sottotitolo" placeholder="Es. Trasformabile · Circolare">
+          </div>
 
+          <div class="field-grid-3">
             <div class="field">
-              <label class="lbl">Sottotitolo</label>
-              <input type="text" id="f-sottotitolo" placeholder="Es. Canali, mattoni e architettura">
+              <label for="p-data">Data (MM.AAAA)</label>
+              <input type="text" class="adm-input" id="p-data" placeholder="12.2026">
             </div>
-
-            <div class="row-2">
-              <div class="field">
-                <label class="lbl">Tema</label>
-                <input type="text" id="f-tema" placeholder="Es. Fotografia, Architettura, Strutture">
-              </div>
-              <div class="field">
-                <label class="lbl">Luogo</label>
-                <input type="text" id="f-luogo" placeholder="Es. Amsterdam, Paesi Bassi">
-              </div>
+            <div class="field">
+              <label for="p-anno">Anno filtro</label>
+              <input type="text" class="adm-input" id="p-anno" placeholder="2026">
             </div>
-
-            <div class="sub-box" id="geo-fallback-box">
-              <label class="lbl">Coordinate Mappamondo 3D (usate se le foto non hanno GPS)</label>
-              <div class="row-3">
-                <input type="number" step="0.0001" id="f-lat" placeholder="Lat (es. 52.3676)">
-                <input type="number" step="0.0001" id="f-lng" placeholder="Lng (es. 4.9041)">
-                <button type="button" class="btn btn-sm" id="geocode-btn">Trova da Luogo</button>
-              </div>
-              <div class="hint" id="geocode-hint">Se lasci vuoto, le cercherò in automatico dal campo Luogo al salvataggio.</div>
-            </div>
-
-            <div class="row-2" id="extra-meta-fields" style="margin-top:12px;" data-pv-focus="detail">
-              <div class="field">
-                <label class="lbl">Strumenti / Software</label>
-                <input type="text" id="f-strumenti" placeholder="Es. Rhino, Grasshopper, Revit, Python">
-              </div>
-              <div class="field">
-                <label class="lbl">Stato</label>
-                <select id="f-stato">
-                  <option value="Completato">Completato</option>
-                  <option value="In corso / WIP">In corso / WIP</option>
-                  <option value="Archivio">Archivio</option>
-                </select>
-              </div>
+            <div class="field">
+              <label for="p-stato">Stato</label>
+              <input type="text" class="adm-input" id="p-stato" placeholder="Completato / WIP">
             </div>
           </div>
 
-          <!-- 3. Abstract + Articolo / Note (Editor Ricco) -->
-          <div class="panel" data-pv-focus="detail">
-            <div class="panel-title"><span>Testo &amp; Articolo</span></div>
-
+          <div class="field-grid-2">
             <div class="field">
-              <label class="lbl">Abstract / Sintesi (stile pulito)</label>
-              <textarea id="f-abstract" rows="2" placeholder="Una o due frasi che riassumono il post..."></textarea>
-            </div>
-
-            <div class="field">
-              <label class="lbl">Racconto / Articolo (grassetto, liste, evidenziatori Kanal)</label>
-
-              <div class="rte-toolbar" id="rte-toolbar">
-                <button type="button" class="rte-btn" data-cmd="bold" title="Grassetto"><b>B</b></button>
-                <button type="button" class="rte-btn" data-cmd="italic" title="Corsivo"><i>I</i></button>
-                <button type="button" class="rte-btn" data-block="H2" title="Titolo sezione">H2</button>
-                <button type="button" class="rte-btn" data-block="H3" title="Sottotitolo">H3</button>
-                <button type="button" class="rte-btn" data-cmd="insertUnorderedList" title="Elenco puntato">• Lista</button>
-                <button type="button" class="rte-btn" data-cmd="insertOrderedList" title="Elenco numerato">1. Lista</button>
-                <button type="button" class="rte-btn" data-block="BLOCKQUOTE" title="Citazione">“</button>
-                <button type="button" class="rte-btn" id="rte-link-btn" title="Inserisci link">Link</button>
-
-                <span class="rte-sep"></span>
-
-                <!-- Evidenziatori Kanal con contrasto automatico -->
-                <button type="button" class="rte-hl-dot bg-giallo" data-hl="giallo" title="Evidenzia Giallo"></button>
-                <button type="button" class="rte-hl-dot bg-celeste" data-hl="celeste" title="Evidenzia Celeste"></button>
-                <button type="button" class="rte-hl-dot bg-verde-lime" data-hl="verde-lime" title="Evidenzia Lime"></button>
-                <button type="button" class="rte-hl-dot bg-lilla" data-hl="lilla" title="Evidenzia Lilla"></button>
-                <button type="button" class="rte-hl-dot bg-rosa" data-hl="rosa" title="Evidenzia Rosa"></button>
-                <button type="button" class="rte-hl-dot bg-arancio-chiaro" data-hl="arancio-chiaro" title="Evidenzia Arancio"></button>
-                <button type="button" class="rte-hl-dot bg-ottanio" data-hl="ottanio" title="Evidenzia Ottanio"></button>
-                <button type="button" class="rte-hl-dot bg-blu" data-hl="blu" title="Evidenzia Blu"></button>
-                <button type="button" class="rte-hl-dot bg-rosso" data-hl="rosso" title="Evidenzia Rosso"></button>
-                <button type="button" class="rte-hl-dot bg-nero" data-hl="nero" title="Evidenzia Nero"></button>
-
-                <span class="rte-sep"></span>
-                <button type="button" class="rte-btn" data-cmd="removeFormat" title="Pulisci stile">× Stile</button>
-              </div>
-
-              <div class="rte-editor article-body" id="f-testo-rte" contenteditable="true" data-placeholder="Scrivi qui il tuo articolo, racconto di viaggio o note di progetto..."></div>
-            </div>
-          </div>
-
-          <!-- 4. Stile Fascia, Tipografia, Animazioni & Slider -->
-          <div class="panel" data-pv-focus="band">
-            <div class="panel-title">
-              <span>Stile Fascia, Font &amp; Animazioni</span>
-              <button type="button" class="btn btn-sm" id="reset-sliders-btn">Reset misure</button>
-            </div>
-
-            <div class="field">
-              <label class="lbl">Colore fascia</label>
-              <div class="swatches" id="swatches">
-                <button type="button" class="swatch bg-giallo active" data-color="giallo" title="Giallo"></button>
-                <button type="button" class="swatch bg-verde-lime" data-color="verde-lime" title="Verde Lime"></button>
-                <button type="button" class="swatch bg-ottanio" data-color="ottanio" title="Ottanio"></button>
-                <button type="button" class="swatch bg-blu" data-color="blu" title="Blu"></button>
-                <button type="button" class="swatch bg-celeste" data-color="celeste" title="Celeste"></button>
-                <button type="button" class="swatch bg-lilla" data-color="lilla" title="Lilla"></button>
-                <button type="button" class="swatch bg-rosa" data-color="rosa" title="Rosa"></button>
-                <button type="button" class="swatch bg-rosso" data-color="rosso" title="Rosso"></button>
-                <button type="button" class="swatch bg-arancione" data-color="arancione" title="Arancione"></button>
-                <button type="button" class="swatch bg-arancio-chiaro" data-color="arancio-chiaro" title="Arancio chiaro"></button>
-                <button type="button" class="swatch bg-ocra" data-color="ocra" title="Ocra"></button>
-                <button type="button" class="swatch bg-grigio" data-color="grigio" title="Grigio"></button>
-                <button type="button" class="swatch bg-bianco" data-color="bianco" title="Bianco"></button>
-                <button type="button" class="swatch bg-nero" data-color="nero" title="Nero"></button>
-              </div>
-            </div>
-
-            <div class="row-2">
-              <div class="field">
-                <label class="lbl">Modalità fascia</label>
-                <select id="f-layout">
-                  <option value="hero">Hero colore pieno</option>
-                  <option value="compact">Fascia compatta</option>
-                  <option value="fullbleed">Foto a schermo intero</option>
-                </select>
-              </div>
-              <div class="field">
-                <label class="lbl">Animazione cinetica</label>
-                <select id="f-animazione">
-                  <option value="none">Nessuna (statico)</option>
-                  <option value="tilt-loop">Oscillazione Kanal (NO SHOW)</option>
-                  <option value="kinetic-bg">Sfondo tipografico gigante</option>
-                  <option value="marquee-title">Titolo scorrevole continuo</option>
-                  <option value="breathe">Respiro tipografico</option>
-                  <option value="float">Galleggiamento morbido</option>
-                  <option value="swiss-step">Scatto svizzero</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="row-2">
-              <div class="field">
-                <label class="lbl">Font titolo (10 stili)</label>
-                <select id="f-stile">
-                  <option value="italic-light">Corsivo leggero (DM Sans)</option>
-                  <option value="bold-italic">Bold corsivo (Inter Black)</option>
-                  <option value="heavy-caps">Maiuscolo pesante (Inter)</option>
-                  <option value="thin-upright">Sottile dritto (Bricolage)</option>
-                  <option value="condensed-caps">Condensed alto (Barlow)</option>
-                  <option value="wide-display">Display largo (Syne)</option>
-                  <option value="serif-upright">Editoriale serif (Instrument)</option>
-                  <option value="serif-italic">Editoriale corsivo (Instrument)</option>
-                  <option value="grotesk-bold">Grotesk bold (Space Grotesk)</option>
-                  <option value="mono-tech">Tecnico mono (IBM Plex)</option>
-                </select>
-              </div>
-              <div class="field">
-                <label class="lbl">Formato immagine copertina</label>
-                <select id="f-ratio">
-                  <option value="auto">Originale (Auto)</option>
-                  <option value="16-9">Orizzontale 16:9</option>
-                  <option value="4-3">Classico 4:3</option>
-                  <option value="1-1">Quadrato 1:1</option>
-                  <option value="3-4">Verticale 3:4</option>
-                  <option value="9-16">Verticale 9:16</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="field hidden" id="fullbleed-contrast-field">
-              <label class="lbl">Contrasto testo sulla foto a schermo intero</label>
-              <select id="f-contrast">
-                <option value="light">Testo bianco (con velo scuro)</option>
-                <option value="dark">Testo nero (con velo chiaro)</option>
+              <label for="p-tipo">Tipo</label>
+              <select class="adm-select" id="p-tipo">
+                <option value="Progetto Uni">Progetto Uni</option>
+                <option value="Personale">Personale</option>
+                <option value="Viaggio">Viaggio</option>
+                <option value="Codice / App">Codice / App</option>
+                <option value="Making">Making</option>
+                <option value="Idea / WIP">Idea / WIP</option>
               </select>
             </div>
-
-            <!-- Slider dimensioni libere -->
-            <div class="slider-group">
-              <div class="slider-row">
-                <label>Altezza fascia <span id="val-height">440 px</span></label>
-                <input type="range" id="s-height" min="110" max="720" step="10" value="440">
-              </div>
-              <div class="slider-row">
-                <label>Grandezza titolo <span id="val-tscale">100%</span></label>
-                <input type="range" id="s-tscale" min="0.6" max="1.6" step="0.05" value="1">
-              </div>
-              <div class="slider-row" style="grid-column:1/-1;">
-                <label>Larghezza copertina <span id="val-coverw">220 px</span></label>
-                <input type="range" id="s-coverw" min="110" max="420" step="10" value="220">
-              </div>
+            <div class="field">
+              <label for="p-tema">Tema / Tag</label>
+              <input type="text" class="adm-input" id="p-tema" placeholder="Es. Progetto ULB, Architettura, Python">
             </div>
+          </div>
 
-            <div class="field hidden" id="globe-sync-field" style="margin-top:12px;">
-              <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:500;cursor:pointer;">
-                <input type="checkbox" id="f-sync-globe" checked>
-                Mostra questo viaggio sul Mappamondo 3D
+          <div class="field-grid-2">
+            <div class="field">
+              <label for="p-luogo">Luogo</label>
+              <input type="text" class="adm-input" id="p-luogo" placeholder="Es. Bruxelles, Amsterdam, Lecco">
+            </div>
+            <div class="field">
+              <label for="p-strumenti">Strumenti</label>
+              <input type="text" class="adm-input" id="p-strumenti" placeholder="Es. Rhino, Grasshopper, Laser CNC">
+            </div>
+          </div>
+        </div>
+
+        <!-- PANNELLO 2: STILE FASCIA, TIPOGRAFIA & ANIMAZIONE -->
+        <div class="adm-card">
+          <div class="adm-card-head">
+            <div class="adm-card-title">2. Stile Fascia, Tipografia &amp; Animazione</div>
+            <span class="adm-card-sub">Design Kanal</span>
+          </div>
+
+          <div class="field-grid-2">
+            <div class="field">
+              <label for="p-layout">Layout fascia</label>
+              <select class="adm-select" id="p-layout">
+                <option value="hero">Hero (Colore + Copertina)</option>
+                <option value="fullbleed">Full-Bleed (Foto a tutto schermo)</option>
+                <option value="compact">Compatta (Solo riga titolo)</option>
+              </select>
+            </div>
+            <div class="field is-hidden" id="p-contrasto-wrap">
+              <label for="p-contrasto">Contrasto su foto</label>
+              <select class="adm-select" id="p-contrasto">
+                <option value="light">Testo bianco (Scrim scuro)</option>
+                <option value="dark">Testo nero (Scrim chiaro)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Colore fascia &amp; card <span class="val-badge" id="p-color-label">grigio</span></label>
+            <div class="color-grid" id="p-color-grid"></div>
+          </div>
+
+          <div class="field-grid-2">
+            <div class="field">
+              <label for="p-font">Stile tipografico (16 font)</label>
+              <select class="adm-select" id="p-font"></select>
+            </div>
+            <div class="field">
+              <label for="p-anim">Animazione titolo (33 effetti)</label>
+              <select class="adm-select" id="p-anim"></select>
+            </div>
+          </div>
+
+          <div class="field-grid-2" id="p-anim-extra-wrap">
+            <div class="field">
+              <label for="p-anim-mode">Ritmo animazione</label>
+              <select class="adm-select" id="p-anim-mode"></select>
+            </div>
+            <div class="field" style="justify-content:flex-end;padding-bottom:6px;">
+              <label class="switch-label" style="font-size:0.78rem;">
+                <input type="checkbox" id="p-anim-detail">
+                <span>Anima anche nella scheda interna</span>
               </label>
             </div>
           </div>
 
-          <!-- 5. Demo Interattiva + Codice -->
-          <div class="panel hidden" id="panel-demo-code" data-pv-focus="detail">
-            <div class="panel-title"><span>Anteprima Interattiva &amp; Codice</span></div>
+          <div class="field-grid-2">
             <div class="field">
-              <label class="lbl">URL Demo / Web-App interattiva (opzionale)</label>
-              <input type="url" id="f-demo-url" placeholder="https://...">
+              <label for="p-altezza">Altezza fascia <span class="val-badge" id="val-altezza">440px</span></label>
+              <input type="range" class="adm-range" id="p-altezza" min="90" max="760" step="10" value="440">
             </div>
             <div class="field">
-              <label class="lbl">Snippet Codice / Script (opzionale)</label>
-              <textarea class="code-area" id="f-code" placeholder="# Incolla qui script Python, Dynamo, shader..."></textarea>
+              <label for="p-scala">Scala titolo <span class="val-badge" id="val-scala">1.00×</span></label>
+              <input type="range" class="adm-range" id="p-scala" min="0.55" max="1.65" step="0.05" value="1">
             </div>
           </div>
 
-          <!-- 6. File & Google Drive -->
-          <div class="panel" id="panel-downloads" data-pv-focus="detail">
-            <div class="panel-title">
-              <span>File &amp; Materiali su Google Drive</span>
-              <div style="display:flex;align-items:center;gap:8px;">
-                <span class="drive-status-pill" id="drive-status-pill">Drive non configurato</span>
-                <button type="button" class="btn btn-sm" id="toggle-drive-cfg">Configura Drive</button>
-              </div>
-            </div>
-
-            <div class="sub-box hidden" id="drive-config-box" style="margin-bottom:12px;">
-              <div class="field">
-                <label class="lbl">URL Web App Google Apps Script</label>
-                <input type="url" id="drive-url" placeholder="https://script.google.com/macros/s/.../exec">
-              </div>
-              <div class="field">
-                <label class="lbl">Password segreta (SECRET_KEY)</label>
-                <input type="password" id="drive-secret" placeholder="La password scelta nello script">
-              </div>
-              <button type="button" class="btn btn-primary btn-sm" id="save-drive-cfg">Salva connessione Drive</button>
-            </div>
-
-            <div class="dropzone" id="drive-dropzone" style="margin-bottom:10px;">
-              <strong>Trascina qui PDF, file Rhino (.3dm), DXF, ZIP o Video</strong>
-              <span>Carica in automatico sul tuo Google Drive (fino a 35 MB/file) e calcola il peso</span>
-              <input type="file" id="drive-file-input" multiple style="display:none;">
-            </div>
-
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <span class="hint" id="drive-upload-status">Per file oltre 35 MB usa "+ Link manuale".</span>
-              <button type="button" class="btn btn-sm" id="add-dl-btn">+ Link manuale</button>
-            </div>
-
-            <div id="dl-rows"></div>
-          </div>
-        </div>
-
-        <!-- COLONNA DESTRA: ANTEPRIMA 1:1 CONTESTUALE -->
-        <div class="preview-sticky">
-          <div class="panel" style="padding:16px;">
-            <div class="preview-toolbar">
-              <div class="pv-switch">
-                <button type="button" class="active" data-pv-mode="band">Fascia Archivio</button>
-                <button type="button" data-pv-mode="detail">Scheda Post</button>
-              </div>
-              <label style="display:flex;align-items:center;gap:6px;font-size:0.75rem;color:var(--muted);cursor:pointer;">
-                <input type="checkbox" id="pv-auto-switch" checked>
-                Auto-focus
-              </label>
-            </div>
-
-            <div class="preview-frame" id="live-preview-stage"></div>
-
-            <div style="display:flex;gap:10px;">
-              <button type="button" class="btn" id="reset-form-btn" style="flex:0 0 auto;">Svuota</button>
-              <button type="button" class="btn btn-primary" id="publish-btn" style="flex:1;">Pubblica sul sito</button>
-            </div>
-            <div class="hint" id="publish-status" style="margin-top:8px;"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ==================== TAB 2: I MIEI POST ==================== -->
-    <div id="view-manage" class="hidden">
-      <div class="panel">
-        <div class="panel-title"><span>Post pubblicati nell'archivio</span></div>
-        <div id="posts-list"></div>
-      </div>
-    </div>
-
-    <!-- ==================== TAB 3: PIN MAPPAMONDO ==================== -->
-    <div id="view-pins" class="hidden">
-      <div class="panel">
-        <div class="panel-title"><span>Pin attualmente sul Mappamondo 3D (viaggi.js)</span></div>
-        <div class="hint" style="margin-bottom:14px;">Elimina vecchi pin di prova o viaggi dal globo con un clic.</div>
-        <div id="pins-list"></div>
-      </div>
-    </div>
-
-    <!-- ==================== TAB 4: SITO & CV ==================== -->
-    <div id="view-sitecv" class="hidden">
-      <div class="workstation-grid" style="grid-template-columns:1fr 1fr;">
-        <!-- Colonna Sito & Home -->
-        <div>
-          <div class="panel">
-            <div class="panel-title"><span>Home Archivio &amp; Contatti</span></div>
-
-            <div class="row-2">
-              <div class="field">
-                <label class="lbl">Nome (Wordmark e Footer)</label>
-                <input type="text" id="cfg-nome" placeholder="Giacomo Parravicini">
-              </div>
-              <div class="field">
-                <label class="lbl">Città</label>
-                <input type="text" id="cfg-citta" placeholder="Como / Bruxelles">
-              </div>
-            </div>
-
+          <!-- Auto-nascosti quando manca copertina o layout è compact/fullbleed -->
+          <div class="field-grid-2 is-hidden" id="p-cover-controls-wrap">
             <div class="field">
-              <label class="lbl">Email</label>
-              <input type="email" id="cfg-email" placeholder="tua@email.com">
+              <label for="p-dim-cover">Dimensione foto copertina <span class="val-badge" id="val-dim-cover">220px</span></label>
+              <input type="range" class="adm-range" id="p-dim-cover" min="120" max="560" step="10" value="220">
             </div>
-
             <div class="field">
-              <label class="lbl">Testo introduttivo Archivio</label>
-              <textarea id="cfg-intro" rows="4" placeholder="Archivio aperto di progetti universitari..."></textarea>
-            </div>
-          </div>
-
-          <div class="panel">
-            <div class="panel-title"><span>Spazio "Progetto in evidenza" (Home)</span></div>
-            <div class="field">
-              <label class="lbl">Progetto da mettere in cima all'Archivio</label>
-              <select id="cfg-featured-id">
-                <option value="">— Nessuno (nascondi sezione) —</option>
+              <label for="p-ratio">Formato foto copertina</label>
+              <select class="adm-select" id="p-ratio">
+                <option value="auto">Originale (Auto)</option>
+                <option value="16-9">16:9 Orizzontale</option>
+                <option value="4-3">4:3 Classico</option>
+                <option value="1-1">1:1 Quadrato</option>
+                <option value="3-4">3:4 Verticale</option>
+                <option value="9-16">9:16 Reel</option>
               </select>
             </div>
-
-            <div class="row-2">
-              <div class="field">
-                <label class="lbl">Etichetta badge</label>
-                <input type="text" id="cfg-featured-label" placeholder="Es. In evidenza / Progetto migliore">
-              </div>
-              <div class="field">
-                <label class="lbl">Colore sfondo blocco</label>
-                <select id="cfg-featured-color">
-                  <option value="bianco">Bianco</option>
-                  <option value="grigio">Grigio</option>
-                  <option value="giallo">Giallo</option>
-                  <option value="verde-lime">Verde Lime</option>
-                  <option value="celeste">Celeste</option>
-                  <option value="lilla">Lilla</option>
-                  <option value="rosa">Rosa</option>
-                  <option value="nero">Nero</option>
-                </select>
-              </div>
-            </div>
           </div>
         </div>
 
-        <!-- Colonna CV / Info -->
-        <div>
-          <div class="panel">
-            <div class="panel-title">
-              <span>Curriculum Vitae (CV / Info)</span>
-              <button type="button" class="btn btn-sm" id="add-cv-sec-btn">+ Sezione</button>
+        <!-- PANNELLO 3: FOTO & GALLERIA (COLLASSABILE + QUALITÀ) -->
+        <div class="adm-card">
+          <div class="adm-card-head">
+            <div class="adm-card-title">
+              3. Foto &amp; Galleria
+              <span class="tab-pill-count" id="gallery-count-pill">0</span>
             </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button type="button" class="adm-btn is-sm" id="btn-expand-gallery">Espandi</button>
+              <button type="button" class="adm-btn is-sm" id="btn-toggle-gallery">Riduci</button>
+            </div>
+          </div>
 
+          <div class="field-grid-2">
             <div class="field">
-              <label class="lbl">Introduzione CV</label>
-              <textarea id="cv-intro" rows="3" placeholder="Studente di Ingegneria Edile-Architettura..."></textarea>
+              <label for="p-img-quality">Qualità caricamento foto</label>
+              <select class="adm-select" id="p-img-quality">
+                <option value="web">Leggera Web (1600px · 80%)</option>
+                <option value="standard" selected>Standard (2000px · 86%)</option>
+                <option value="high">Alta qualità Viaggi (2600px · 92%)</option>
+                <option value="max">Massima (3400px · 96%)</option>
+              </select>
             </div>
-
-            <div class="sub-box" style="margin-bottom:14px;">
-              <label class="lbl">File CV.pdf scaricabile</label>
-              <div class="row-2" style="margin-bottom:8px;">
-                <input type="text" id="cv-pdf-data" placeholder="Data (es. 12.2026)">
-                <input type="text" id="cv-pdf-peso" placeholder="Peso (es. 1,2 MB)">
-              </div>
-              <div style="display:flex;gap:8px;">
-                <input type="url" id="cv-pdf-url" placeholder="Link Google Drive al CV.pdf">
-                <button type="button" class="btn btn-sm" id="cv-upload-drive-btn">Carica PDF</button>
-                <input type="file" id="cv-pdf-file" accept=".pdf" style="display:none;">
-              </div>
+            <div class="field">
+              <label for="p-gallery-fit">Ritaglio griglia galleria</label>
+              <select class="adm-select" id="p-gallery-fit">
+                <option value="cover">Riempi riquadro 4:3 (Foto)</option>
+                <option value="contain">Adatta senza tagliare (Disegni CAD / Tavole)</option>
+              </select>
             </div>
-
-            <div id="cv-sections-list"></div>
           </div>
 
-          <button type="button" class="btn btn-primary" id="save-sitecv-btn" style="width:100%;padding:12px;">Salva impostazioni Sito &amp; CV su GitHub</button>
-          <div class="hint" id="sitecv-status" style="margin-top:8px;"></div>
+          <div class="dropzone" id="img-dropzone">
+            <div class="dropzone-title">Trascina qui le foto oppure clicca per selezionarle</div>
+            <div class="dropzone-sub">Ottimizzazione automatica secondo la qualità scelta · Legge GPS EXIF nei viaggi</div>
+            <input type="file" id="img-file-input" accept="image/*" multiple class="is-hidden">
+          </div>
+
+          <div style="display:flex;gap:8px;">
+            <input type="text" class="adm-input" id="img-url-input" placeholder="Oppure incolla URL immagine esterna...">
+            <button type="button" class="adm-btn" id="btn-add-img-url">+ Aggiungi</button>
+          </div>
+
+          <div class="gallery-collapse-wrap" id="gallery-collapse-wrap">
+            <div class="adm-gallery-grid" id="gallery-list"></div>
+          </div>
+
+          <div class="field">
+            <label for="p-cover-caption">Didascalia copertina (lascia vuoto se non serve)</label>
+            <input type="text" class="adm-input" id="p-cover-caption" placeholder="Nessuna didascalia forzata se vuoto">
+          </div>
+
+          <!-- Opzioni Mappamondo 3D (visibili in modalità Viaggio) -->
+          <div id="globe-options-box" class="is-hidden" style="padding:12px;border:1px solid #e2e2dc;border-radius:12px;background:#fafaf8;display:flex;flex-direction:column;gap:10px;">
+            <label class="switch-label">
+              <input type="checkbox" id="p-globe-enabled" checked>
+              <span>Mostra questo viaggio sul Mappamondo 3D (aggiorna viaggi.js)</span>
+            </label>
+            <div class="field-grid-3">
+              <div class="field">
+                <label for="p-lat">Latitudine (fallback)</label>
+                <input type="text" class="adm-input" id="p-lat" placeholder="52.3676">
+              </div>
+              <div class="field">
+                <label for="p-lng">Longitudine (fallback)</label>
+                <input type="text" class="adm-input" id="p-lng" placeholder="4.9041">
+              </div>
+              <div class="field" style="justify-content:flex-end;">
+                <button type="button" class="adm-btn" id="btn-geocode">Trova da Luogo</button>
+              </div>
+            </div>
+          </div>
         </div>
+
+        <!-- PANNELLO 4: ABSTRACT & ARTICOLO (EDITOR RICCO) -->
+        <div class="adm-card">
+          <div class="adm-card-head">
+            <div class="adm-card-title">4. Abstract &amp; Testo Articolo</div>
+            <button type="button" class="adm-btn is-sm" id="btn-rte-focus">Focus scrittura ⤢</button>
+          </div>
+
+          <div class="field">
+            <label for="p-abstract">Abstract introduttivo (lascia vuoto se non serve)</label>
+            <textarea class="adm-textarea" id="p-abstract" placeholder="Breve introduzione grande in apertura scheda..."></textarea>
+          </div>
+
+          <div class="rte-wrap" id="rte-wrap">
+            <div class="rte-toolbar" id="rte-toolbar">
+              <button type="button" class="rte-btn" data-cmd="undo" title="Annulla (Ctrl+Z)">↶</button>
+              <button type="button" class="rte-btn" data-cmd="redo" title="Ripeti (Ctrl+Y)">↷</button>
+              <span class="rte-sep"></span>
+              <button type="button" class="rte-btn" data-block="p" title="Paragrafo normale">P</button>
+              <button type="button" class="rte-btn" data-block="h2" title="Titolo sezione H2">H2</button>
+              <button type="button" class="rte-btn" data-block="h3" title="Sottotitolo H3">H3</button>
+              <span class="rte-sep"></span>
+              <button type="button" class="rte-btn" data-cmd="bold" title="Grassetto"><b>B</b></button>
+              <button type="button" class="rte-btn" data-cmd="italic" title="Corsivo"><i>I</i></button>
+              <button type="button" class="rte-btn" data-cmd="underline" title="Sottolineato"><u>U</u></button>
+              <button type="button" class="rte-btn" id="rte-link-btn" title="Inserisci link">Link</button>
+              <span class="rte-sep"></span>
+              <button type="button" class="rte-btn" data-cmd="insertUnorderedList" title="Elenco puntato">• Lista</button>
+              <button type="button" class="rte-btn" data-cmd="insertOrderedList" title="Elenco numerato">1. Lista</button>
+              <button type="button" class="rte-btn" data-block="blockquote" title="Citazione">“ ”</button>
+              <button type="button" class="rte-btn" id="rte-callout-btn" title="Box nota evidenziata">Nota</button>
+              <button type="button" class="rte-btn" id="rte-hr-btn" title="Divisore orizzontale">—</button>
+              <button type="button" class="rte-btn" id="rte-img-btn" title="Inserisci immagine nel testo">Img</button>
+              <span class="rte-sep"></span>
+              <button type="button" class="rte-btn" data-cmd="justifyLeft" title="Allinea a sinistra">⫷</button>
+              <button type="button" class="rte-btn" data-cmd="justifyCenter" title="Centra">☰</button>
+              <button type="button" class="rte-btn" data-cmd="justifyRight" title="Allinea a destra">⫸</button>
+              <span class="rte-sep"></span>
+              <!-- Evidenziatori Kanal -->
+              <span id="rte-hl-palette" style="display:inline-flex;align-items:center;gap:4px;"></span>
+              <button type="button" class="rte-btn" id="rte-clear-hl" title="Rimuovi solo l'evidenziatore dalla selezione">× Evid.</button>
+              <button type="button" class="rte-btn" id="rte-clear-all" title="Pulisci tutta la formattazione della selezione">× Stile</button>
+              <button type="button" class="rte-btn is-hidden" id="rte-exit-focus" style="margin-left:auto;background:#111;color:#fff;">Esci focus ✕</button>
+            </div>
+            <div class="rte-editor article-body" id="p-editor" contenteditable="true" data-placeholder="Scrivi qui l'articolo completo (puoi incollare da Word o Docs, il testo viene pulito in automatico)..."></div>
+          </div>
+        </div>
+
+        <!-- PANNELLO 5: MATERIALI & DOWNLOAD -->
+        <div class="adm-card" id="panel-downloads">
+          <div class="adm-card-head">
+            <div class="adm-card-title">5. Materiali &amp; Download</div>
+            <span class="adm-card-sub">PDF · STL · DXF · ZIP · Drive</span>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <label class="adm-btn" style="cursor:pointer;">
+              Carica file su GitHub
+              <input type="file" id="dl-file-input" multiple class="is-hidden">
+            </label>
+            <button type="button" class="adm-btn" id="btn-add-dl-manual">+ Link esterno / Drive</button>
+          </div>
+
+          <div id="dl-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <!-- PANNELLO 6: LAB & CODICE (SOLO IN MODALITÀ 3. LAB & DEMO APP) -->
+        <div class="adm-card is-hidden" id="panel-lab-extra">
+          <div class="adm-card-head">
+            <div class="adm-card-title">6. Anteprima Interattiva &amp; Codice</div>
+            <span class="adm-card-sub">Solo modalità Lab</span>
+          </div>
+
+          <div class="field">
+            <label for="p-demo-url">URL Anteprima Interattiva (iframe / pagina HTML)</label>
+            <input type="text" class="adm-input" id="p-demo-url" placeholder="Es. https://... oppure demo.html">
+          </div>
+
+          <div class="field">
+            <label for="p-codice">Snippet Codice / Script (opzionale)</label>
+            <textarea class="adm-textarea is-mono" id="p-codice" placeholder="Incolla qui eventuale codice Python, JS, Dynamo..."></textarea>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- COLONNA DESTRA: ANTEPRIMA 1440px SCALATA FEDELE -->
+      <div class="ws-right">
+        <div class="preview-bar">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <div class="seg-group" id="pv-mode-switch">
+              <button type="button" class="seg-btn is-active" data-pv-mode="band">Fascia Archivio</button>
+              <button type="button" class="seg-btn" data-pv-mode="detail">Scheda Post</button>
+            </div>
+            <div class="seg-group" id="pv-device-switch">
+              <button type="button" class="seg-btn is-active" data-pv-device="desktop">Desktop 1440</button>
+              <button type="button" class="seg-btn" data-pv-device="mobile">Mobile 390</button>
+            </div>
+          </div>
+          <div class="preview-meta">
+            <button type="button" class="adm-btn is-sm" id="btn-replay-anim" title="Riesegui animazione">↻ Replay</button>
+            <span class="zoom-pill" id="pv-zoom-badge">100%</span>
+          </div>
+        </div>
+
+        <div class="preview-stage" id="preview-stage">
+          <div class="preview-shell" id="preview-shell">
+            <div class="preview-viewport" id="preview-viewport"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       TAB 2: I MIEI POST
+       ====================================================================== -->
+  <section class="admin-view" id="view-posts">
+    <div class="page-container">
+      <div class="list-toolbar">
+        <div style="display:flex;gap:10px;align-items:center;flex:1;min-width:240px;">
+          <input type="text" class="adm-input" id="posts-search" placeholder="Cerca tra i tuoi post..." style="max-width:340px;">
+          <select class="adm-select" id="posts-filter-status" style="width:auto;">
+            <option value="all">Tutti</option>
+            <option value="published">Solo pubblicati</option>
+            <option value="draft">Solo bozze</option>
+          </select>
+        </div>
+        <button type="button" class="adm-btn is-primary" id="btn-new-from-list">+ Nuovo Post</button>
+      </div>
+      <div class="posts-table" id="posts-list"></div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       TAB 3: SITO & CV (WORKSTATION 50/50 CON ANTEPRIMA HOME SCALATA)
+       ====================================================================== -->
+  <section class="admin-view" id="view-site">
+    <div class="workstation">
+
+      <!-- COLONNA SINISTRA: CONTROLLI HOME & CV -->
+      <div class="ws-left">
+        <div class="post-action-bar">
+          <div>
+            <strong style="font-size:0.9rem;">Impostazioni Home &amp; CV</strong>
+            <div class="adm-card-sub">Anteprima reale a destra</div>
+          </div>
+          <button type="button" class="adm-btn is-primary" id="btn-save-site">Salva Sito &amp; CV su GitHub</button>
+        </div>
+
+        <!-- Identità & Hero -->
+        <div class="adm-card">
+          <div class="adm-card-head">
+            <div class="adm-card-title">1. Identità &amp; Testo Hero</div>
+            <span class="adm-card-sub">Intestazione &amp; Footer</span>
+          </div>
+
+          <div class="field-grid-2">
+            <div class="field">
+              <label for="s-nome">Nome completo</label>
+              <input type="text" class="adm-input" id="s-nome" placeholder="Giacomo Parravicini">
+            </div>
+            <div class="field">
+              <label for="s-citta">Città (opzionale)</label>
+              <input type="text" class="adm-input" id="s-citta" placeholder="Bruxelles / Como">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="s-email">Email footer (lascia vuoto per mostrare lo slogan GIPARC)</label>
+            <input type="email" class="adm-input" id="s-email" placeholder="nome@dominio.com">
+          </div>
+
+          <div class="field">
+            <label for="s-intro">Testo introduttivo Hero (colonna destra di GIPARC)</label>
+            <textarea class="adm-textarea" id="s-intro" rows="4"></textarea>
+          </div>
+        </div>
+
+        <!-- Progetto in Evidenza (Personalizzazione completa) -->
+        <div class="adm-card">
+          <div class="adm-card-head">
+            <div class="adm-card-title">2. Blocco "In Evidenza"</div>
+            <span class="adm-card-sub">Personalizzazione completa</span>
+          </div>
+
+          <div class="field-grid-2">
+            <div class="field">
+              <label for="s-feat-id">Progetto in evidenza</label>
+              <select class="adm-select" id="s-feat-id"></select>
+            </div>
+            <div class="field">
+              <label for="s-feat-label">Etichetta badge</label>
+              <input type="text" class="adm-input" id="s-feat-label" placeholder="In evidenza">
+            </div>
+          </div>
+
+          <div class="field-grid-2">
+            <div class="field">
+              <label for="s-feat-layout">Layout blocco</label>
+              <select class="adm-select" id="s-feat-layout">
+                <option value="split-left">Split — Foto a sinistra</option>
+                <option value="split-right">Split — Foto a destra</option>
+                <option value="compact">Compatto — Allineato a sinistra</option>
+                <option value="fullbleed">Full-Bleed — Foto a tutto schermo</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="s-feat-font">Font titolo</label>
+              <select class="adm-select" id="s-feat-font"></select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Colore sfondo (tutta la palette Kanal) <span class="val-badge" id="s-feat-color-label">celeste</span></label>
+            <div class="color-grid" id="s-feat-color-grid"></div>
+          </div>
+
+          <div class="field-grid-2">
+            <div class="field">
+              <label for="s-feat-ratio">Formato immagine</label>
+              <select class="adm-select" id="s-feat-ratio">
+                <option value="">16:10 Editoriale (Default)</option>
+                <option value="16-9">16:9 Panoramico</option>
+                <option value="4-3">4:3 Classico</option>
+                <option value="1-1">1:1 Quadrato</option>
+                <option value="3-4">3:4 Verticale</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="s-feat-height">Altezza blocco <span class="val-badge" id="val-feat-height">390px</span></label>
+              <input type="range" class="adm-range" id="s-feat-height" min="260" max="580" step="10" value="390">
+            </div>
+          </div>
+
+          <label class="switch-label">
+            <input type="checkbox" id="s-feat-abstract" checked>
+            <span>Mostra l'abstract sotto il titolo</span>
+          </label>
+        </div>
+
+        <!-- CV / Info -->
+        <div class="adm-card">
+          <div class="adm-card-head">
+            <div class="adm-card-title">3. Sezione CV / Info</div>
+            <span class="adm-card-sub">Standby WIP o Pubblico</span>
+          </div>
+
+          <label class="switch-label" style="padding:10px 12px;background:#fafaf8;border:1px solid #e2e2dc;border-radius:10px;">
+            <input type="checkbox" id="s-cv-attivo">
+            <span>Attiva pagina CV completa (se spento mostra "Work in Progress")</span>
+          </label>
+
+          <div id="cv-editor-fields" style="display:flex;flex-direction:column;gap:12px;">
+            <div class="field">
+              <label for="cv-intro">Introduzione CV</label>
+              <textarea class="adm-textarea" id="cv-intro" rows="3"></textarea>
+            </div>
+
+            <div class="field-grid-3">
+              <div class="field">
+                <label for="cv-pdf-url">URL PDF CV</label>
+                <input type="text" class="adm-input" id="cv-pdf-url" placeholder="https://...">
+              </div>
+              <div class="field">
+                <label for="cv-pdf-data">Data aggiornam.</label>
+                <input type="text" class="adm-input" id="cv-pdf-data" placeholder="12.2026">
+              </div>
+              <div class="field">
+                <label for="cv-pdf-peso">Peso PDF</label>
+                <input type="text" class="adm-input" id="cv-pdf-peso" placeholder="PDF · 1.2 MB">
+              </div>
+            </div>
+
+            <div id="cv-sections-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+            <button type="button" class="adm-btn" id="btn-add-cv-sec">+ Aggiungi sezione CV</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLONNA DESTRA: ANTEPRIMA HOME / CV SCALATA 1440px -->
+      <div class="ws-right">
+        <div class="preview-bar">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <div class="seg-group" id="spv-mode-switch">
+              <button type="button" class="seg-btn is-active" data-spv-mode="home">Home &amp; In Evidenza</button>
+              <button type="button" class="seg-btn" data-spv-mode="cv">Pagina CV / Info</button>
+            </div>
+            <div class="seg-group" id="spv-device-switch">
+              <button type="button" class="seg-btn is-active" data-spv-device="desktop">Desktop 1440</button>
+              <button type="button" class="seg-btn" data-spv-device="mobile">Mobile 390</button>
+            </div>
+          </div>
+          <span class="zoom-pill" id="spv-zoom-badge">100%</span>
+        </div>
+
+        <div class="preview-stage" id="site-preview-stage">
+          <div class="preview-shell" id="site-preview-shell">
+            <div class="preview-viewport" id="site-preview-viewport"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       TAB 4: PIN MAPPAMONDO 3D
+       ====================================================================== -->
+  <section class="admin-view" id="view-pins">
+    <div class="page-container">
+      <div class="list-toolbar">
+        <div>
+          <strong style="font-size:0.94rem;">Pin salvati in viaggi.js</strong>
+          <div class="adm-card-sub">Si aggiornano in automatico quando pubblichi un viaggio, oppure puoi rimuoverli qui</div>
+        </div>
+        <a href="mappamondo.html" target="_blank" class="btn-black">Apri Mappamondo 3D ↗</a>
+      </div>
+      <div class="pins-grid" id="pins-list"></div>
+    </div>
+  </section>
+
+  <!-- MODAL CONFIGURAZIONE GITHUB -->
+  <div class="adm-modal" id="gh-modal">
+    <div class="adm-modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:1.05rem;">Connessione GitHub API</strong>
+        <button type="button" class="adm-btn is-sm" id="btn-close-gh">✕</button>
+      </div>
+      <div class="field">
+        <label for="gh-token">Personal Access Token (ghp_... / github_pat_...)</label>
+        <input type="password" class="adm-input" id="gh-token" placeholder="Incolla il tuo token GitHub">
+      </div>
+      <div class="field-grid-2">
+        <div class="field">
+          <label for="gh-owner">Utente GitHub</label>
+          <input type="text" class="adm-input" id="gh-owner" value="parravicinigiacomo-code">
+        </div>
+        <div class="field">
+          <label for="gh-repo">Repository</label>
+          <input type="text" class="adm-input" id="gh-repo" value="parravicinigiacomo-code.github.io">
+        </div>
+      </div>
+      <div class="field">
+        <label for="gh-branch">Branch</label>
+        <input type="text" class="adm-input" id="gh-branch" value="main">
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button type="button" class="adm-btn" id="btn-test-gh">Testa connessione</button>
+        <button type="button" class="adm-btn is-primary" id="btn-save-gh">Salva</button>
       </div>
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
-
-  <script>
-    let ghConfig = { repo: "", token: "" };
-    let driveConfig = {
-      url: localStorage.getItem("drive_script_url") || "",
-      secret: localStorage.getItem("drive_script_secret") || ""
-    };
-
-    let siteConfig = {};
-    let cvData = { sezioni: [] };
-    let archivioItems = [];
-    let viaggiPins = [];
-
-    let editingId = null;
-    let currentMode = "viaggio";
-    let selectedColor = "giallo";
-    let previewMode = "band"; // "band" | "detail"
-    let photos = [];
-    let downloads = [];
-    let draggedPhotoIdx = null;
-
-    const $ = id => document.getElementById(id);
-
-    function showToast(msg) {
-      const el = $("toast");
-      el.textContent = msg;
-      el.classList.add("show");
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.remove("show"), 3800);
-    }
-
-    function escapeAttr(str) {
-      return String(str || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-    }
-
-    function slugify(str) {
-      return (str || "post")
-        .toLowerCase()
-        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "") || "post";
-    }
-
-    function isValidCoord(lat, lng) {
-      if (typeof lat !== "number" || typeof lng !== "number") return false;
-      if (!isFinite(lat) || !isFinite(lng)) return false;
-      if (Math.abs(lat) < 0.0001 && Math.abs(lng) < 0.0001) return false;
-      return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
-    }
-
-    // ================= GEOCODING OPENSTREETMAP =================
-    async function geocodePlace(placeQuery) {
-      const q = (placeQuery || "").trim();
-      if (!q) return null;
-      try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
-        if (!res.ok) return null;
-        const data = await res.json();
-        if (Array.isArray(data) && data.length) {
-          const lat = Number(parseFloat(data[0].lat).toFixed(5));
-          const lng = Number(parseFloat(data[0].lon).toFixed(5));
-          if (isValidCoord(lat, lng)) return { lat, lng, display: data[0].display_name };
-        }
-      } catch (_) {}
-      return null;
-    }
-
-    $("geocode-btn").addEventListener("click", async () => {
-      const q = $("f-luogo").value.trim() || $("f-titolo").value.trim();
-      if (!q) return showToast("Scrivi prima il Luogo o il Titolo");
-      $("geocode-btn").disabled = true;
-      $("geocode-btn").textContent = "Cerco...";
-      const found = await geocodePlace(q);
-      $("geocode-btn").disabled = false;
-      $("geocode-btn").textContent = "Trova da Luogo";
-      if (!found) return showToast(`Coordinate non trovate per "${q}"`);
-      $("f-lat").value = found.lat;
-      $("f-lng").value = found.lng;
-      $("geocode-hint").textContent = `Trovato: ${found.display}`;
-      showToast(`Coordinate trovate: ${found.lat}, ${found.lng}`);
-    });
-
-    // ================= GOOGLE DRIVE UPLOAD =================
-    function updateDriveStatusUI() {
-      const pill = $("drive-status-pill");
-      const ready = Boolean(driveConfig.url && driveConfig.secret);
-      pill.textContent = ready ? "Drive collegato" : "Drive non configurato";
-      pill.classList.toggle("ok", ready);
-      $("drive-url").value = driveConfig.url;
-      $("drive-secret").value = driveConfig.secret;
-    }
-
-    $("toggle-drive-cfg").addEventListener("click", () => $("drive-config-box").classList.toggle("hidden"));
-
-    $("save-drive-cfg").addEventListener("click", () => {
-      const url = $("drive-url").value.trim();
-      const secret = $("drive-secret").value.trim();
-      if (!url || !secret) return showToast("Inserisci URL Apps Script e password");
-      driveConfig = { url, secret };
-      localStorage.setItem("drive_script_url", url);
-      localStorage.setItem("drive_script_secret", secret);
-      updateDriveStatusUI();
-      $("drive-config-box").classList.add("hidden");
-      showToast("Connessione Google Drive salvata");
-    });
-
-    function readFileAsBase64(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result).split(",")[1]);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    async function uploadSingleFileToDrive(file) {
-      if (!driveConfig.url || !driveConfig.secret) {
-        $("drive-config-box").classList.remove("hidden");
-        throw new Error("Configura prima l'URL Google Apps Script e la password");
-      }
-      if (file.size > 35 * 1024 * 1024) {
-        throw new Error(`${file.name} supera 35 MB: caricalo su Drive e incolla il link manuale`);
-      }
-      const base64 = await readFileAsBase64(file);
-      const res = await fetch(driveConfig.url, {
-        method: "POST",
-        body: JSON.stringify({
-          secret: driveConfig.secret,
-          fileName: file.name,
-          mimeType: file.type || "application/octet-stream",
-          base64
-        })
-      });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || "Errore upload Drive");
-      return data;
-    }
-
-    async function handleDriveFiles(fileList) {
-      const files = Array.from(fileList || []);
-      if (!files.length) return;
-      const statusEl = $("drive-upload-status");
-      for (const file of files) {
-        statusEl.textContent = `Caricamento di "${file.name}" su Google Drive...`;
-        try {
-          const data = await uploadSingleFileToDrive(file);
-          downloads.push({
-            titolo: file.name.replace(/\.[^/.]+$/, ""),
-            url: data.url,
-            peso: data.sizeLabel,
-            data: $("f-data").value.trim() || "12.2026"
-          });
-          renderDownloads();
-          updateLivePreview();
-          showToast(`Caricato su Drive: ${file.name} (${data.sizeLabel})`);
-        } catch (err) {
-          showToast(err.message);
-        }
-      }
-      statusEl.textContent = "Per file oltre 35 MB usa \"+ Link manuale\".";
-    }
-
-    const driveDropzone = $("drive-dropzone");
-    const driveFileInput = $("drive-file-input");
-    driveDropzone.addEventListener("click", () => driveFileInput.click());
-    driveFileInput.addEventListener("change", e => { handleDriveFiles(e.target.files); e.target.value = ""; });
-    driveDropzone.addEventListener("dragover", e => { e.preventDefault(); driveDropzone.classList.add("dragover"); });
-    driveDropzone.addEventListener("dragleave", () => driveDropzone.classList.remove("dragover"));
-    driveDropzone.addEventListener("drop", e => {
-      e.preventDefault();
-      driveDropzone.classList.remove("dragover");
-      handleDriveFiles(e.dataTransfer.files);
-    });
-
-    // ================= GITHUB API =================
-    function utf8ToBase64(str) {
-      const bytes = new TextEncoder().encode(str);
-      let bin = "";
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      return btoa(bin);
-    }
-
-    function base64ToUtf8(b64) {
-      const bin = atob(b64.replace(/\n/g, ""));
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return new TextDecoder().decode(bytes);
-    }
-
-    async function ghGetFile(path) {
-      const url = `https://api.github.com/repos/${ghConfig.repo}/contents/${path}`;
-      const res = await fetch(url, {
-        headers: { Authorization: `Bearer ${ghConfig.token}`, Accept: "application/vnd.github+json" }
-      });
-      if (res.status === 404) return null;
-      if (!res.ok) throw new Error(`Errore lettura ${path} (${res.status})`);
-      return await res.json();
-    }
-
-    async function ghPutFile(path, contentBase64, message, sha = null) {
-      const url = `https://api.github.com/repos/${ghConfig.repo}/contents/${path}`;
-      const body = { message, content: contentBase64 };
-      if (sha) body.sha = sha;
-      const res = await fetch(url, {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${ghConfig.token}`,
-          Accept: "application/vnd.github+json",
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(body)
-      });
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`Errore salvataggio ${path}: ${errText.slice(0, 140)}`);
-      }
-      return await res.json();
-    }
-
-    function parseArchivioJs(code) {
-      return new Function(`${code}\nreturn { SITE_CONFIG, CV_DATA, ARCHIVIO };`)();
-    }
-
-    function parseViaggiJs(code) {
-      if (!code || !code.trim()) return [];
-      return new Function(`${code}\nreturn typeof VIAGGI_PINS !== "undefined" ? VIAGGI_PINS : [];`)();
-    }
-
-    function serializeArchivioJs() {
-      return [
-        `const SITE_CONFIG = ${JSON.stringify(siteConfig, null, 2)};`,
-        ``,
-        `const CV_DATA = ${JSON.stringify(cvData, null, 2)};`,
-        ``,
-        `const ARCHIVIO = ${JSON.stringify(archivioItems, null, 2)};`
-      ].join("\n");
-    }
-
-    function serializeViaggiJs() {
-      return `const VIAGGI_PINS = ${JSON.stringify(viaggiPins, null, 2)};\n`;
-    }
-
-    // ================= LOGIN =================
-    function initSavedAuth() {
-      const savedRepo = localStorage.getItem("gh_repo");
-      const savedToken = localStorage.getItem("gh_token");
-      if (savedRepo) $("gh-repo").value = savedRepo;
-      if (savedToken) $("gh-token").value = savedToken;
-      updateDriveStatusUI();
-    }
-
-    $("connect-btn").addEventListener("click", async () => {
-      const repo = $("gh-repo").value.trim();
-      const token = $("gh-token").value.trim();
-      if (!repo || !token) return showToast("Inserisci repository e token");
-
-      ghConfig = { repo, token };
-      if ($("gh-remember").checked) {
-        localStorage.setItem("gh_repo", repo);
-        localStorage.setItem("gh_token", token);
-      }
-
-      $("connect-btn").disabled = true;
-      $("connect-btn").textContent = "Connessione in corso...";
-
-      try {
-        const archFile = await ghGetFile("archivio.js");
-        if (!archFile) throw new Error("archivio.js non trovato nel repo");
-        const parsed = parseArchivioJs(base64ToUtf8(archFile.content));
-        siteConfig = parsed.SITE_CONFIG || {};
-        cvData = parsed.CV_DATA || { sezioni: [] };
-        if (!Array.isArray(cvData.sezioni)) cvData.sezioni = [];
-        archivioItems = Array.isArray(parsed.ARCHIVIO) ? parsed.ARCHIVIO : [];
-
-        const viagFile = await ghGetFile("viaggi.js");
-        viaggiPins = viagFile ? parseViaggiJs(base64ToUtf8(viagFile.content)) : [];
-
-        $("auth-screen").classList.add("hidden");
-        $("studio-screen").classList.remove("hidden");
-        $("logout-btn").classList.remove("hidden");
-
-        updateTabsCounts();
-        applyModeUI(currentMode);
-        loadSiteCVForm();
-        updateLivePreview();
-        showToast("Connesso al repository");
-      } catch (err) {
-        showToast(err.message);
-      } finally {
-        $("connect-btn").disabled = false;
-        $("connect-btn").textContent = "Connetti e carica archivio";
-      }
-    });
-
-    $("logout-btn").addEventListener("click", () => {
-      localStorage.removeItem("gh_token");
-      location.reload();
-    });
-
-    initSavedAuth();
-
-    // ================= TABS & MODALITÀ =================
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        const tab = btn.dataset.tab;
-        $("view-create").classList.toggle("hidden", tab !== "create");
-        $("view-manage").classList.toggle("hidden", tab !== "manage");
-        $("view-pins").classList.toggle("hidden", tab !== "pins");
-        $("view-sitecv").classList.toggle("hidden", tab !== "sitecv");
-        if (tab === "manage") renderPostsList();
-        if (tab === "pins") renderPinsManager();
-        if (tab === "sitecv") loadSiteCVForm();
-      });
-    });
-
-    function applyModeUI(mode) {
-      currentMode = mode;
-      document.querySelectorAll(".mode-card").forEach(c => c.classList.toggle("active", c.dataset.mode === mode));
-
-      const isViaggio = mode === "viaggio";
-      const isProgetto = mode === "progetto";
-      const isLab = mode === "lab";
-
-      $("globe-sync-field").classList.toggle("hidden", !isViaggio);
-      $("geo-fallback-box").classList.toggle("hidden", !isViaggio);
-      $("panel-demo-code").classList.toggle("hidden", !(isLab || isProgetto));
-      $("extra-meta-fields").classList.toggle("hidden", isViaggio);
-
-      if (!editingId) {
-        if (isViaggio && !$("f-tema").value) $("f-tema").value = "Fotografia";
-        if (isProgetto && !$("f-tema").value) $("f-tema").value = "Architettura";
-        if (isLab && !$("f-tema").value) $("f-tema").value = "Strumenti & Codice";
-        if (mode === "wip") $("f-stato").value = "In corso / WIP";
-      }
-      updateLivePreview();
-    }
-
-    document.querySelectorAll(".mode-card").forEach(card => {
-      card.addEventListener("click", () => applyModeUI(card.dataset.mode));
-    });
-
-    // ================= RICH TEXT EDITOR (RACCONTO / ARTICOLO) =================
-    const rte = $("f-testo-rte");
-
-    function wrapSelectionWithHighlight(colorKey) {
-      rte.focus();
-      const sel = window.getSelection();
-      if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
-        return showToast("Seleziona prima una parola o frase da evidenziare");
-      }
-      const range = sel.getRangeAt(0);
-      if (!rte.contains(range.commonAncestorContainer)) return;
-
-      const span = document.createElement("span");
-      span.className = `hl hl-${colorKey}`;
-      try {
-        range.surroundContents(span);
-      } catch (_) {
-        const frag = range.extractContents();
-        span.appendChild(frag);
-        range.insertNode(span);
-      }
-      sel.removeAllRanges();
-      updateLivePreview();
-    }
-
-    $("rte-toolbar").addEventListener("click", (e) => {
-      const btn = e.target.closest("button");
-      if (!btn) return;
-      e.preventDefault();
-
-      if (btn.dataset.cmd) {
-        rte.focus();
-        document.execCommand(btn.dataset.cmd, false, null);
-        updateLivePreview();
-      } else if (btn.dataset.block) {
-        rte.focus();
-        document.execCommand("formatBlock", false, btn.dataset.block);
-        updateLivePreview();
-      } else if (btn.dataset.hl) {
-        wrapSelectionWithHighlight(btn.dataset.hl);
-      } else if (btn.id === "rte-link-btn") {
-        const url = prompt("Incolla l'URL del link (https://...):");
-        if (url) {
-          rte.focus();
-          document.execCommand("createLink", false, url);
-          updateLivePreview();
-        }
-      }
-    });
-
-    rte.addEventListener("input", updateLivePreview);
-
-    // ================= COMPRESSIONE FOTO + EXIF + DRAG & DROP =================
-    function compressImageFile(file, maxSide = 1800, quality = 0.82) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const img = new Image();
-          img.onload = () => {
-            let { width, height } = img;
-            if (width > maxSide || height > maxSide) {
-              if (width >= height) {
-                height = Math.round((height * maxSide) / width);
-                width = maxSide;
-              } else {
-                width = Math.round((width * maxSide) / height);
-                height = maxSide;
-              }
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
-            canvas.getContext("2d").drawImage(img, 0, 0, width, height);
-            const dataUrl = canvas.toDataURL("image/jpeg", quality);
-            resolve({ dataUrl, base64: dataUrl.split(",")[1] });
-          };
-          img.onerror = reject;
-          img.src = reader.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    async function extractExifMeta(file) {
-      let lat = null, lng = null, dateStr = "";
-      try {
-        if (window.exifr) {
-          const full = await exifr.parse(file, { gps: true, exif: true }).catch(() => null);
-          if (isValidCoord(full?.latitude, full?.longitude)) {
-            lat = Number(full.latitude.toFixed(5));
-            lng = Number(full.longitude.toFixed(5));
-          } else {
-            const gps = await exifr.gps(file).catch(() => null);
-            if (gps && isValidCoord(gps.latitude, gps.longitude)) {
-              lat = Number(gps.latitude.toFixed(5));
-              lng = Number(gps.longitude.toFixed(5));
-            }
-          }
-          const dt = full?.DateTimeOriginal || full?.CreateDate || full?.ModifyDate;
-          if (dt instanceof Date && !isNaN(dt)) {
-            dateStr = `${String(dt.getMonth() + 1).padStart(2, "0")}.${dt.getFullYear()}`;
-          }
-        }
-      } catch (_) {}
-      return { lat, lng, dateStr };
-    }
-
-    async function handleFilesSelected(fileList) {
-      const files = Array.from(fileList || []).filter(f => f.type.startsWith("image/") || /\.(jpe?g|png|webp|heic)$/i.test(f.name));
-      if (!files.length) return;
-
-      showToast(`Elaborazione di ${files.length} foto...`);
-      let gpsFound = 0;
-
-      for (const file of files) {
-        const [{ dataUrl, base64 }, exif] = await Promise.all([
-          compressImageFile(file),
-          extractExifMeta(file)
-        ]);
-        if (exif.dateStr && !editingId) $("f-data").value = exif.dateStr;
-        if (isValidCoord(exif.lat, exif.lng)) {
-          gpsFound++;
-          if (!$("f-lat").value && !$("f-lng").value) {
-            $("f-lat").value = exif.lat;
-            $("f-lng").value = exif.lng;
-          }
-        }
-
-        const hasCover = photos.some(p => p.isCover);
-        photos.push({
-          id: "ph_" + Math.random().toString(36).slice(2, 8),
-          name: file.name,
-          dataUrl,
-          base64,
-          caption: "",
-          lat: exif.lat,
-          lng: exif.lng,
-          dateStr: exif.dateStr || $("f-data").value || "12.2026",
-          isCover: !hasCover && $("f-layout").value !== "compact"
-        });
-      }
-
-      renderPhotosList();
-      updateLivePreview();
-      showToast(gpsFound ? `${files.length} foto pronte (${gpsFound} con GPS)` : `${files.length} foto pronte (usa "Trova da Luogo" se serve GPS)`);
-    }
-
-    const dropzone = $("dropzone");
-    const photoInput = $("photo-input");
-    dropzone.addEventListener("click", () => photoInput.click());
-    photoInput.addEventListener("change", e => { handleFilesSelected(e.target.files); e.target.value = ""; });
-    dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
-    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
-    dropzone.addEventListener("drop", e => {
-      e.preventDefault();
-      dropzone.classList.remove("dragover");
-      handleFilesSelected(e.dataTransfer.files);
-    });
-
-    $("no-cover-btn").addEventListener("click", () => {
-      photos.forEach(p => p.isCover = false);
-      renderPhotosList();
-      updateLivePreview();
-      showToast("Copertina rimossa (le foto restano in galleria)");
-    });
-
-    function renderPhotosList() {
-      const list = $("photo-list");
-      list.innerHTML = photos.map((p, idx) => {
-        const okGps = isValidCoord(p.lat, p.lng);
-        return `
-          <div class="photo-item ${p.isCover ? "is-cover" : ""}" draggable="true" data-idx="${idx}">
-            <span class="photo-order-badge">#${idx + 1}</span>
-            <img src="${p.dataUrl || p.existingUrl}" alt="">
-            <div class="photo-meta">
-              <input type="text" value="${escapeAttr(p.caption)}" placeholder="Didascalia..." oninput="photos[${idx}].caption = this.value; updateLivePreview();">
-              <div class="photo-gps ${okGps ? "has-gps" : ""}">${okGps ? `GPS ${p.lat.toFixed(2)}, ${p.lng.toFixed(2)}` : "Senza GPS"}</div>
-              <div class="photo-actions">
-                <button type="button" class="mini-btn" onclick="movePhoto(${idx}, -1)" title="Sposta prima">←</button>
-                <button type="button" class="mini-btn ${p.isCover ? "active" : ""}" onclick="toggleCoverPhoto(${idx})" title="Imposta o togli copertina">Cop.</button>
-                <button type="button" class="mini-btn" onclick="movePhoto(${idx}, 1)" title="Sposta dopo">→</button>
-                <button type="button" class="mini-btn del" onclick="removePhoto(${idx})" title="Elimina">×</button>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join("");
-
-      // Drag & Drop riordinamento
-      list.querySelectorAll(".photo-item").forEach(el => {
-        el.addEventListener("dragstart", () => {
-          draggedPhotoIdx = Number(el.dataset.idx);
-          el.classList.add("dragging");
-        });
-        el.addEventListener("dragend", () => {
-          el.classList.remove("dragging");
-          list.querySelectorAll(".photo-item").forEach(x => x.classList.remove("drag-over"));
-        });
-        el.addEventListener("dragover", e => {
-          e.preventDefault();
-          el.classList.add("drag-over");
-        });
-        el.addEventListener("dragleave", () => el.classList.remove("drag-over"));
-        el.addEventListener("drop", e => {
-          e.preventDefault();
-          el.classList.remove("drag-over");
-          const targetIdx = Number(el.dataset.idx);
-          if (draggedPhotoIdx === null || draggedPhotoIdx === targetIdx) return;
-          const [moved] = photos.splice(draggedPhotoIdx, 1);
-          photos.splice(targetIdx, 0, moved);
-          draggedPhotoIdx = null;
-          renderPhotosList();
-          updateLivePreview();
-        });
-      });
-    }
-
-    window.toggleCoverPhoto = function(idx) {
-      const currentlyCover = photos[idx].isCover;
-      photos.forEach((p, i) => p.isCover = currentlyCover ? false : (i === idx));
-      renderPhotosList();
-      updateLivePreview();
-    };
-
-    window.movePhoto = function(idx, delta) {
-      const next = idx + delta;
-      if (next < 0 || next >= photos.length) return;
-      const [moved] = photos.splice(idx, 1);
-      photos.splice(next, 0, moved);
-      renderPhotosList();
-      updateLivePreview();
-    };
-
-    window.removePhoto = function(idx) {
-      photos.splice(idx, 1);
-      renderPhotosList();
-      updateLivePreview();
-    };
-
-    // ================= DOWNLOADS DINAMICI =================
-    $("add-dl-btn").addEventListener("click", () => {
-      downloads.push({ titolo: "", url: "", peso: "", data: $("f-data").value || "12.2026" });
-      renderDownloads();
-    });
-
-    function renderDownloads() {
-      $("dl-rows").innerHTML = downloads.map((d, i) => `
-        <div class="sub-box" style="margin-bottom:8px;">
-          <div class="row-2" style="margin-bottom:8px;">
-            <input type="text" placeholder="Nome file (es. Modello Rhino 3D)" value="${escapeAttr(d.titolo)}" oninput="downloads[${i}].titolo = this.value; updateLivePreview();">
-            <input type="text" placeholder="Peso (es. 14,2 MB)" value="${escapeAttr(d.peso)}" oninput="downloads[${i}].peso = this.value; updateLivePreview();">
-          </div>
-          <div style="display:flex;gap:8px;">
-            <input type="url" placeholder="Link Google Drive / PDF..." value="${escapeAttr(d.url)}" oninput="downloads[${i}].url = this.value">
-            <button type="button" class="btn btn-sm btn-danger" onclick="downloads.splice(${i},1);renderDownloads();updateLivePreview();">×</button>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    // ================= ANTEPRIMA 1:1 CONTESTUALE =================
-    function setPreviewMode(mode) {
-      previewMode = mode;
-      document.querySelectorAll("[data-pv-mode]").forEach(b => b.classList.toggle("active", b.dataset.pvMode === mode));
-      updateLivePreview();
-    }
-
-    document.querySelectorAll("[data-pv-mode]").forEach(btn => {
-      btn.addEventListener("click", () => setPreviewMode(btn.dataset.pvMode));
-    });
-
-    // Auto-switch contestuale quando clicchi nei pannelli a sinistra
-    document.querySelectorAll("[data-pv-focus]").forEach(panel => {
-      panel.addEventListener("focusin", () => {
-        if (!$("pv-auto-switch").checked) return;
-        const target = panel.dataset.pvFocus;
-        if (target && target !== previewMode) setPreviewMode(target);
-      });
-    });
-
-    document.querySelectorAll(".swatch").forEach(sw => {
-      sw.addEventListener("click", () => {
-        document.querySelectorAll(".swatch").forEach(s => s.classList.remove("active"));
-        sw.classList.add("active");
-        selectedColor = sw.dataset.color;
-        if ($("pv-auto-switch").checked) setPreviewMode("band");
-        else updateLivePreview();
-      });
-    });
-
-    $("f-layout").addEventListener("change", () => {
-      const lay = $("f-layout").value;
-      $("fullbleed-contrast-field").classList.toggle("hidden", lay !== "fullbleed");
-      if (lay === "compact") $("s-height").value = 110;
-      else if (lay === "fullbleed") $("s-height").value = 520;
-      else $("s-height").value = 440;
-      updateSliderLabels();
-      updateLivePreview();
-    });
-
-    $("reset-sliders-btn").addEventListener("click", () => {
-      const lay = $("f-layout").value;
-      $("s-height").value = lay === "compact" ? 110 : (lay === "fullbleed" ? 520 : 440);
-      $("s-tscale").value = 1;
-      $("s-coverw").value = 220;
-      updateSliderLabels();
-      updateLivePreview();
-    });
-
-    function updateSliderLabels() {
-      $("val-height").textContent = `${$("s-height").value} px`;
-      $("val-tscale").textContent = `${Math.round(parseFloat($("s-tscale").value) * 100)}%`;
-      $("val-coverw").textContent = `${$("s-coverw").value} px`;
-    }
-
-    ["f-titolo", "f-sottotitolo", "f-data", "f-tema", "f-luogo", "f-strumenti", "f-stato", "f-abstract", "f-stile", "f-animazione", "f-ratio", "f-contrast", "s-height", "s-tscale", "s-coverw"].forEach(id => {
-      $(id).addEventListener("input", () => { updateSliderLabels(); updateLivePreview(); });
-      $(id).addEventListener("change", () => { updateSliderLabels(); updateLivePreview(); });
-    });
-
-    function buildDraftItemForPreview() {
-      const tipoMap = { viaggio: "Viaggio", progetto: "Progetto Uni", lab: "Codice / App", wip: "Idea / WIP" };
-      const coverObj = photos.find(p => p.isCover);
-      const coverUrl = coverObj ? (coverObj.dataUrl || coverObj.existingUrl) : "";
-      return {
-        titolo: $("f-titolo").value.trim() || "Titolo post",
-        sottotitolo: $("f-sottotitolo").value.trim(),
-        data: $("f-data").value.trim() || "12.2026",
-        tipo: tipoMap[currentMode],
-        tema: $("f-tema").value.trim() || tipoMap[currentMode],
-        luogo: $("f-luogo").value.trim(),
-        strumenti: $("f-strumenti").value.trim(),
-        stato: $("f-stato").value,
-        abstract: $("f-abstract").value.trim(),
-        testoHtml: rte.innerHTML.trim(),
-        colore: selectedColor,
-        layout: $("f-layout").value,
-        stileTitolo: $("f-stile").value,
-        animazione: $("f-animazione").value,
-        formatoCopertina: $("f-ratio").value,
-        contrastoFoto: $("f-contrast").value,
-        altezzaFascia: Number($("s-height").value),
-        scalaTitolo: Number($("s-tscale").value),
-        dimCopertina: Number($("s-coverw").value),
-        copertina: coverUrl,
-        galleria: photos.map(p => ({ url: p.dataUrl || p.existingUrl, caption: p.caption })),
-        downloads
-      };
-    }
-
-    function pvTicketHTML(item) {
-      return `
-        <div class="ticket">
-          <div class="ticket-date">${item.data}</div>
-          <div class="ticket-tags">
-            <span class="tag-box">${item.tipo}</span>
-            ${item.tema ? `<span class="tag-box">${item.tema}</span>` : ""}
-          </div>
-        </div>
-      `;
-    }
-
-    function pvTitleHTML(item, tag, baseClass) {
-      const fontClass = `t-${item.stileTitolo || "italic-light"}`;
-      if (item.animazione === "marquee-title") {
-        const chunk = `<span>${item.titolo}</span><span>·</span>`;
-        return `<${tag} class="${baseClass} ${fontClass}"><span class="title-marquee-track">${chunk}${chunk}${chunk}${chunk}</span></${tag}>`;
-      }
-      return `<${tag} class="${baseClass} ${fontClass}">${item.titolo}</${tag}>`;
-    }
-
-    function pvKineticBg(item) {
-      if (item.animazione !== "kinetic-bg") return "";
-      const rep = `<span>${item.titolo}</span>`.repeat(6);
-      return `<div class="kinetic-bg-wrap"><div class="kinetic-bg-track">${rep}${rep}</div></div>`;
-    }
-
-    function updateLivePreview() {
-      const item = buildDraftItemForPreview();
-      const stage = $("live-preview-stage");
-      const bgClass = `bg-${item.colore}`;
-      const animClass = item.animazione !== "none" ? `anim-${item.animazione}` : "";
-      const ratioClass = `ratio-${item.formatoCopertina}`;
-      const vars = `--band-h:${item.altezzaFascia}px;--title-scale:${item.scalaTitolo};--cover-w:${item.dimCopertina}px;`;
-      const fullbleedImg = item.copertina || (item.galleria[0]?.url || "");
-      const isFullBleed = item.layout === "fullbleed" && Boolean(fullbleedImg);
-      const contrastClass = item.contrastoFoto === "dark" ? "ink-dark" : "ink-light";
-
-      if (previewMode === "band") {
-        if (isFullBleed) {
-          stage.innerHTML = `
-            <section class="band band-hero band-fullbleed ${contrastClass} ${animClass}" style="${vars}">
-              <img class="band-bg-photo" src="${fullbleedImg}" alt="">
-              <div class="band-bg-scrim"></div>
-              ${pvKineticBg(item)}
-              ${pvTicketHTML(item)}
-              <div class="band-hero-center">
-                ${pvTitleHTML(item, "h2", "band-title")}
-                ${item.sottotitolo ? `<p class="band-subtitle">${item.sottotitolo}</p>` : ""}
-              </div>
-              <div></div>
-            </section>
-          `;
-        } else if (item.layout === "compact") {
-          stage.innerHTML = `
-            <section class="band band-compact ${bgClass} ${animClass}" style="${vars}">
-              ${pvKineticBg(item)}
-              ${pvTicketHTML(item)}
-              ${pvTitleHTML(item, "h2", "compact-title")}
-            </section>
-          `;
-        } else {
-          stage.innerHTML = `
-            <section class="band band-hero ${bgClass} ${animClass}" style="${vars}">
-              ${pvKineticBg(item)}
-              ${pvTicketHTML(item)}
-              <div class="band-hero-center">
-                ${item.copertina ? `<img class="hero-thumb ${ratioClass}" src="${item.copertina}" alt="">` : ""}
-                ${pvTitleHTML(item, "h2", "band-title")}
-                ${item.sottotitolo ? `<p class="band-subtitle">${item.sottotitolo}</p>` : ""}
-              </div>
-              <div></div>
-            </section>
-          `;
-        }
-        return;
-      }
-
-      // MODALITÀ SCHEDA POST (anteprima interna fedele)
-      const showCover = Boolean(item.copertina) && item.layout !== "compact";
-      const galleryPreview = item.galleria.length ? `
-        <div class="section-divider">
-          <div style="font-weight:700;font-size:0.95rem;margin-bottom:12px;">Galleria (${item.galleria.length})</div>
-          <div class="gallery-grid">
-            ${item.galleria.map(g => `
-              <div>
-                <div class="gallery-img-wrap"><img src="${g.url}" alt=""></div>
-                ${g.caption ? `<div class="gallery-cap">${g.caption}</div>` : ""}
-              </div>
-            `).join("")}
-          </div>
-        </div>
-      ` : "";
-
-      stage.innerHTML = `
-        <section class="detail-hero ${isFullBleed ? `band-fullbleed ${contrastClass}` : bgClass} ${!showCover ? "no-cover" : ""} ${animClass}" style="${vars}">
-          ${isFullBleed ? `<img class="band-bg-photo" src="${fullbleedImg}" alt=""><div class="band-bg-scrim"></div>` : ""}
-          ${pvKineticBg(item)}
-          <div class="detail-hero-top">
-            ${pvTicketHTML(item)}
-            <span class="btn-black" style="font-size:0.72rem;padding:5px 10px;">← Indice</span>
-          </div>
-          <div class="band-hero-center" style="margin:14px auto;">
-            ${showCover && !isFullBleed ? `<img class="hero-thumb ${ratioClass}" src="${item.copertina}" alt="">` : ""}
-            ${pvTitleHTML(item, "h1", "band-title")}
-            ${item.sottotitolo ? `<p class="band-subtitle">${item.sottotitolo}</p>` : ""}
-          </div>
-          <div></div>
-        </section>
-
-        <div class="detail-container">
-          ${item.abstract ? `<p class="detail-abstract">${item.abstract}</p>` : `<p class="detail-abstract" style="opacity:0.35;">L'abstract del post apparirà qui...</p>`}
-          <div class="detail-grid">
-            <div class="article-body">
-              ${item.testoHtml || `<p style="opacity:0.4;">Qui vedrai in tempo reale il tuo articolo formattato con grassetti, elenchi ed evidenziatori Kanal.</p>`}
-            </div>
-            <aside class="dashboard">
-              <div class="dash-row"><span class="dash-label">Stato</span><span class="dash-val"><span class="tag-box">${item.stato}</span></span></div>
-              <div class="dash-row"><span class="dash-label">Data</span><span class="dash-val">${item.data}</span></div>
-              ${item.luogo ? `<div class="dash-row"><span class="dash-label">Luogo</span><span class="dash-val">${item.luogo}</span></div>` : ""}
-              ${item.strumenti ? `<div class="dash-row"><span class="dash-label">Strumenti</span><span class="dash-val">${item.strumenti}</span></div>` : ""}
-            </aside>
-          </div>
-          ${galleryPreview}
-        </div>
-      `;
-    }
-
-    // ================= RESET & MODIFICA POST =================
-    function resetEditor() {
-      editingId = null;
-      photos = [];
-      downloads = [];
-      $("f-titolo").value = "";
-      $("f-sottotitolo").value = "";
-      $("f-data").value = "12.2026";
-      $("f-tema").value = "";
-      $("f-luogo").value = "";
-      $("f-lat").value = "";
-      $("f-lng").value = "";
-      $("f-strumenti").value = "";
-      $("f-abstract").value = "";
-      rte.innerHTML = "";
-      $("f-demo-url").value = "";
-      $("f-code").value = "";
-      $("f-layout").value = "hero";
-      $("f-stile").value = "italic-light";
-      $("f-animazione").value = "none";
-      $("f-ratio").value = "auto";
-      $("f-contrast").value = "light";
-      $("fullbleed-contrast-field").classList.add("hidden");
-      $("s-height").value = 440;
-      $("s-tscale").value = 1;
-      $("s-coverw").value = 220;
-      $("publish-status").textContent = "";
-      updateSliderLabels();
-      renderPhotosList();
-      renderDownloads();
-      applyModeUI("viaggio");
-    }
-
-    $("reset-form-btn").addEventListener("click", resetEditor);
-
-    window.editPost = function(id) {
-      const item = archivioItems.find(x => x.id === id);
-      if (!item) return;
-
-      editingId = item.id;
-      $("f-titolo").value = item.titolo || "";
-      $("f-sottotitolo").value = item.sottotitolo || "";
-      $("f-data").value = item.data || "12.2026";
-      $("f-tema").value = item.tema || "";
-      $("f-luogo").value = item.luogo || "";
-      $("f-strumenti").value = item.strumenti || "";
-      $("f-stato").value = item.stato || "Completato";
-      $("f-abstract").value = item.abstract || "";
-      rte.innerHTML = item.testoHtml || (item.testo || []).map(p => `<p>${p}</p>`).join("");
-      $("f-demo-url").value = item.demoUrl || "";
-      $("f-code").value = item.codice || "";
-      $("f-stile").value = item.stileTitolo || "italic-light";
-      $("f-layout").value = item.layout || "hero";
-      $("f-animazione").value = item.animazione || "none";
-      $("f-ratio").value = item.formatoCopertina || "auto";
-      $("f-contrast").value = item.contrastoFoto || "light";
-      $("fullbleed-contrast-field").classList.toggle("hidden", $("f-layout").value !== "fullbleed");
-
-      $("s-height").value = item.altezzaFascia || ($("f-layout").value === "compact" ? 110 : 440);
-      $("s-tscale").value = item.scalaTitolo || 1;
-      $("s-coverw").value = item.dimCopertina || 220;
-      updateSliderLabels();
-
-      selectedColor = item.colore || "giallo";
-      document.querySelectorAll(".swatch").forEach(s => s.classList.toggle("active", s.dataset.color === selectedColor));
-
-      photos = (item.galleria || []).map((g, i) => ({
-        id: "ex_" + i,
-        name: g.url.split("/").pop(),
-        existingUrl: g.url,
-        base64: null,
-        caption: g.caption || "",
-        lat: isValidCoord(g.lat, g.lng) ? g.lat : null,
-        lng: isValidCoord(g.lat, g.lng) ? g.lng : null,
-        dateStr: item.data,
-        isCover: Boolean(item.copertina) && g.url === item.copertina
-      }));
-
-      const firstValid = photos.find(p => isValidCoord(p.lat, p.lng));
-      const existingPin = viaggiPins.find(p => p.linkArchivio === item.id && isValidCoord(p.lat, p.lng));
-      $("f-lat").value = firstValid ? firstValid.lat : (existingPin ? existingPin.lat : "");
-      $("f-lng").value = firstValid ? firstValid.lng : (existingPin ? existingPin.lng : "");
-
-      downloads = (item.downloads || []).map(d => ({ ...d }));
-
-      const mode = item.tipo === "Viaggio" ? "viaggio" : (item.tipo === "Codice / App" ? "lab" : (item.tipo === "Idea / WIP" ? "wip" : "progetto"));
-      applyModeUI(mode);
-      renderPhotosList();
-      renderDownloads();
-      updateLivePreview();
-
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === "create"));
-      $("view-create").classList.remove("hidden");
-      $("view-manage").classList.add("hidden");
-      $("view-pins").classList.add("hidden");
-      $("view-sitecv").classList.add("hidden");
-      showToast(`Modifica: ${item.titolo}`);
-    };
-
-    // ================= PUBBLICAZIONE SU GITHUB =================
-    $("publish-btn").addEventListener("click", async () => {
-      const titolo = $("f-titolo").value.trim();
-      if (!titolo) return showToast("Inserisci almeno un titolo");
-
-      $("publish-btn").disabled = true;
-      $("publish-status").textContent = "Caricamento foto e aggiornamento archivio...";
-
-      try {
-        const postId = editingId || `${slugify(titolo)}-${Date.now().toString(36).slice(-4)}`;
-        const folderPath = `img/posts/${postId}`;
-        const galleriaSalvata = [];
-        let copertinaUrl = "";
-
-        for (let i = 0; i < photos.length; i++) {
-          const p = photos[i];
-          let finalUrl = p.existingUrl;
-
-          if (p.base64) {
-            const fileName = `${String(i + 1).padStart(2, "0")}-${p.id.slice(-4)}.jpg`;
-            const filePath = `${folderPath}/${fileName}`;
-            const existingFile = await ghGetFile(filePath);
-            await ghPutFile(filePath, p.base64, `Foto ${fileName} per ${titolo}`, existingFile?.sha || null);
-            finalUrl = filePath;
-          }
-
-          if (p.isCover) copertinaUrl = finalUrl;
-          galleriaSalvata.push({
-            url: finalUrl,
-            caption: p.caption || "",
-            lat: isValidCoord(p.lat, p.lng) ? p.lat : null,
-            lng: isValidCoord(p.lat, p.lng) ? p.lng : null
-          });
-        }
-
-        const dataStr = $("f-data").value.trim() || "12.2026";
-        const annoStr = (dataStr.match(/\d{4}/) || ["2026"])[0];
-        const tipoMap = { viaggio: "Viaggio", progetto: "Progetto Uni", lab: "Codice / App", wip: "Idea / WIP" };
-
-        const htmlContent = rte.innerHTML.trim();
-        const plainText = (rte.innerText || "").split(/\n+/).map(s => s.trim()).filter(Boolean);
-
-        const newItem = {
-          id: postId,
-          anno: annoStr,
-          data: dataStr,
-          tipo: tipoMap[currentMode],
-          tema: $("f-tema").value.trim() || (currentMode === "viaggio" ? "Fotografia" : tipoMap[currentMode]),
-          stato: $("f-stato").value || "Completato",
-          luogo: $("f-luogo").value.trim() || titolo,
-          strumenti: $("f-strumenti").value.trim() || "",
-          colore: selectedColor,
-          layout: $("f-layout").value,
-          stileTitolo: $("f-stile").value,
-          animazione: $("f-animazione").value,
-          formatoCopertina: $("f-ratio").value,
-          contrastoFoto: $("f-contrast").value,
-          altezzaFascia: Number($("s-height").value),
-          scalaTitolo: Number($("s-tscale").value),
-          dimCopertina: Number($("s-coverw").value),
-          titolo,
-          sottotitolo: $("f-sottotitolo").value.trim() || "",
-          abstract: $("f-abstract").value.trim() || $("f-sottotitolo").value.trim() || "",
-          testoHtml: htmlContent,
-          testo: plainText,
-          demoUrl: $("f-demo-url").value.trim() || "",
-          codice: $("f-code").value || "",
-          copertina: copertinaUrl,
-          didascaliaCopertina: copertinaUrl ? titolo : "",
-          galleria: galleriaSalvata,
-          downloads: downloads.filter(d => d.titolo && d.url)
-        };
-
-        const existingIdx = archivioItems.findIndex(x => x.id === postId);
-        if (existingIdx >= 0) archivioItems[existingIdx] = newItem;
-        else archivioItems.unshift(newItem);
-
-        const archFile = await ghGetFile("archivio.js");
-        await ghPutFile("archivio.js", utf8ToBase64(serializeArchivioJs()), `Pubblica/aggiorna ${titolo}`, archFile?.sha);
-
-        // Sync Mappamondo 3D
-        if (currentMode === "viaggio" && $("f-sync-globe").checked && galleriaSalvata.length) {
-          let fallbackLat = parseFloat($("f-lat").value);
-          let fallbackLng = parseFloat($("f-lng").value);
-
-          if (!isValidCoord(fallbackLat, fallbackLng)) {
-            const anyGps = galleriaSalvata.find(g => isValidCoord(g.lat, g.lng));
-            if (anyGps) {
-              fallbackLat = anyGps.lat;
-              fallbackLng = anyGps.lng;
-            } else {
-              $("publish-status").textContent = "Cerco coordinate del luogo per il Mappamondo 3D...";
-              const geo = await geocodePlace($("f-luogo").value.trim() || titolo);
-              if (geo) { fallbackLat = geo.lat; fallbackLng = geo.lng; }
-            }
-          }
-
-          const hexMap = {
-            giallo: "#e6e72a", "verde-lime": "#c8f59b", ottanio: "#167d9a", rosso: "#c7413d",
-            blu: "#0077b6", celeste: "#81d4e6", lilla: "#b9b4dc", arancione: "#e34612",
-            "arancio-chiaro": "#ff8e3c", ocra: "#d2a42b", rosa: "#ff86c3", grigio: "#cccccc",
-            bianco: "#ffffff", nero: "#111111"
-          };
-
-          const pinsToAdd = galleriaSalvata.map((gp, idx) => {
-            const lat = isValidCoord(gp.lat, gp.lng) ? gp.lat : fallbackLat;
-            const lng = isValidCoord(gp.lat, gp.lng) ? gp.lng : fallbackLng;
-            if (!isValidCoord(lat, lng)) return null;
-            return {
-              id: `${postId}-${idx + 1}`,
-              viaggio: titolo,
-              citta: $("f-luogo").value.trim() || titolo,
-              titolo: gp.caption || titolo,
-              data: dataStr,
-              lat,
-              lng,
-              colore: hexMap[selectedColor] || "#e6e72a",
-              foto: gp.url,
-              linkArchivio: postId
-            };
-          }).filter(Boolean);
-
-          if (pinsToAdd.length) {
-            viaggiPins = viaggiPins.filter(p => p.linkArchivio !== postId && p.viaggio !== titolo);
-            viaggiPins.push(...pinsToAdd);
-            const viagFile = await ghGetFile("viaggi.js");
-            await ghPutFile("viaggi.js", utf8ToBase64(serializeViaggiJs()), `Aggiorna pin globo per ${titolo}`, viagFile?.sha || null);
-          }
-        }
-
-        updateTabsCounts();
-        $("publish-status").textContent = "Pubblicato! Il sito si aggiornerà tra ~30–60 secondi.";
-        showToast("Pubblicato con successo");
-        if (!editingId) resetEditor();
-      } catch (err) {
-        $("publish-status").textContent = "";
-        showToast(err.message);
-      } finally {
-        $("publish-btn").disabled = false;
-      }
-    });
-
-    // ================= GESTIONE POST & PIN =================
-    function updateTabsCounts() {
-      $("tab-manage-btn").textContent = `I miei post (${archivioItems.length})`;
-      $("tab-pins-btn").textContent = `Pin Mappamondo (${viaggiPins.length})`;
-    }
-
-    function renderPostsList() {
-      const box = $("posts-list");
-      if (!archivioItems.length) { box.innerHTML = `<p class="hint">Nessun post presente.</p>`; return; }
-      box.innerHTML = archivioItems.map(item => `
-        <div class="post-row">
-          <div class="post-row-info">
-            <span class="post-dot bg-${item.colore || "grigio"}"></span>
-            <div>
-              <div class="post-row-title">${item.titolo}</div>
-              <div class="post-row-meta">${item.data} · ${item.tipo} · ${(item.galleria || []).length} foto</div>
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;">
-            <button type="button" class="btn btn-sm" onclick="editPost('${item.id}')">Modifica</button>
-            <button type="button" class="btn btn-sm btn-danger" onclick="deletePost('${item.id}')">Elimina</button>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function renderPinsManager() {
-      const box = $("pins-list");
-      if (!viaggiPins.length) { box.innerHTML = `<p class="hint">Nessun pin sul Mappamondo.</p>`; return; }
-      const groups = new Map();
-      viaggiPins.forEach(p => {
-        const key = p.viaggio || p.citta || p.id;
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(p);
-      });
-      box.innerHTML = Array.from(groups.entries()).map(([tripName, list]) => {
-        const s = list[0];
-        const coords = isValidCoord(s.lat, s.lng) ? `${s.lat.toFixed(3)}, ${s.lng.toFixed(3)}` : "Coordinate non valide";
-        return `
-          <div class="post-row">
-            <div class="post-row-info">
-              <span class="post-dot" style="background:${s.colore || "#e6e72a"}"></span>
-              <div>
-                <div class="post-row-title">${tripName}</div>
-                <div class="post-row-meta">${list.length} pin · ${s.data || ""} · ${coords}</div>
-              </div>
-            </div>
-            <button type="button" class="btn btn-sm btn-danger" onclick="deleteTripPins('${tripName.replace(/'/g, "\\'")}')">Elimina dal globo</button>
-          </div>
-        `;
-      }).join("");
-    }
-
-    window.deleteTripPins = async function(tripName) {
-      if (!confirm(`Rimuovere tutti i pin di "${tripName}" dal Mappamondo 3D?`)) return;
-      try {
-        viaggiPins = viaggiPins.filter(p => (p.viaggio || p.citta || p.id) !== tripName);
-        const viagFile = await ghGetFile("viaggi.js");
-        await ghPutFile("viaggi.js", utf8ToBase64(serializeViaggiJs()), `Rimuovi pin ${tripName}`, viagFile?.sha || null);
-        updateTabsCounts();
-        renderPinsManager();
-        showToast(`Pin di "${tripName}" rimossi`);
-      } catch (err) { showToast(err.message); }
-    };
-
-    window.deletePost = async function(id) {
-      const item = archivioItems.find(x => x.id === id);
-      if (!item || !confirm(`Eliminare definitivamente "${item.titolo}"?`)) return;
-      try {
-        archivioItems = archivioItems.filter(x => x.id !== id);
-        const hadPins = viaggiPins.some(p => p.linkArchivio === id);
-        if (hadPins) viaggiPins = viaggiPins.filter(p => p.linkArchivio !== id);
-
-        const archFile = await ghGetFile("archivio.js");
-        await ghPutFile("archivio.js", utf8ToBase64(serializeArchivioJs()), `Elimina ${item.titolo}`, archFile?.sha);
-
-        if (hadPins) {
-          const viagFile = await ghGetFile("viaggi.js");
-          if (viagFile) await ghPutFile("viaggi.js", utf8ToBase64(serializeViaggiJs()), `Rimuovi pin ${item.titolo}`, viagFile.sha);
-        }
-        updateTabsCounts();
-        renderPostsList();
-        showToast("Post eliminato");
-      } catch (err) { showToast(err.message); }
-    };
-
-    // ================= TAB 4: SITO & CV =================
-    function loadSiteCVForm() {
-      $("cfg-nome").value = siteConfig.nome || "Giacomo Parravicini";
-      $("cfg-citta").value = siteConfig.citta || "";
-      $("cfg-email").value = siteConfig.email || "";
-      $("cfg-intro").value = siteConfig.intro_it || siteConfig.intro || "";
-      $("cfg-featured-label").value = siteConfig.featuredLabel || "In evidenza";
-      $("cfg-featured-color").value = siteConfig.featuredColor || "bianco";
-
-      const sel = $("cfg-featured-id");
-      sel.innerHTML = `<option value="">— Nessuno (nascondi sezione) —</option>` +
-        archivioItems.map(i => `<option value="${i.id}" ${siteConfig.featuredId === i.id ? "selected" : ""}>${i.titolo} (${i.data})</option>`).join("");
-
-      $("cv-intro").value = cvData.intro_it || cvData.intro || "";
-      $("cv-pdf-data").value = cvData.pdfData || "12.2026";
-      $("cv-pdf-peso").value = cvData.pdfPeso || "";
-      $("cv-pdf-url").value = cvData.pdfUrl || "";
-
-      renderCVSections();
-    }
-
-    function renderCVSections() {
-      const box = $("cv-sections-list");
-      const sezioni = cvData.sezioni || [];
-      box.innerHTML = sezioni.map((sec, sIdx) => `
-        <div class="cv-sec-box">
-          <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
-            <input type="text" placeholder="Titolo sezione (es. Formazione)" value="${escapeAttr(sec.titolo_it || sec.titolo)}" oninput="cvData.sezioni[${sIdx}].titolo_it = this.value">
-            <button type="button" class="btn btn-sm" onclick="addCVRow(${sIdx})">+ Riga</button>
-            <button type="button" class="btn btn-sm btn-danger" onclick="cvData.sezioni.splice(${sIdx},1);renderCVSections();">×</button>
-          </div>
-          ${(sec.righe || []).map((r, rIdx) => `
-            <div class="cv-row-edit">
-              <input type="text" placeholder="Periodo / Label" value="${escapeAttr(r.sinistra)}" oninput="cvData.sezioni[${sIdx}].righe[${rIdx}].sinistra = this.value">
-              <input type="text" placeholder="Descrizione..." value="${escapeAttr(r.destra_it || r.destra)}" oninput="cvData.sezioni[${sIdx}].righe[${rIdx}].destra_it = this.value">
-              <button type="button" class="btn btn-sm btn-danger" onclick="cvData.sezioni[${sIdx}].righe.splice(${rIdx},1);renderCVSections();">×</button>
-            </div>
-          `).join("")}
-        </div>
-      `).join("");
-    }
-
-    window.addCVRow = function(sIdx) {
-      if (!cvData.sezioni[sIdx].righe) cvData.sezioni[sIdx].righe = [];
-      cvData.sezioni[sIdx].righe.push({ sinistra: "", destra_it: "" });
-      renderCVSections();
-    };
-
-    $("add-cv-sec-btn").addEventListener("click", () => {
-      cvData.sezioni.push({ titolo_it: "Nuova sezione", righe: [{ sinistra: "", destra_it: "" }] });
-      renderCVSections();
-    });
-
-    $("cv-upload-drive-btn").addEventListener("click", () => $("cv-pdf-file").click());
-    $("cv-pdf-file").addEventListener("change", async e => {
-      const file = e.target.files[0];
-      e.target.value = "";
-      if (!file) return;
-      showToast("Caricamento CV.pdf su Google Drive...");
-      try {
-        const data = await uploadSingleFileToDrive(file);
-        $("cv-pdf-url").value = data.url;
-        $("cv-pdf-peso").value = data.sizeLabel;
-        showToast(`CV caricato (${data.sizeLabel})`);
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
-    $("save-sitecv-btn").addEventListener("click", async () => {
-      $("save-sitecv-btn").disabled = true;
-      $("sitecv-status").textContent = "Salvataggio su GitHub...";
-
-      siteConfig.nome = $("cfg-nome").value.trim() || "Giacomo Parravicini";
-      siteConfig.citta = $("cfg-citta").value.trim();
-      siteConfig.email = $("cfg-email").value.trim();
-      siteConfig.intro_it = $("cfg-intro").value.trim();
-      siteConfig.featuredId = $("cfg-featured-id").value;
-      siteConfig.featuredLabel = $("cfg-featured-label").value.trim() || "In evidenza";
-      siteConfig.featuredColor = $("cfg-featured-color").value;
-
-      cvData.intro_it = $("cv-intro").value.trim();
-      cvData.pdfData = $("cv-pdf-data").value.trim();
-      cvData.pdfPeso = $("cv-pdf-peso").value.trim();
-      cvData.pdfUrl = $("cv-pdf-url").value.trim();
-
-      try {
-        const archFile = await ghGetFile("archivio.js");
-        await ghPutFile("archivio.js", utf8ToBase64(serializeArchivioJs()), "Aggiorna impostazioni Sito & CV", archFile?.sha);
-        $("sitecv-status").textContent = "Salvato! Il sito si aggiornerà tra ~30–60 secondi.";
-        showToast("Sito & CV aggiornati");
-      } catch (err) {
-        $("sitecv-status").textContent = "";
-        showToast(err.message);
-      } finally {
-        $("save-sitecv-btn").disabled = false;
-      }
-    });
-  </script>
+  <div class="admin-toast" id="admin-toast"></div>
+
+  <!-- Libreria EXIF GPS + Database + Motore Animazioni + Motore Admin -->
+  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
+  <script src="archivio.js"></script>
+  <script src="viaggi.js"></script>
+  <script src="animations.js"></script>
+  <script src="admin.js"></script>
 </body>
 </html>
