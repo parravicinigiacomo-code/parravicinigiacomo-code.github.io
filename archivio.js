@@ -91,6 +91,43 @@ const CV_DATA = {
 
 const ARCHIVIO = [
   {
+    "id": "aubecq-3-0-i0u2",
+    "anno": "2026",
+    "data": "12.2026",
+    "tipo": "Progetto Uni",
+    "tema": "ULB",
+    "stato": "In corso / WIP",
+    "luogo": "Aubecq 3.0",
+    "strumenti": "",
+    "colore": "grigio",
+    "layout": "hero",
+    "stileTitolo": "thin-upright",
+    "animazione": "swiss-step",
+    "formatoCopertina": "4-3",
+    "contrastoFoto": "light",
+    "altezzaFascia": 490,
+    "scalaTitolo": 1.3,
+    "dimCopertina": 220,
+    "titolo": "Aubecq 3.0",
+    "sottotitolo": "orizzontale - pietra - art noveau",
+    "abstract": "orizzontale - pietra - art noveau",
+    "testoHtml": "",
+    "testo": [],
+    "demoUrl": "",
+    "codice": "",
+    "copertina": "img/posts/aubecq-3-0-i0u2/01-fw97.jpg",
+    "didascaliaCopertina": "Aubecq 3.0",
+    "galleria": [
+      {
+        "url": "img/posts/aubecq-3-0-i0u2/01-fw97.jpg",
+        "caption": "",
+        "lat": null,
+        "lng": null
+      }
+    ],
+    "downloads": []
+  },
+  {
     "id": "no-adv-pls-aqpl",
     "anno": "2026",
     "data": "08.2026",
