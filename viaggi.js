@@ -1,6 +1,17 @@
 // Pin Mappamondo 3D generati da GIPARC Studio Admin
 var VIAGGI_PINS = [
   {
+    "viaggio": "Berlino",
+    "citta": "Berlino",
+    "caption": "",
+    "data": "12.2026",
+    "lat": 52.51739,
+    "lng": 13.39513,
+    "colore": "nero",
+    "img": "",
+    "linkArchivio": "#item/berlino-3qkx"
+  },
+  {
     "viaggio": "prova ciao ciao",
     "citta": "Lecco",
     "caption": "ciao a tutti",
