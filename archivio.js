@@ -1,15 +1,22 @@
-const SITE_CONFIG = {
+// Database generato da GIPARC Studio Admin
+var SITE_CONFIG = {
   "nome": "GIACOMO PARRAVICINI",
-  "email": "tuaemail@esempio.com",
+  "email": "",
   "citta": "Como / Bruxelles",
   "intro_it": "Archivio aperto di progetti universitari, sperimentazioni digitali, appunti work-in-progress e fotografie di viaggio senza limiti di formato. Obbiettivo: lavagna pubbica di progetti finiti o lasciati a metà, senza aspettavive o pretese.",
   "intro_en": "Open personal archive of university architecture projects, digital experiments, work-in-progress notes, and uncropped travel photography.",
   "featuredId": "amsterdam-25a6",
   "featuredLabel": "In evidenza",
-  "featuredColor": "celeste"
+  "featuredColor": "lilla",
+  "featuredLayout": "split-left",
+  "featuredTitleStyle": "",
+  "featuredCoverRatio": "",
+  "featuredHeight": 390,
+  "featuredShowAbstract": true,
+  "cvAttivo": false
 };
 
-const CV_DATA = {
+var CV_DATA = {
   "intro_it": "Studente di Ingegneria Edile-Architettura al Politecnico di Milano (Erasmus+ all'ULB di Bruxelles). Unisco progettazione architettonica, fisica tecnica, BIM e sviluppo di tool digitali per automatizzare il lavoro.",
   "intro_en": "Building Engineering & Architecture student at Politecnico di Milano (Erasmus+ exchange at ULB Brussels). Combining architectural design, building physics, BIM workflows, and custom digital tools.",
   "sezioni": [
@@ -89,7 +96,7 @@ const CV_DATA = {
   "pdfPeso": "1.2 MB"
 };
 
-const ARCHIVIO = [
+var ARCHIVIO = [
   {
     "id": "aubecq-3-0-i0u2",
     "anno": "2026",
