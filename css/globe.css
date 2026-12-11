@@ -1,0 +1,576 @@
+/* ==========================================================================
+   GIP-ARC — MAPPAMONDO 3D / 2D (css/globe.css)
+   ========================================================================== */
+
+body.globe-body {
+  overflow: hidden;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #f2f2ef;
+}
+
+/* Sfondo cartografico a griglia di puntini + cursore SVG ad alto contrasto */
+.globe-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  background-color: #f2f2ef;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' viewBox='0 0 7 7'%3E%3Ccircle cx='3.5' cy='3.5' r='0.95' fill='rgba(15,15,15,0.34)'/%3E%3C/svg%3E");
+  background-size: 7px 7px;
+  overflow: hidden;
+  user-select: none;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Ccircle cx='13' cy='13' r='8.5' fill='none' stroke='%23ffffff' stroke-width='3.6'/%3E%3Ccircle cx='13' cy='13' r='8.5' fill='none' stroke='%230f0f0f' stroke-width='1.8'/%3E%3Ccircle cx='13' cy='13' r='2.3' fill='%230f0f0f' stroke='%23ffffff' stroke-width='1.1'/%3E%3C/svg%3E") 13 13, grab;
+}
+
+.globe-stage:active,
+.globe-stage.is-dragging {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Ccircle cx='13' cy='13' r='6.5' fill='%230f0f0f' stroke='%23ffffff' stroke-width='2.4'/%3E%3Ccircle cx='13' cy='13' r='2' fill='%23ffffff'/%3E%3C/svg%3E") 13 13, grabbing;
+}
+
+#globe-canvas {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+#globe-canvas.is-ready { opacity: 1; }
+
+/* ================= LAYER PIN PROIETTATI IN 2D ================= */
+.pins-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.map-pin {
+  --pin-scale: 1;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  margin-left: -19px;
+  margin-top: -19px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  will-change: transform, opacity;
+  transition: opacity 0.16s ease;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 3 L19 12 L12.4 13.6 L9.8 20 Z' fill='%230f0f0f' stroke='%23ffffff' stroke-width='2.1' stroke-linejoin='round'/%3E%3C/svg%3E") 5 3, pointer;
+}
+
+.map-pin:hover { z-index: 30; }
+.map-pin.is-selected { z-index: 22; }
+
+.map-pin-dot {
+  position: relative;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--pin-color, #0077b6);
+  color: var(--pin-color, #0077b6);
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(15, 15, 15, 0.24);
+  transform: scale(var(--pin-scale));
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+  will-change: transform;
+}
+
+.pin-ping {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 1.7px solid currentColor;
+  pointer-events: none;
+  opacity: 0;
+  animation: pinPingWave 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.pin-ping.is-delay { animation-delay: 0.24s; }
+
+@keyframes pinPingWave {
+  0%   { transform: scale(1); opacity: 0.82; }
+  54%  { transform: scale(2.85); opacity: 0; }
+  100% { transform: scale(2.85); opacity: 0; }
+}
+
+.map-pin:hover .map-pin-dot,
+.map-pin.is-selected .map-pin-dot {
+  transform: scale(calc(var(--pin-scale) * 1.24));
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.42), 0 0 0 1.5px rgba(15, 15, 15, 0.48);
+}
+
+/* Etichetta compatta su hover */
+.map-pin-label {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  transform: translateX(-50%) translateY(3px);
+  background: rgba(17, 17, 17, 0.94);
+  color: #ffffff;
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 3px 9px;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+}
+.map-pin:hover .map-pin-label {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.map-pin.is-selected .map-pin-label { opacity: 0; }
+
+/* ================= CARD FOTOGRAFICA COMPATTA ANCORATA AL PIN ================= */
+.pin-card-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 25;
+  width: 280px;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(15, 15, 15, 0.16);
+  border-radius: 18px;
+  corner-shape: squircle;
+  box-shadow:
+    0 18px 42px rgba(15, 18, 24, 0.15),
+    0 3px 10px rgba(15, 18, 24, 0.06);
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.16s ease, visibility 0.16s ease;
+  will-change: transform, opacity;
+  cursor: default;
+}
+.pin-card-anchor.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.pin-card-anchor.is-open.is-occluded {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pca-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: #efefec;
+  overflow: hidden;
+}
+.pca-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pca-media.has-multi img { cursor: pointer; }
+
+.pca-badges {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  right: 42px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.pca-badge {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink);
+  border: 1px solid rgba(15, 15, 15, 0.12);
+}
+.pca-badge.is-accent {
+  background: var(--card-accent, #0077b6);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+/* Chiusura sempre visibile anche quando la tappa non ha foto */
+.pca-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 15, 15, 0.14);
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s, color 0.14s;
+}
+.pca-close:hover { background: var(--ink); color: #ffffff; }
+
+.pca-photo-nav {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(15, 15, 15, 0.72);
+  backdrop-filter: blur(6px);
+  padding: 3px 6px;
+  border-radius: 8px;
+  color: #ffffff;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+}
+.pca-photo-nav button {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.pca-photo-nav button:hover { background: #ffffff; color: var(--ink); }
+
+.pca-body {
+  padding: 13px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Layout compatto quando una tappa non ha foto */
+.pin-card-anchor.no-media .pca-media { display: none; }
+.pin-card-anchor.no-media .pca-body { padding-top: 40px; }
+.pin-card-anchor.no-media .pca-badges {
+  top: 10px;
+  left: 14px;
+}
+
+.pca-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pca-title {
+  font-family: "Inter", sans-serif;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+.pca-coords {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.66rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pca-caption {
+  font-size: 0.8rem;
+  line-height: 1.44;
+  color: #4a4a4a;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pca-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid #ecece8;
+}
+.pca-steps { display: inline-flex; gap: 4px; }
+.pca-step-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #d4d4cf;
+  border-radius: 8px;
+  corner-shape: squircle;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pca-step-btn:hover { border-color: var(--ink); background: #f4f4f2; }
+.pca-link { font-size: 0.78rem; padding: 6px 12px; }
+
+/* ================= CARICAMENTO ================= */
+.globe-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(242, 242, 239, 0.94);
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+  pointer-events: none;
+}
+.globe-loader.is-hidden { opacity: 0; visibility: hidden; }
+.loader-spinner {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #d4d4ce;
+  border-top-color: var(--ink);
+  animation: globeSpin 0.8s linear infinite;
+}
+.loader-label {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.74rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+@keyframes globeSpin { to { transform: rotate(360deg); } }
+
+/* ================= HUD SUPERIORE (CHIP A CAPSULA SU RIGA SCORREVOLE) ================= */
+.globe-hud-top {
+  position: absolute;
+  top: 16px;
+  left: 22px;
+  right: 22px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  pointer-events: none;
+}
+
+.hud-pill-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 7px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 2px 18px 4px 2px;
+  pointer-events: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 22px), transparent 100%);
+}
+.hud-pill-row::-webkit-scrollbar { display: none; }
+
+.hud-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(15, 15, 15, 0.16);
+  border-radius: 999px;
+  corner-shape: initial;
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: border-color 0.14s, background 0.14s, color 0.14s, transform 0.14s;
+}
+.hud-chip:hover { border-color: var(--ink); background: #ffffff; transform: translateY(-1px); }
+.hud-chip.is-active { background: var(--ink); color: #ffffff; border-color: var(--ink); }
+.hud-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.hud-counter {
+  flex: 0 0 auto;
+  pointer-events: auto;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 6px 12px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(15, 15, 15, 0.14);
+  border-radius: 999px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ================= HUD INFERIORE (GERARCHIA PRIMARIO 3D/2D VS TOGGLE) ================= */
+.globe-hud-bottom {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 18px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.hud-controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  pointer-events: auto;
+}
+
+/* Controllo primario: selettore 3D / 2D con pieno nero */
+.hud-seg {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 2px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(15, 15, 15, 0.2);
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+.hud-seg-btn {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #555555;
+  cursor: pointer;
+  transition: background 0.16s, color 0.16s;
+}
+.hud-seg-btn:hover { color: var(--ink); }
+.hud-seg-btn.is-active {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+/* Controlli secondari: Reset + toggle leggeri con indicatore di stato */
+.hud-btn {
+  height: 34px;
+  padding: 0 12px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(15, 15, 15, 0.16);
+  border-radius: 999px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #4a4a4a;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: background 0.14s, border-color 0.14s, color 0.14s, opacity 0.14s;
+}
+.hud-btn:hover { border-color: var(--ink); color: var(--ink); background: #ffffff; }
+.hud-btn.is-on {
+  background: #ffffff;
+  color: var(--ink);
+  border-color: var(--ink);
+  font-weight: 600;
+}
+.hud-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.hud-toggle-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c5c5c0;
+  transition: background 0.16s, box-shadow 0.16s;
+  flex-shrink: 0;
+}
+.hud-btn.is-on .hud-toggle-dot {
+  background: #0f0f0f;
+  box-shadow: 0 0 0 2px rgba(15, 15, 15, 0.15);
+}
+
+.hud-hint {
+  pointer-events: none;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.71rem;
+  color: #444444;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(15, 15, 15, 0.12);
+  border-radius: 999px;
+  padding: 7px 14px;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pin-ping { animation: none !important; opacity: 0 !important; }
+}
+
+@media (max-width: 860px) {
+  .globe-hud-top { top: 12px; left: 12px; right: 12px; }
+  .hud-counter, .hud-hint { display: none; }
+  .globe-hud-bottom { left: 12px; right: 12px; bottom: 12px; }
+  .pin-card-anchor {
+    top: auto !important;
+    left: 12px !important;
+    right: 12px;
+    bottom: 58px;
+    width: auto;
+    transform: none !important;
+  }
+}
