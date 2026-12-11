@@ -138,7 +138,7 @@ var ARCHIVIO = [
     "id": "no-adv-pls-aqpl",
     "bozza": false,
     "titolo": "NO ADV PLS",
-    "sottotitolo": "",
+    "sottotitolo": "adv vecchi con stile",
     "data": "08.2026",
     "anno": "2026",
     "stato": "In corso / WIP",
