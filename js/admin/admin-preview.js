@@ -1,0 +1,536 @@
+/* ==========================================================================
+   GIP-ARC — MOTORE ANTEPRIMA LIVE SCALATA (js/admin/admin-preview.js)
+   Contesto leggero (Marquee + fasce adiacenti) · Slider 60fps senza scatti
+   ========================================================================== */
+
+(function (global) {
+  "use strict";
+
+  let previewDebounce = 0;
+
+  function getCore() {
+    return global.AdminCore;
+  }
+
+  function updateViewportScale(stageEl, shellEl, viewportEl, device, badgeEl) {
+    if (!stageEl || !shellEl || !viewportEl) return;
+    const targetW = device === "mobile" ? 390 : 1440;
+    const availW = Math.max(260, stageEl.clientWidth - 36);
+    const scale = Math.min(1, availW / targetW);
+
+    viewportEl.style.width = `${targetW}px`;
+    viewportEl.style.transform = `scale(${scale.toFixed(4)})`;
+
+    const rawH = Math.max(240, viewportEl.scrollHeight);
+    shellEl.style.width = `${Math.round(targetW * scale)}px`;
+    shellEl.style.height = `${Math.round(rawH * scale)}px`;
+
+    if (badgeEl) {
+      badgeEl.textContent = `${targetW}px · ${Math.round(scale * 100)}%`;
+    }
+  }
+
+  function setPostPreviewMode(nextMode, rerender = true) {
+    const { state, $ } = getCore();
+    if (state.pvMode === nextMode) return;
+    state.pvMode = nextMode;
+    const sw = $("pv-mode-switch");
+    if (sw) {
+      sw.querySelectorAll("[data-pv-mode]").forEach(b => {
+        b.classList.toggle("is-active", b.dataset.pvMode === nextMode);
+      });
+    }
+    if (rerender) renderPostPreview(true);
+  }
+
+  function updateConditionalPanels() {
+    const { state, $ } = getCore();
+    const layout = state.layout || $("p-layout").value || "hero";
+    const hasCover = state.gallery.length > 0;
+    const anim = $("p-anim").value;
+
+    $("p-contrasto-wrap").classList.toggle("is-hidden", layout !== "fullbleed");
+    $("p-cover-controls-wrap").classList.toggle("is-hidden", layout !== "hero" || !hasCover);
+    $("p-anim-extra-wrap").classList.toggle("is-hidden", !anim || anim === "none");
+
+    const tipo = $("p-tipo").value;
+    const showLab = state.mode === "lab" || tipo === "Codice / App" || tipo === "Making";
+    $("panel-lab-extra").classList.toggle("is-hidden", !showLab);
+
+    const globeEnabled = $("p-globe-enabled").checked;
+    $("globe-coords-row").classList.toggle("is-hidden", !globeEnabled);
+
+    $("val-altezza").textContent = `${$("p-altezza").value}px`;
+    $("val-scala").textContent = `${Number($("p-scala").value).toFixed(2)}×`;
+    $("val-dim-cover").textContent = `${$("p-dim-cover").value}px`;
+  }
+
+  function buildContextMarquee(currentItem) {
+    const { state, esc } = getCore();
+    const others = state.archivio.filter(x => !x.bozza && x.id !== currentItem.id);
+    const items = [currentItem, ...others].slice(0, 10);
+    if (!items.length) return "";
+
+    const pills = items.map((it, idx) => {
+      const isCur = idx === 0;
+      const noTr = it.nonTradurreTitolo ? "notranslate" : "";
+      return `
+        <span class="marquee-pill bg-${it.colore || "grigio"} ${isCur ? "pv-marquee-current" : ""}">
+          <span class="marquee-date notranslate">${esc(it.data)}</span>
+          <span class="${noTr}">${esc(it.titolo)}</span>
+          <span>· ${esc(it.tipo)}</span>
+        </span>
+      `;
+    }).join("");
+
+    return `
+      <div class="marquee-bar" aria-label="Anteprima barra scorrevole">
+        <div class="marquee-track">${pills}${pills}</div>
+      </div>
+    `;
+  }
+
+  function buildGhostBand(item, positionLabel) {
+    if (!item) return "";
+    const { esc } = getCore();
+    return `
+      <div class="pv-ghost-band bg-${item.colore || "grigio"}">
+        <div class="ticket" style="pointer-events:none;">
+          <div class="ticket-date">${esc(item.data)}</div>
+          <div class="ticket-tags">
+            <span class="tag-box">${esc(item.tipo)}</span>
+            ${item.tema ? `<span class="tag-box">${esc(item.tema)}</span>` : ""}
+          </div>
+        </div>
+        <div class="pv-ghost-band-title">${esc(item.titolo)}</div>
+        <span class="pv-ghost-label">${esc(positionLabel)}</span>
+      </div>
+    `;
+  }
+
+  function buildBandMarkup(item, isDetail) {
+    const { state, esc, formatDownloadTitle, inferDownloadFormat } = getCore();
+    const bgClass = `bg-${item.colore || "grigio"}`;
+    const effectiveAnim = isDetail
+      ? (!item.animaInDettaglio || item.animazione === "marquee-title" ? "none" : item.animazione)
+      : (item.animazione || "none");
+    const isCss = global.KineticCatalog ? global.KineticCatalog.isCssAnim(effectiveAnim) : true;
+    const cssClass = effectiveAnim !== "none" && isCss ? `anim-${effectiveAnim}` : "";
+    const dataAttrs = effectiveAnim !== "none"
+      ? `data-anim="${esc(effectiveAnim)}" data-anim-mode="${esc(item.ritmoAnimazione || "auto")}"`
+      : "";
+    const vars = `style="--band-h:${item.altezzaFascia}px;--title-scale:${item.scalaTitolo};--cover-w:${item.dimCopertina}px;"`;
+    const ratioClass = `ratio-${item.formatoCopertina || "auto"}`;
+    const isFullBleed = item.layout === "fullbleed" && Boolean(item.copertina);
+    const contrastClass = item.contrastoFoto === "dark" ? "ink-dark" : "ink-light";
+    const noTr = item.nonTradurreTitolo ? " notranslate" : "";
+
+    const ticket = `
+      <div class="ticket">
+        <div class="ticket-date notranslate">${esc(item.data)}</div>
+        <div class="ticket-tags">
+          <span class="tag-box">${esc(item.tipo)}</span>
+          ${item.tema ? `<span class="tag-box">${esc(item.tema)}</span>` : ""}
+        </div>
+      </div>
+    `;
+
+    const buildTitle = (tag, base) => {
+      const fc = `t-${item.stileTitolo || "italic-light"}`;
+      if (effectiveAnim === "marquee-title") {
+        const chunk = `<span>${esc(item.titolo)}</span><span>·</span>`;
+        return `<${tag} class="${base} ${fc}${noTr}"><span class="title-marquee-track">${chunk}${chunk}${chunk}${chunk}</span></${tag}>`;
+      }
+      return `<${tag} class="${base} ${fc}${noTr}">${esc(item.titolo)}</${tag}>`;
+    };
+
+    const kineticBg = effectiveAnim === "kinetic-bg"
+      ? `<div class="kinetic-bg-wrap" aria-hidden="true"><div class="kinetic-bg-track">${`<span>${esc(item.titolo)}</span>`.repeat(10)}</div></div>`
+      : "";
+
+    if (!isDetail) {
+      // Trova una fascia precedente e una successiva per il contesto visivo leggero
+      const pub = state.archivio.filter(x => !x.bozza);
+      const curIdx = pub.findIndex(x => x.id === item.id);
+      const prevItem = curIdx > 0 ? pub[curIdx - 1] : null;
+      const nextItem = curIdx >= 0 ? (pub[curIdx + 1] || null) : (pub[0] || null);
+
+      let activeBandHTML = "";
+      if (isFullBleed) {
+        activeBandHTML = `
+          <section id="pv-active-band" class="band band-hero band-fullbleed ${contrastClass} ${cssClass}" ${dataAttrs} ${vars}>
+            <img class="band-bg-photo" src="${item.copertina}" alt="">
+            <div class="band-bg-scrim"></div>
+            ${kineticBg}
+            ${ticket}
+            <div class="band-hero-center">
+              ${buildTitle("h2", "band-title")}
+              ${item.sottotitolo ? `<p class="band-subtitle">${esc(item.sottotitolo)}</p>` : ""}
+            </div>
+            <div></div>
+          </section>
+        `;
+      } else if (item.layout === "compact") {
+        activeBandHTML = `
+          <section id="pv-active-band" class="band band-compact ${bgClass} ${cssClass}" ${dataAttrs} ${vars}>
+            ${kineticBg}
+            ${ticket}
+            ${buildTitle("h2", "compact-title")}
+          </section>
+        `;
+      } else {
+        activeBandHTML = `
+          <section id="pv-active-band" class="band band-hero ${bgClass} ${cssClass}" ${dataAttrs} ${vars}>
+            ${kineticBg}
+            ${ticket}
+            <div class="band-hero-center">
+              ${item.copertina ? `<img class="hero-thumb ${ratioClass}" src="${item.copertina}" alt="">` : ""}
+              ${buildTitle("h2", "band-title")}
+              ${item.sottotitolo ? `<p class="band-subtitle">${esc(item.sottotitolo)}</p>` : ""}
+            </div>
+            <div></div>
+          </section>
+        `;
+      }
+
+      return `
+        ${buildContextMarquee(item)}
+        ${buildGhostBand(prevItem, "Fascia sopra")}
+        ${activeBandHTML}
+        ${buildGhostBand(nextItem, "Fascia sotto")}
+      `;
+    }
+
+    const showCover = Boolean(item.copertina) && item.layout !== "compact";
+    const galleryFitClass = item.stileGalleria === "contain" ? "fit-contain" : "";
+    return `
+      <section id="pv-active-band" class="detail-hero ${isFullBleed ? `band-fullbleed ${contrastClass}` : bgClass} ${!showCover ? "no-cover" : ""} ${cssClass}" ${dataAttrs} ${vars}>
+        ${isFullBleed ? `<img class="band-bg-photo" src="${item.copertina}" alt=""><div class="band-bg-scrim"></div>` : ""}
+        ${kineticBg}
+        <div class="detail-hero-top">
+          ${ticket}
+          <span class="btn-black">← Indice</span>
+        </div>
+        <div class="band-hero-center">
+          ${showCover && !isFullBleed ? `<img class="hero-thumb ${ratioClass}" src="${item.copertina}" alt="">` : ""}
+          ${buildTitle("h1", "band-title")}
+          ${item.sottotitolo ? `<p class="band-subtitle">${esc(item.sottotitolo)}</p>` : ""}
+        </div>
+        <div class="detail-caption">${showCover && item.didascaliaCopertina ? esc(item.didascaliaCopertina) : ""}</div>
+      </section>
+
+      <article class="detail-container">
+        ${item.abstract ? `<p class="detail-abstract">${esc(item.abstract)}</p>` : ""}
+
+        <div class="detail-grid">
+          <div class="article-body">
+            ${item.testoHtml || '<p style="color:#999;">Il testo del tuo articolo apparirà qui in tempo reale...</p>'}
+          </div>
+          <aside class="dashboard is-sticky">
+            <div class="dash-row"><span class="dash-label">Stato</span><span class="dash-val"><span class="tag-box">${esc(item.stato)}</span></span></div>
+            <div class="dash-row"><span class="dash-label">Data</span><span class="dash-val is-mono">${esc(item.data)}</span></div>
+            <div class="dash-row"><span class="dash-label">Tipo</span><span class="dash-val"><span class="tag-box">${esc(item.tipo)}</span>${item.tema ? `<span class="tag-box">${esc(item.tema)}</span>` : ""}</span></div>
+            ${item.luogo ? `<div class="dash-row"><span class="dash-label">Luogo</span><span class="dash-val">${esc(item.luogo)}</span></div>` : ""}
+            ${item.strumenti ? `<div class="dash-row"><span class="dash-label">Strumenti</span><span class="dash-val">${esc(item.strumenti)}</span></div>` : ""}
+          </aside>
+        </div>
+
+        ${item.galleria.length ? `
+          <section class="section-divider">
+            <h3 class="section-heading">Galleria (${item.galleria.length})</h3>
+            <div class="gallery-grid ${galleryFitClass}">
+              ${item.galleria.map(img => `
+                <figure class="gallery-item">
+                  <div class="gallery-img-wrap"><img src="${img.url}" alt=""></div>
+                  ${img.caption ? `<figcaption class="gallery-cap">${esc(img.caption)}</figcaption>` : ""}
+                </figure>
+              `).join("")}
+            </div>
+          </section>
+        ` : ""}
+
+        ${item.downloads.length ? `
+          <section class="section-divider">
+            <h3 class="section-heading">Materiali &amp; Download</h3>
+            <div class="download-grid">
+              ${item.downloads.map(dl => {
+                const fmt = inferDownloadFormat(dl);
+                return `
+                  <div class="dl-card ${bgClass}">
+                    <div class="dl-meta">
+                      <span>${esc(dl.data || item.data)}</span>
+                      <span>${esc(dl.peso || "File")}</span>
+                      ${fmt ? `<span class="dl-format"><b>${esc(fmt)}</b></span>` : ""}
+                    </div>
+                    <div class="dl-title">${formatDownloadTitle(dl.titolo)}</div>
+                    <span class="dl-btn">Download ↓</span>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </section>
+        ` : ""}
+
+        ${item.demoUrl ? `
+          <section class="section-divider">
+            <h3 class="section-heading">Anteprima interattiva</h3>
+            <div style="border:1px solid var(--line);border-radius:var(--r-xl);padding:26px;text-align:center;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:0.82rem;">iframe → ${esc(item.demoUrl)}</div>
+          </section>
+        ` : ""}
+
+        ${item.codice ? `
+          <section class="section-divider">
+            <h3 class="section-heading">Codice / Script</h3>
+            <pre style="background:#141414;color:#f3f3f3;padding:20px;border-radius:var(--r-lg);overflow-x:auto;font-family:'IBM Plex Mono',monospace;font-size:0.82rem;line-height:1.5;"><code>${esc(item.codice)}</code></pre>
+          </section>
+        ` : ""}
+      </article>
+    `;
+  }
+
+  /* Aggiornamento ultra-fluido 60fps per gli slider senza ricostruire il DOM */
+  function patchPostSliderVars() {
+    const { state, $ } = getCore();
+    updateConditionalPanels();
+
+    if (state.pvMode !== "band") {
+      setPostPreviewMode("band", true);
+      return;
+    }
+
+    const band = document.getElementById("pv-active-band");
+    if (!band) {
+      renderPostPreview(true);
+      return;
+    }
+
+    band.style.setProperty("--band-h", `${$("p-altezza").value}px`);
+    band.style.setProperty("--title-scale", String($("p-scala").value));
+    band.style.setProperty("--cover-w", `${$("p-dim-cover").value}px`);
+
+    updateViewportScale(
+      $("preview-stage"),
+      $("preview-shell"),
+      $("preview-viewport"),
+      state.pvDevice,
+      $("pv-zoom-badge")
+    );
+  }
+
+  function renderPostPreview(immediate = false) {
+    const { state, $, collectPostFromForm } = getCore();
+    updateConditionalPanels();
+
+    const run = () => {
+      const stage = $("preview-stage");
+      const shell = $("preview-shell");
+      const vp = $("preview-viewport");
+      if (!stage || !shell || !vp) return;
+      const prevScroll = stage.scrollTop;
+
+      if (global.KineticEngine) global.KineticEngine.destroy(vp);
+      const item = collectPostFromForm();
+      vp.innerHTML = buildBandMarkup(item, state.pvMode === "detail");
+
+      requestAnimationFrame(() => {
+        updateViewportScale(stage, shell, vp, state.pvDevice, $("pv-zoom-badge"));
+        stage.scrollTop = prevScroll;
+        if (global.KineticEngine) global.KineticEngine.init(vp);
+      });
+    };
+
+    clearTimeout(previewDebounce);
+    if (immediate) run();
+    else previewDebounce = setTimeout(run, 45);
+  }
+
+  /* ================= ANTEPRIMA HOME & CV (CON NAVBAR, EYEBROW & FOOTER) ================= */
+  function patchSiteSliderVars() {
+    const { state, $ } = getCore();
+    $("val-feat-height").textContent = `${$("s-feat-height").value}px`;
+    const feat = document.querySelector("#site-preview-viewport .featured-section");
+    if (!feat) {
+      renderSitePreview();
+      return;
+    }
+    feat.style.setProperty("--feat-h", `${$("s-feat-height").value}px`);
+    updateViewportScale(
+      $("site-preview-stage"),
+      $("site-preview-shell"),
+      $("site-preview-viewport"),
+      state.spvDevice,
+      $("spv-zoom-badge")
+    );
+  }
+
+  function renderSitePreview() {
+    const { state, $, esc, collectSiteConfigFromForm, DEFAULT_NAV_LABELS } = getCore();
+    $("val-feat-height").textContent = `${$("s-feat-height").value}px`;
+    const cfg = collectSiteConfigFromForm();
+    const nav = { ...DEFAULT_NAV_LABELS, ...(cfg.navLabels || {}) };
+    const brandSvg = (global.GIPARC_BRAND && global.GIPARC_BRAND.svg) || "";
+
+    const stage = $("site-preview-stage");
+    const shell = $("site-preview-shell");
+    const vp = $("site-preview-viewport");
+    if (!stage || !shell || !vp) return;
+    const prevScroll = stage.scrollTop;
+
+    const fakeTopbar = `
+      <header class="topbar" style="position:relative;">
+        <span class="brand" style="opacity:${state.spvMode === "home" ? "0" : "1"};">${brandSvg}</span>
+        <nav class="nav-links">
+          <a class="${state.spvMode === "home" ? "active" : ""}">${esc(nav.archivio)}</a>
+          <a>${esc(nav.progetti)}</a>
+          <a>${esc(nav.viaggi)}</a>
+          <a>${esc(nav.lab)}</a>
+          <a>${esc(nav.wip)}</a>
+        </nav>
+        <div class="topbar-right">
+          <span class="lang-btn">IT</span>
+          <span class="btn-black">${esc(nav.cv)}</span>
+        </div>
+      </header>
+    `;
+
+    const defaultFooterLeft = `© 2026 ${cfg.nome}${cfg.citta ? " — " + cfg.citta : ""}`;
+    const defaultFooterRight = cfg.email || "GIP-ARC — Archive & Playground";
+    const fakeFooter = `
+      <footer>
+        <span>${esc(cfg.footerLeft || defaultFooterLeft)}</span>
+        <span>${esc(cfg.footerRight || defaultFooterRight)}</span>
+      </footer>
+    `;
+
+    if (state.spvMode === "cv") {
+      if (!cfg.cvAttivo) {
+        vp.innerHTML = `
+          ${fakeTopbar}
+          <section class="wip-stage">
+            <span class="wip-badge">
+              <span class="wip-dot"><span class="ka-ping-ring"></span><span class="ka-ping-ring delay"></span></span>
+              Work in Progress
+            </span>
+            <h1 class="wip-title">CV / Info in aggiornamento.</h1>
+            <p class="wip-text">Questa sezione è attualmente in fase di impaginazione. Nel frattempo puoi esplorare l'archivio completo di progetti, sperimentazioni e viaggi.</p>
+            <div class="wip-actions"><span class="btn-black">← Torna all'Archivio</span></div>
+          </section>
+          ${fakeFooter}
+        `;
+      } else {
+        const secs = state.cvData.sezioni || [];
+        vp.innerHTML = `
+          ${fakeTopbar}
+          <section class="detail-hero bg-grigio no-cover">
+            <div class="detail-hero-top">
+              <div class="ticket"><div class="ticket-date">Aggiornato ${esc($("cv-pdf-data").value)}</div><div class="ticket-tags"><span class="tag-box">Curriculum</span><span class="tag-box">Info</span></div></div>
+              <span class="btn-black">← Indice</span>
+            </div>
+            <div class="band-hero-center" style="margin:16px auto 24px;"><h1 class="band-title t-heavy-caps">CV / INFO</h1></div>
+            <div></div>
+          </section>
+          <article class="detail-container">
+            <p class="detail-abstract">${esc($("cv-intro").value)}</p>
+            <div class="detail-grid">
+              <div>
+                ${secs.map(s => `
+                  <div style="margin-bottom:32px;">
+                    <h3 class="section-heading">${esc(s.titolo_it || s.titolo || "")}</h3>
+                    <div class="dashboard">
+                      ${(s.righe || []).map(r => `<div class="dash-row"><span class="dash-label">${esc(r.sinistra)}</span><span class="dash-val">${esc(r.destra_it || r.destra)}</span></div>`).join("")}
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+              <div class="dl-card bg-giallo">
+                <div class="dl-meta"><span>${esc($("cv-pdf-data").value)}</span><span>${esc($("cv-pdf-peso").value)}</span><span class="dl-format"><b>PDF</b></span></div>
+                <div class="dl-title">Curriculum Vitae — ${esc(cfg.nome)}</div>
+                <span class="dl-btn">Download CV.pdf ↓</span>
+              </div>
+            </div>
+          </article>
+          ${fakeFooter}
+        `;
+      }
+    } else {
+      const publicItems = state.archivio.filter(x => !x.bozza);
+      const featItem = publicItems.find(x => x.id === cfg.featuredId);
+      const eyebrow = cfg.heroEyebrow || `BY ${cfg.nome.toUpperCase()} — ARCHIVE & PLAYGROUND`;
+
+      const marqueeHTML = publicItems.length
+        ? `<div class="marquee-bar"><div class="marquee-track" style="animation:none;">${publicItems.slice(0, 8).map(it => `<span class="marquee-pill bg-${it.colore || "grigio"}"><span class="marquee-date">${esc(it.data)}</span><span>${esc(it.titolo)}</span><span>· ${esc(it.tipo)}</span></span>`).join("")}</div></div>`
+        : "";
+
+      let featHTML = "";
+      if (featItem) {
+        const imgUrl = featItem.copertina || (featItem.galleria && featItem.galleria[0]?.url) || "";
+        const lClass = cfg.featuredLayout === "split-left" ? "" : `feat-${cfg.featuredLayout}`;
+        const fClass = cfg.featuredTitleStyle ? `t-${cfg.featuredTitleStyle}` : "";
+        const rClass = cfg.featuredCoverRatio ? `ratio-${cfg.featuredCoverRatio}` : "";
+        const fStyle = `style="--feat-h:${cfg.featuredHeight}px;"`;
+
+        if (cfg.featuredLayout === "fullbleed" && imgUrl) {
+          featHTML = `
+            <section class="featured-section feat-fullbleed" ${fStyle}>
+              <img class="band-bg-photo" src="${imgUrl}" alt="">
+              <div class="band-bg-scrim"></div>
+              <div class="featured-grid">
+                <div class="featured-content">
+                  <div class="featured-meta-row"><span class="featured-pill">${esc(cfg.featuredLabel)}</span><span>${esc(featItem.data)}</span></div>
+                  <h2 class="featured-title ${fClass}">${esc(featItem.titolo)}</h2>
+                  ${cfg.featuredShowAbstract && featItem.abstract ? `<p class="featured-abstract">${esc(featItem.abstract)}</p>` : ""}
+                  <span class="btn-black">Esplora progetto →</span>
+                </div>
+              </div>
+            </section>
+          `;
+        } else {
+          featHTML = `
+            <section class="featured-section bg-${cfg.featuredColor} ${lClass}" ${fStyle}>
+              <div class="featured-grid">
+                ${imgUrl ? `<div class="featured-media"><div class="featured-media-frame ${rClass}"><img src="${imgUrl}" alt=""></div></div>` : ""}
+                <div class="featured-content" ${!imgUrl ? 'style="grid-column:1/-1;"' : ""}>
+                  <div class="featured-meta-row"><span class="featured-pill">${esc(cfg.featuredLabel)}</span><span>${esc(featItem.data)}</span></div>
+                  <h2 class="featured-title ${fClass}">${esc(featItem.titolo)}</h2>
+                  ${cfg.featuredShowAbstract && featItem.abstract ? `<p class="featured-abstract">${esc(featItem.abstract)}</p>` : ""}
+                  <span class="btn-black">Esplora progetto →</span>
+                </div>
+              </div>
+            </section>
+          `;
+        }
+      }
+
+      vp.innerHTML = `
+        ${fakeTopbar}
+        <section class="archive-hero">
+          <div class="archive-hero-grid">
+            <div style="width:100%;max-width:560px;">${brandSvg}</div>
+            <div class="archive-hero-copy">
+              <div class="archive-eyebrow">${esc(eyebrow)}</div>
+              <p class="intro-text">${esc(cfg.intro_it)}</p>
+            </div>
+          </div>
+        </section>
+        ${marqueeHTML}
+        ${featHTML}
+        ${fakeFooter}
+      `;
+    }
+
+    requestAnimationFrame(() => {
+      updateViewportScale(stage, shell, vp, state.spvDevice, $("spv-zoom-badge"));
+      stage.scrollTop = prevScroll;
+    });
+  }
+
+  global.AdminPreview = {
+    updateViewportScale,
+    updateConditionalPanels,
+    setPostPreviewMode,
+    patchPostSliderVars,
+    renderPostPreview,
+    patchSiteSliderVars,
+    renderSitePreview
+  };
+})(window);
