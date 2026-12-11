@@ -153,11 +153,18 @@
     el.textContent = msg;
     el.className = `admin-toast is-open ${type ? "is-" + type : ""}`;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("is-open"), 3600);
+    toastTimer = setTimeout(() => el.classList.remove("is-open"), 4000);
   }
 
   /* ================= 4. CONFIGURAZIONE & API GITHUB ================= */
   const GH_STORAGE_KEY = "giparc_gh_cfg";
+
+  function cleanRepoPart(val) {
+    return String(val || "")
+      .trim()
+      .replace(/^https?:\/\/github\.com\//i, "")
+      .replace(/^\/+|\/+$/g, "");
+  }
 
   function loadGhConfig() {
     let saved = {};
@@ -165,24 +172,51 @@
       saved = JSON.parse(localStorage.getItem(GH_STORAGE_KEY) || "{}");
     } catch (_) {}
 
-    // Compatibilità con eventuali vecchie chiavi salvate prima
-    const fallbackToken =
+    const rawToken =
       saved.token ||
       localStorage.getItem("gh_token") ||
       localStorage.getItem("github_token") ||
       "";
 
+    let owner = cleanRepoPart(saved.owner || localStorage.getItem("gh_owner") || "parravicinigiacomo-code");
+    let repo = cleanRepoPart(saved.repo || localStorage.getItem("gh_repo") || "parravicinigiacomo-code.github.io");
+
+    // Se nel vecchio localStorage era salvato "utente/repo" nel campo repo, separa automaticamente
+    if (repo.includes("/")) {
+      const parts = repo.split("/").filter(Boolean);
+      if (parts.length >= 2) {
+        owner = parts[0];
+        repo = parts[1];
+      }
+    }
+
     return {
-      token: fallbackToken,
-      owner: saved.owner || localStorage.getItem("gh_owner") || "parravicinigiacomo-code",
-      repo: saved.repo || localStorage.getItem("gh_repo") || "parravicinigiacomo-code.github.io",
-      branch: saved.branch || localStorage.getItem("gh_branch") || "main"
+      token: String(rawToken).trim().replace(/^["']|["']$/g, ""),
+      owner: owner || "parravicinigiacomo-code",
+      repo: repo || "parravicinigiacomo-code.github.io",
+      branch: String(saved.branch || localStorage.getItem("gh_branch") || "main").trim() || "main"
     };
   }
 
   function saveGhConfig(cfg) {
-    localStorage.setItem(GH_STORAGE_KEY, JSON.stringify(cfg));
+    let owner = cleanRepoPart(cfg.owner) || "parravicinigiacomo-code";
+    let repo = cleanRepoPart(cfg.repo) || "parravicinigiacomo-code.github.io";
+    if (repo.includes("/")) {
+      const parts = repo.split("/").filter(Boolean);
+      if (parts.length >= 2) {
+        owner = parts[0];
+        repo = parts[1];
+      }
+    }
+    const clean = {
+      token: String(cfg.token || "").trim().replace(/^["']|["']$/g, ""),
+      owner,
+      repo,
+      branch: String(cfg.branch || "main").trim() || "main"
+    };
+    localStorage.setItem(GH_STORAGE_KEY, JSON.stringify(clean));
     updateGhIndicator();
+    return clean;
   }
 
   function updateGhIndicator() {
@@ -202,19 +236,34 @@
     return btoa(binary);
   }
 
+  function encodeRepoPath(filePath) {
+    return String(filePath || "")
+      .replace(/^\/+/, "")
+      .split("/")
+      .map(encodeURIComponent)
+      .join("/");
+  }
+
   async function ghRequest(path, options = {}) {
     const cfg = loadGhConfig();
     if (!cfg.token) throw new Error("Token GitHub non configurato. Clicca su 'GitHub' in alto a destra.");
-    const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/${path}`;
-    const res = await fetch(url, {
-      ...options,
-      headers: {
-        Authorization: `Bearer ${cfg.token}`,
-        Accept: "application/vnd.github+json",
-        "Content-Type": "application/json",
-        ...(options.headers || {})
-      }
-    });
+    const suffix = path ? `/${String(path).replace(/^\/+/, "")}` : "";
+    const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}${suffix}`;
+
+    const headers = {
+      Authorization: `Bearer ${cfg.token}`,
+      Accept: "application/vnd.github+json",
+      ...(options.headers || {})
+    };
+    if (options.body) headers["Content-Type"] = "application/json";
+
+    let res;
+    try {
+      res = await fetch(url, { ...options, headers });
+    } catch (netErr) {
+      throw new Error(`Errore rete/CORS verso GitHub (${cfg.owner}/${cfg.repo}): ${netErr.message}`);
+    }
+
     if (!res.ok) {
       let detail = "";
       try {
@@ -229,7 +278,7 @@
   async function ghGetSha(filePath) {
     const cfg = loadGhConfig();
     try {
-      const data = await ghRequest(`contents/${filePath}?ref=${encodeURIComponent(cfg.branch)}`);
+      const data = await ghRequest(`contents/${encodeRepoPath(filePath)}?ref=${encodeURIComponent(cfg.branch)}`);
       return data.sha || null;
     } catch (_) {
       return null;
@@ -245,7 +294,7 @@
       branch: cfg.branch
     };
     if (sha) body.sha = sha;
-    return ghRequest(`contents/${filePath}`, {
+    return ghRequest(`contents/${encodeRepoPath(filePath)}`, {
       method: "PUT",
       body: JSON.stringify(body)
     });
@@ -317,7 +366,7 @@
     `).join("");
     $("rte-hl-palette").querySelectorAll(".rte-hl-dot").forEach(btn => {
       btn.addEventListener("mousedown", (e) => {
-        e.preventDefault(); // Mantiene la selezione nel testo
+        e.preventDefault();
         toggleHighlight(btn.dataset.hl);
       });
     });
@@ -339,7 +388,6 @@
     viewportEl.style.width = `${targetW}px`;
     viewportEl.style.transform = `scale(${scale.toFixed(4)})`;
 
-    // Misura altezza reale dopo il layout
     const rawH = Math.max(240, viewportEl.scrollHeight);
     shellEl.style.width = `${Math.round(targetW * scale)}px`;
     shellEl.style.height = `${Math.round(rawH * scale)}px`;
@@ -635,7 +683,6 @@
       return true;
     }
 
-    // Estrae il frammento selezionato, rimuove ogni span .hl interno e reinserisce
     const frag = range.extractContents();
     frag.querySelectorAll("span.hl").forEach(unwrapElement);
     range.insertNode(frag);
@@ -692,7 +739,6 @@
   function initRichTextEditor() {
     const editor = $("p-editor");
 
-    // Comandi standard (B, I, U, Liste, Allineamenti, Undo/Redo)
     $("rte-toolbar").querySelectorAll("[data-cmd]").forEach(btn => {
       btn.addEventListener("mousedown", (e) => {
         e.preventDefault();
@@ -702,7 +748,6 @@
       });
     });
 
-    // Blocchi (P, H2, H3, Blockquote)
     $("rte-toolbar").querySelectorAll("[data-block]").forEach(btn => {
       btn.addEventListener("mousedown", (e) => {
         e.preventDefault();
@@ -712,7 +757,6 @@
       });
     });
 
-    // Link
     $("rte-link-btn").addEventListener("mousedown", (e) => {
       e.preventDefault();
       const url = prompt("Incolla l'URL del link (es. https://...):");
@@ -723,7 +767,6 @@
       }
     });
 
-    // Callout nota
     $("rte-callout-btn").addEventListener("mousedown", (e) => {
       e.preventDefault();
       editor.focus();
@@ -733,7 +776,6 @@
       renderPostPreview();
     });
 
-    // Divisore orizzontale
     $("rte-hr-btn").addEventListener("mousedown", (e) => {
       e.preventDefault();
       editor.focus();
@@ -741,7 +783,6 @@
       renderPostPreview();
     });
 
-    // Immagine nel corpo articolo
     $("rte-img-btn").addEventListener("mousedown", (e) => {
       e.preventDefault();
       const url = prompt("Incolla l'URL dell'immagine da inserire nel testo:");
@@ -752,7 +793,6 @@
       }
     });
 
-    // Togli SOLO evidenziatore
     $("rte-clear-hl").addEventListener("mousedown", (e) => {
       e.preventDefault();
       if (!clearHighlightFromSelection()) {
@@ -760,7 +800,6 @@
       }
     });
 
-    // Pulisci TUTTO lo stile (inclusi gli evidenziatori .hl)
     $("rte-clear-all").addEventListener("mousedown", (e) => {
       e.preventDefault();
       editor.focus();
@@ -769,7 +808,6 @@
       renderPostPreview();
     });
 
-    // Incolla pulito da Word / Google Docs (evita stili sporchi)
     editor.addEventListener("paste", (e) => {
       e.preventDefault();
       const plain = (e.clipboardData || window.clipboardData).getData("text/plain");
@@ -788,7 +826,6 @@
 
     editor.addEventListener("input", () => renderPostPreview());
 
-    // Modalità Focus Scrittura
     const toggleFocus = (on) => {
       $("rte-wrap").classList.toggle("is-fullscreen", on);
       $("rte-exit-focus").classList.toggle("is-hidden", !on);
@@ -941,7 +978,6 @@
       });
     });
 
-    // Drag & Drop riordino
     list.querySelectorAll(".adm-photo-card").forEach(card => {
       card.addEventListener("dragstart", () => {
         state.dragIndex = Number(card.dataset.gidx);
@@ -1153,7 +1189,6 @@
       needsUpload: false
     }));
 
-    // Trova eventuale pin esistente per popolare lat/lng
     const existingPin = state.viaggiPins.find(p => (p.linkArchivio || "").includes(item.id));
     $("p-lat").value = existingPin ? String(existingPin.lat) : "";
     $("p-lng").value = existingPin ? String(existingPin.lng) : "";
@@ -1186,7 +1221,6 @@
       const postId = $("p-id").value.trim() || slugify(title);
       $("p-id").value = postId;
 
-      // 1. Upload foto nuove su img/posts/<postId>/
       for (let i = 0; i < state.gallery.length; i++) {
         const g = state.gallery[i];
         if (!g.needsUpload || !g.base64) continue;
@@ -1198,7 +1232,6 @@
         delete g.base64;
       }
 
-      // 2. Upload file download nuovi su files/posts/<postId>/
       for (let i = 0; i < state.downloads.length; i++) {
         const d = state.downloads[i];
         if (!d.needsUpload || !d.base64) continue;
@@ -1210,7 +1243,6 @@
         delete d.base64;
       }
 
-      // 3. Costruisci oggetto post pulito (niente fallback duplicati)
       const postObj = collectPostFromForm();
       postObj.id = postId;
       postObj.titolo = title;
@@ -1219,7 +1251,6 @@
       if (idx >= 0) state.archivio[idx] = postObj;
       else state.archivio.unshift(postObj);
 
-      // 4. Commit archivio.js
       showToast("Salvataggio archivio.js...");
       await ghPutFile(
         "archivio.js",
@@ -1227,13 +1258,11 @@
         `Pubblica/aggiorna ${title}${postObj.bozza ? " (bozza)" : ""}`
       );
 
-      // 5. Se modalità Viaggio e non bozza, aggiorna viaggi.js
       if (state.mode === "viaggio" && $("p-globe-enabled").checked && !postObj.bozza) {
         const fallbackLat = parseFloat($("p-lat").value.replace(",", "."));
         const fallbackLng = parseFloat($("p-lng").value.replace(",", "."));
         const linkArchivio = `#item/${postId}`;
 
-        // Rimuovi vecchi pin dello stesso viaggio
         state.viaggiPins = state.viaggiPins.filter(p => p.linkArchivio !== linkArchivio);
 
         const newPins = [];
@@ -1745,12 +1774,10 @@
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
-    // Modalità Post
     $("mode-grid").querySelectorAll(".mode-btn").forEach(btn => {
       btn.addEventListener("click", () => setMode(btn.dataset.mode, true));
     });
 
-    // Live preview su tutti gli input Post
     const postLiveIds = [
       "p-titolo", "p-sottotitolo", "p-data", "p-anno", "p-stato", "p-tipo", "p-tema",
       "p-luogo", "p-strumenti", "p-layout", "p-contrasto", "p-font", "p-anim",
@@ -1764,7 +1791,6 @@
       el.addEventListener("change", () => renderPostPreview(true));
     });
 
-    // Switch Anteprima Post
     $("pv-mode-switch").querySelectorAll("[data-pv-mode]").forEach(btn => {
       btn.addEventListener("click", () => {
         state.pvMode = btn.dataset.pvMode;
@@ -1781,7 +1807,6 @@
     });
     $("btn-replay-anim").addEventListener("click", () => renderPostPreview(true));
 
-    // Switch Anteprima Sito & CV
     $("spv-mode-switch").querySelectorAll("[data-spv-mode]").forEach(btn => {
       btn.addEventListener("click", () => {
         state.spvMode = btn.dataset.spvMode;
@@ -1797,7 +1822,6 @@
       });
     });
 
-    // Input Sito & CV live
     ["s-nome", "s-citta", "s-email", "s-intro", "s-feat-id", "s-feat-label", "s-feat-layout",
      "s-feat-font", "s-feat-ratio", "s-feat-height", "s-feat-abstract", "s-cv-attivo",
      "cv-intro", "cv-pdf-url", "cv-pdf-data", "cv-pdf-peso"].forEach(id => {
@@ -1814,7 +1838,6 @@
     });
     $("btn-save-site").addEventListener("click", saveSiteAndCv);
 
-    // Galleria: dropzone, URL esterno, collassa/espandi
     const dz = $("img-dropzone");
     dz.addEventListener("click", () => $("img-file-input").click());
     dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("is-dragover"); });
@@ -1849,7 +1872,6 @@
       $("btn-toggle-gallery").textContent = col ? "Mostra" : "Riduci";
     });
 
-    // Geocoding Nominatim da campo Luogo
     $("btn-geocode").addEventListener("click", async () => {
       const place = $("p-luogo").value.trim() || $("p-titolo").value.trim();
       if (!place) { showToast("Scrivi prima un luogo", "error"); return; }
@@ -1865,7 +1887,6 @@
       }
     });
 
-    // Downloads
     $("dl-file-input").addEventListener("change", (e) => {
       handleDownloadFiles(e.target.files);
       e.target.value = "";
@@ -1882,7 +1903,6 @@
       renderPostPreview(true);
     });
 
-    // Azioni Post & Lista
     $("btn-clear-post").addEventListener("click", () => resetPostForm(false));
     $("btn-publish-post").addEventListener("click", publishPost);
     $("btn-new-from-list").addEventListener("click", () => {
@@ -1892,7 +1912,6 @@
     $("posts-search").addEventListener("input", renderPostsList);
     $("posts-filter-status").addEventListener("change", renderPostsList);
 
-    // Modal GitHub
     const openGhModal = () => {
       const cfg = loadGhConfig();
       $("gh-token").value = cfg.token;
@@ -1907,22 +1926,28 @@
       if (e.target === $("gh-modal")) $("gh-modal").classList.remove("is-open");
     });
     $("btn-save-gh").addEventListener("click", () => {
-      saveGhConfig({
-        token: $("gh-token").value.trim(),
-        owner: $("gh-owner").value.trim(),
-        repo: $("gh-repo").value.trim(),
-        branch: $("gh-branch").value.trim() || "main"
+      const clean = saveGhConfig({
+        token: $("gh-token").value,
+        owner: $("gh-owner").value,
+        repo: $("gh-repo").value,
+        branch: $("gh-branch").value
       });
+      $("gh-owner").value = clean.owner;
+      $("gh-repo").value = clean.repo;
+      $("gh-branch").value = clean.branch;
       $("gh-modal").classList.remove("is-open");
       showToast("Configurazione GitHub salvata", "ok");
     });
     $("btn-test-gh").addEventListener("click", async () => {
-      saveGhConfig({
-        token: $("gh-token").value.trim(),
-        owner: $("gh-owner").value.trim(),
-        repo: $("gh-repo").value.trim(),
-        branch: $("gh-branch").value.trim() || "main"
+      const clean = saveGhConfig({
+        token: $("gh-token").value,
+        owner: $("gh-owner").value,
+        repo: $("gh-repo").value,
+        branch: $("gh-branch").value
       });
+      $("gh-owner").value = clean.owner;
+      $("gh-repo").value = clean.repo;
+      $("gh-branch").value = clean.branch;
       try {
         const repo = await ghRequest("");
         showToast(`Connesso a ${repo.full_name}`, "ok");
@@ -1931,7 +1956,6 @@
       }
     });
 
-    // Ricalcolo automatico scala anteprime al resize finestra
     if (typeof ResizeObserver !== "undefined") {
       const ro = new ResizeObserver(() => {
         if ($("view-editor").classList.contains("is-active")) {
