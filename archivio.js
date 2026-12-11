@@ -239,7 +239,7 @@ var ARCHIVIO = [
     "stato": "Completato",
     "tipo": "Viaggio",
     "tema": "",
-    "luogo": "",
+    "luogo": "Berlino",
     "strumenti": "",
     "layout": "compact",
     "contrastoFoto": "light",
