@@ -506,8 +506,29 @@
     });
   }
 
+  function cleanHtml(raw) {
+    let html = String(raw || "").trim();
+    if (!html) return "";
+    // Rimuove paragrafi completamente vuoti generati da contenteditable (es. attorno alle liste)
+    html = html.replace(/<p(?:\s[^>]*)?>\s*<\/p>/gi, "");
+    // Rimuove paragrafi o div vuoti (solo spazi, &nbsp; o <br>) in testa e in coda
+    html = html
+      .replace(/^(?:\s*<(?:p|div)(?:\s[^>]*)?>(?:\s|&nbsp;|\u00a0|<br\s*\/?>)*<\/(?:p|div)>\s*)+/i, "")
+      .replace(/(?:\s*<(?:p|div)(?:\s[^>]*)?>(?:\s|&nbsp;|\u00a0|<br\s*\/?>)*<\/(?:p|div)>\s*)+$/i, "")
+      .trim();
+
+    const plain = html
+      .replace(/<br\s*\/?>/gi, "")
+      .replace(/&nbsp;|\u00a0/gi, "")
+      .replace(/<[^>]+>/g, "")
+      .trim();
+
+    if (!plain && !/<img\b/i.test(html)) return "";
+    return html;
+  }
+
   function getHtml() {
-    return editorEl ? editorEl.innerHTML.trim() : "";
+    return editorEl ? cleanHtml(editorEl.innerHTML) : "";
   }
 
   function setHtml(html) {
