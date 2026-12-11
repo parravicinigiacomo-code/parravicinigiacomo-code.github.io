@@ -1,0 +1,897 @@
+/* ==========================================================================
+   GIP-ARC — MOTORE FRONTEND (HOME, ARCHIVIO, SCHEDE DETTAGLIO, CV)
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  const CURRENT_YEAR = "2026";
+  const CONFIG = window.SITE_CONFIG || {};
+  const ALL_ITEMS = Array.isArray(window.ARCHIVIO) ? window.ARCHIVIO : [];
+  const PUBLIC_ITEMS = ALL_ITEMS.filter(item => !item.bozza);
+  const BRAND_SVG = (window.GIPARC_BRAND && window.GIPARC_BRAND.svg) || "";
+
+  let filterState = { anno: CURRENT_YEAR, tipo: "all", tema: "all" };
+  let searchQuery = "";
+  let currentGallery = [];
+  let currentLbIndex = 0;
+  let lbHistoryPushed = false;
+
+  const app = document.getElementById("app");
+  const topbar = document.getElementById("topbar");
+  const topbarBrand = document.getElementById("topbar-brand");
+  const morphLogo = document.getElementById("morph-logo");
+  const searchInput = document.getElementById("search-input");
+
+  if (window.GIPARC_BRAND) {
+    GIPARC_BRAND.mount(topbarBrand);
+    GIPARC_BRAND.mount(morphLogo);
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function getValidEmail() {
+    const em = (CONFIG.email || "").trim();
+    if (!em || /esempio\.com|example\.com/i.test(em)) return "";
+    return em;
+  }
+
+  // Applica voci Navbar e Footer personalizzabili da SITE_CONFIG
+  function applySiteChrome() {
+    const navLabels = CONFIG.navLabels || {};
+    document.querySelectorAll("[data-nav]").forEach(el => {
+      const key = el.dataset.nav;
+      if (key && typeof navLabels[key] === "string" && navLabels[key].trim()) {
+        el.textContent = navLabels[key].trim();
+      }
+    });
+
+    const validEmail = getValidEmail();
+    const defaultLeft = `© ${CURRENT_YEAR} ${CONFIG.nome || "Giacomo Parravicini"}${CONFIG.citta ? " — " + CONFIG.citta : ""}`;
+    const defaultRight = validEmail || "GIP-ARC — Archive & Playground";
+
+    const footerLeft = document.getElementById("footer-left");
+    const footerRight = document.getElementById("footer-right");
+    if (footerLeft) footerLeft.textContent = (CONFIG.footerLeft || "").trim() || defaultLeft;
+    if (footerRight) footerRight.textContent = (CONFIG.footerRight || "").trim() || defaultRight;
+  }
+
+  applySiteChrome();
+
+  // Inserisce punti di a-capo puliti solo dopo separatori tecnici (_, -, /, .)
+  function formatDownloadTitle(str) {
+    return escapeHtml(str).replace(/([_\-/\.])/g, "$1<wbr>");
+  }
+
+  function inferDownloadFormat(dl) {
+    if (dl && typeof dl.formato === "string" && dl.formato.trim()) {
+      return dl.formato.trim().toUpperCase().slice(0, 6);
+    }
+    const candidates = [dl && dl.titolo, dl && dl.url].filter(Boolean);
+    for (const c of candidates) {
+      const m = String(c).match(/\.([a-z0-9]{2,5})(?:[?#].*)?$/i);
+      if (m) return m[1].toUpperCase();
+    }
+    return "";
+  }
+
+  function isSameText(a, b) {
+    return Boolean(a && b && a.trim().toLowerCase() === b.trim().toLowerCase());
+  }
+
+  function hasMeaningfulArticle(html) {
+    if (!html) return false;
+    const stripped = html
+      .replace(/<br\s*\/?>/gi, "")
+      .replace(/&nbsp;/gi, "")
+      .replace(/<[^>]+>/g, "")
+      .trim();
+    return stripped.length > 0 || /<img\b/i.test(html);
+  }
+
+  // ================= SEARCH BAR =================
+  document.getElementById("open-search-btn").addEventListener("click", () => {
+    topbar.classList.add("search-open");
+    syncLogoDock(true);
+    searchInput.focus();
+  });
+
+  function closeSearch() {
+    topbar.classList.remove("search-open");
+    if (searchQuery) {
+      searchQuery = "";
+      searchInput.value = "";
+      router();
+    } else {
+      syncLogoDock(true);
+    }
+  }
+
+  document.getElementById("close-search-btn").addEventListener("click", closeSearch);
+
+  searchInput.addEventListener("input", (e) => {
+    searchQuery = e.target.value.trim().toLowerCase();
+    if (location.hash.startsWith("#item/") || location.hash === "#cv") {
+      location.hash = "#archivio";
+    } else {
+      renderListView(getCurrentSection());
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && topbar.classList.contains("search-open")) closeSearch();
+  });
+
+  // ================= MORPH DISCRETO HERO <-> TOPBAR (MAI FERMO A METÀ) =================
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let isLogoDocked = true;
+  let morphTimeout = 0;
+
+  function clearMorphLayer() {
+    clearTimeout(morphTimeout);
+    morphLogo.classList.remove("is-active");
+    morphLogo.style.transition = "";
+    morphLogo.style.transform = "";
+    topbar.classList.remove("is-morphing");
+  }
+
+  function runDiscreteMorph(toDocked) {
+    const slot = document.getElementById("hero-logo-slot");
+    const heroLink = document.getElementById("hero-logo-inline");
+    if (!slot || !heroLink) return;
+
+    if (reducedMotion) {
+      slot.classList.toggle("is-hidden", toDocked);
+      topbar.classList.toggle("hero-logo-visible", !toDocked);
+      return;
+    }
+
+    const fromRect = toDocked
+      ? heroLink.getBoundingClientRect()
+      : topbarBrand.getBoundingClientRect();
+    const toRect = toDocked
+      ? topbarBrand.getBoundingClientRect()
+      : heroLink.getBoundingClientRect();
+
+    if (!fromRect.width || !toRect.width) {
+      slot.classList.toggle("is-hidden", toDocked);
+      topbar.classList.toggle("hero-logo-visible", !toDocked);
+      return;
+    }
+
+    clearMorphLayer();
+
+    const startTop = Math.max(fromRect.top, -fromRect.height * 0.5);
+    const scale = toRect.width / fromRect.width;
+
+    topbar.classList.add("is-morphing");
+    topbar.classList.toggle("hero-logo-visible", !toDocked);
+    slot.classList.add("is-hidden");
+
+    morphLogo.style.width = `${fromRect.width}px`;
+    morphLogo.style.transition = "none";
+    morphLogo.style.transform = `translate3d(${fromRect.left.toFixed(1)}px, ${startTop.toFixed(1)}px, 0) scale(1)`;
+    morphLogo.classList.add("is-active");
+
+    void morphLogo.offsetWidth;
+
+    morphLogo.style.transition = "transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)";
+    morphLogo.style.transform = `translate3d(${toRect.left.toFixed(1)}px, ${toRect.top.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+
+    morphTimeout = setTimeout(() => {
+      clearMorphLayer();
+      slot.classList.toggle("is-hidden", toDocked);
+      topbar.classList.toggle("hero-logo-visible", !toDocked);
+    }, 370);
+  }
+
+  function syncLogoDock(immediate) {
+    const slot = document.getElementById("hero-logo-slot");
+    if (!slot || topbar.classList.contains("search-open")) {
+      clearMorphLayer();
+      isLogoDocked = true;
+      topbar.classList.remove("hero-logo-visible");
+      return;
+    }
+
+    const y = window.scrollY;
+    const nextDocked = immediate
+      ? y > 64
+      : (isLogoDocked ? y > 36 : y > 72);
+
+    if (immediate) {
+      clearMorphLayer();
+      isLogoDocked = nextDocked;
+      slot.classList.toggle("is-hidden", isLogoDocked);
+      topbar.classList.toggle("hero-logo-visible", !isLogoDocked);
+      return;
+    }
+
+    if (nextDocked !== isLogoDocked) {
+      isLogoDocked = nextDocked;
+      runDiscreteMorph(isLogoDocked);
+    }
+  }
+
+  window.addEventListener("scroll", () => syncLogoDock(false), { passive: true });
+  window.addEventListener("resize", () => syncLogoDock(true));
+
+  // ================= MARQUEE INFINITO =================
+  function buildMarqueeHTML() {
+    if (!PUBLIC_ITEMS.length) return "";
+    const pillsHTML = PUBLIC_ITEMS.map(item => `
+      <a href="#item/${item.id}" class="marquee-pill bg-${item.colore || "grigio"}">
+        <span class="marquee-date notranslate">${escapeHtml(item.data)}</span>
+        <span class="${item.nonTradurreTitolo ? "notranslate" : ""}">${escapeHtml(item.titolo)}</span>
+        <span>· ${escapeHtml(item.tipo)}</span>
+      </a>
+    `).join("");
+    return `
+      <div class="marquee-bar" aria-label="Indice scorrevole">
+        <div class="marquee-track">${pillsHTML}${pillsHTML}</div>
+      </div>
+    `;
+  }
+
+  function getUnique(fieldName) {
+    return [...new Set(PUBLIC_ITEMS.map(item => item[fieldName]).filter(Boolean))];
+  }
+
+  function getCurrentSection() {
+    const h = (location.hash || "#archivio").replace("#", "");
+    return ["archivio", "progetti", "viaggi", "lab", "wip"].includes(h) ? h : "archivio";
+  }
+
+  function setActiveNav(route) {
+    document.querySelectorAll("[data-nav]").forEach(el => {
+      el.classList.toggle("active", el.dataset.nav === route);
+    });
+  }
+
+  function renderTicket(item) {
+    return `
+      <div class="ticket">
+        <div class="ticket-date notranslate">${escapeHtml(item.data)}</div>
+        <div class="ticket-tags">
+          <span class="tag-box">${escapeHtml(item.tipo)}</span>
+          ${item.tema ? `<span class="tag-box">${escapeHtml(item.tema)}</span>` : ""}
+        </div>
+      </div>
+    `;
+  }
+
+  function buildBandInlineVars(item) {
+    const vars = [];
+    if (item.altezzaFascia) vars.push(`--band-h:${item.altezzaFascia}px`);
+    if (item.scalaTitolo) vars.push(`--title-scale:${item.scalaTitolo}`);
+    if (item.dimCopertina) vars.push(`--cover-w:${item.dimCopertina}px`);
+    return vars.length ? `style="${vars.join(";")}"` : "";
+  }
+
+  function getEffectiveAnim(item, isDetail) {
+    const anim = item.animazione || "none";
+    if (!isDetail) return anim;
+    if (!item.animaInDettaglio || anim === "marquee-title") return "none";
+    return anim;
+  }
+
+  function buildAnimAttrs(anim, mode) {
+    if (!anim || anim === "none") return { cssClass: "", dataAttrs: "" };
+    const isCss = window.KineticCatalog ? KineticCatalog.isCssAnim(anim) : true;
+    const cssClass = isCss ? `anim-${anim}` : "";
+    const dataAttrs = `data-anim="${escapeHtml(anim)}" data-anim-mode="${escapeHtml(mode || "auto")}"`;
+    return { cssClass, dataAttrs };
+  }
+
+  function buildTitleHTML(item, tagName, baseClass, effectiveAnim) {
+    const fontClass = `t-${item.stileTitolo || "italic-light"}`;
+    const noTr = item.nonTradurreTitolo ? " notranslate" : "";
+    const safeTitle = escapeHtml(item.titolo);
+    if (effectiveAnim === "marquee-title") {
+      const chunk = `<span>${safeTitle}</span><span>·</span>`;
+      return `<${tagName} class="${baseClass} ${fontClass}${noTr}"><span class="title-marquee-track">${chunk}${chunk}${chunk}${chunk}</span></${tagName}>`;
+    }
+    return `<${tagName} class="${baseClass} ${fontClass}${noTr}">${safeTitle}</${tagName}>`;
+  }
+
+  function buildKineticBgHTML(item, effectiveAnim) {
+    if (effectiveAnim !== "kinetic-bg") return "";
+    const rep = `<span>${escapeHtml(item.titolo)}</span>`.repeat(6);
+    return `<div class="kinetic-bg-wrap notranslate" aria-hidden="true"><div class="kinetic-bg-track">${rep}${rep}</div></div>`;
+  }
+
+  function renderBand(item) {
+    const bgClass = `bg-${item.colore || "grigio"}`;
+    const effectiveAnim = getEffectiveAnim(item, false);
+    const { cssClass, dataAttrs } = buildAnimAttrs(effectiveAnim, item.ritmoAnimazione);
+    const inlineVars = buildBandInlineVars(item);
+    const ratioClass = `ratio-${item.formatoCopertina || "auto"}`;
+    const isFullBleed = item.layout === "fullbleed" && (item.copertina || (item.galleria && item.galleria[0]?.url));
+
+    if (isFullBleed) {
+      const bgImg = item.copertina || item.galleria[0].url;
+      const contrastClass = item.contrastoFoto === "dark" ? "ink-dark" : "ink-light";
+      return `
+        <section class="band band-hero band-fullbleed ${contrastClass} ${cssClass}" ${dataAttrs} ${inlineVars} onclick="location.hash='#item/${item.id}'">
+          <img class="band-bg-photo" src="${bgImg}" alt="${escapeHtml(item.titolo)}" loading="lazy">
+          <div class="band-bg-scrim"></div>
+          ${buildKineticBgHTML(item, effectiveAnim)}
+          ${renderTicket(item)}
+          <div class="band-hero-center">
+            ${buildTitleHTML(item, "h2", "band-title", effectiveAnim)}
+            ${item.sottotitolo ? `<p class="band-subtitle">${escapeHtml(item.sottotitolo)}</p>` : ""}
+          </div>
+          <div></div>
+        </section>
+      `;
+    }
+
+    if (item.layout === "compact") {
+      return `
+        <section class="band band-compact ${bgClass} ${cssClass}" ${dataAttrs} ${inlineVars} onclick="location.hash='#item/${item.id}'">
+          ${buildKineticBgHTML(item, effectiveAnim)}
+          ${renderTicket(item)}
+          ${buildTitleHTML(item, "h2", "compact-title", effectiveAnim)}
+        </section>
+      `;
+    }
+
+    return `
+      <section class="band band-hero ${bgClass} ${cssClass}" ${dataAttrs} ${inlineVars} onclick="location.hash='#item/${item.id}'">
+        ${buildKineticBgHTML(item, effectiveAnim)}
+        ${renderTicket(item)}
+        <div class="band-hero-center">
+          ${item.copertina ? `<img class="hero-thumb ${ratioClass}" src="${item.copertina}" alt="${escapeHtml(item.titolo)}" loading="lazy">` : ""}
+          ${buildTitleHTML(item, "h2", "band-title", effectiveAnim)}
+          ${item.sottotitolo ? `<p class="band-subtitle">${escapeHtml(item.sottotitolo)}</p>` : ""}
+        </div>
+        <div></div>
+      </section>
+    `;
+  }
+
+  function renderFeaturedBlock() {
+    const featId = CONFIG.featuredId;
+    if (!featId) return "";
+    const item = PUBLIC_ITEMS.find(x => x.id === featId);
+    if (!item) return "";
+
+    const imgUrl = item.copertina || (item.galleria && item.galleria[0]?.url) || "";
+    const bgClass = `bg-${CONFIG.featuredColor || "bianco"}`;
+    const label = CONFIG.featuredLabel || "In evidenza";
+    const layout = CONFIG.featuredLayout || "split-left";
+    const layoutClass = layout === "split-left" ? "" : `feat-${layout}`;
+    const titleFontClass = CONFIG.featuredTitleStyle ? `t-${CONFIG.featuredTitleStyle}` : "";
+    const noTr = item.nonTradurreTitolo ? " notranslate" : "";
+    const coverRatioClass = CONFIG.featuredCoverRatio ? `ratio-${CONFIG.featuredCoverRatio}` : "";
+    const showAbstract = CONFIG.featuredShowAbstract !== false;
+    const featStyle = CONFIG.featuredHeight ? `style="--feat-h:${CONFIG.featuredHeight}px;"` : "";
+    const showCaption = Boolean(item.didascaliaCopertina) && !isSameText(item.didascaliaCopertina, item.titolo);
+
+    if (layout === "fullbleed" && imgUrl) {
+      return `
+        <section class="featured-section feat-fullbleed" ${featStyle} onclick="location.hash='#item/${item.id}'">
+          <img class="band-bg-photo" src="${imgUrl}" alt="${escapeHtml(item.titolo)}">
+          <div class="band-bg-scrim"></div>
+          <div class="featured-grid">
+            <div class="featured-content">
+              <div class="featured-meta-row">
+                <span class="featured-pill">${escapeHtml(label)}</span>
+                <span class="notranslate">${escapeHtml(item.data)}</span>
+              </div>
+              <h2 class="featured-title ${titleFontClass}${noTr}">${escapeHtml(item.titolo)}</h2>
+              ${showAbstract && item.abstract ? `<p class="featured-abstract">${escapeHtml(item.abstract)}</p>` : ""}
+              <span class="btn-black">Esplora progetto →</span>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    return `
+      <section class="featured-section ${bgClass} ${layoutClass}" ${featStyle} onclick="location.hash='#item/${item.id}'">
+        <div class="featured-grid">
+          ${imgUrl ? `
+            <div class="featured-media">
+              <div class="featured-media-frame ${coverRatioClass}">
+                <img src="${imgUrl}" alt="${escapeHtml(item.titolo)}">
+              </div>
+              ${showCaption ? `<div class="featured-caption">${escapeHtml(item.didascaliaCopertina)}</div>` : ""}
+            </div>
+          ` : ""}
+          <div class="featured-content" ${!imgUrl ? 'style="grid-column:1/-1;"' : ""}>
+            <div class="featured-meta-row">
+              <span class="featured-pill">${escapeHtml(label)}</span>
+              <span class="notranslate">${escapeHtml(item.data)}</span>
+            </div>
+            <h2 class="featured-title ${titleFontClass}${noTr}">${escapeHtml(item.titolo)}</h2>
+            ${showAbstract && item.abstract ? `<p class="featured-abstract">${escapeHtml(item.abstract)}</p>` : ""}
+            <span class="btn-black">Esplora progetto →</span>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  // ================= VISTE LISTA PRINCIPALI =================
+  function renderListView(section, animateCountBump) {
+    if (window.KineticEngine) KineticEngine.destroy(app);
+    setActiveNav(section);
+
+    let baseItems = PUBLIC_ITEMS;
+    if (!searchQuery) {
+      if (section === "progetti") baseItems = PUBLIC_ITEMS.filter(i => ["Progetto Uni", "Personale"].includes(i.tipo));
+      if (section === "viaggi") baseItems = PUBLIC_ITEMS.filter(i => i.tipo === "Viaggio");
+      if (section === "lab") baseItems = PUBLIC_ITEMS.filter(i => ["Codice / App", "Making"].includes(i.tipo));
+      if (section === "wip") baseItems = PUBLIC_ITEMS.filter(i => i.tipo === "Idea / WIP" || (i.stato && i.stato.toLowerCase().includes("wip")));
+    }
+
+    const filtered = baseItems.filter(item => {
+      if (searchQuery) {
+        const hay = [
+          item.titolo, item.sottotitolo, item.abstract,
+          item.tipo, item.tema, item.luogo, item.strumenti
+        ].join(" ").toLowerCase();
+        if (!hay.includes(searchQuery)) return false;
+      }
+      if (filterState.anno !== "all" && item.anno !== filterState.anno) return false;
+      if (filterState.tipo !== "all" && item.tipo !== filterState.tipo) return false;
+      if (filterState.tema !== "all" && item.tema !== filterState.tema) return false;
+      return true;
+    });
+
+    const years = [...new Set([CURRENT_YEAR, ...getUnique("anno")])].sort().reverse();
+    const types = getUnique("tipo");
+    const themes = getUnique("tema");
+
+    const introText = CONFIG.intro_it || CONFIG.intro || "";
+    const ownerUpper = (CONFIG.nome || "GIACOMO PARRAVICINI").toUpperCase();
+    const heroEyebrow = (CONFIG.heroEyebrow || "").trim() || `BY ${ownerUpper} — ARCHIVE & PLAYGROUND`;
+
+    const archiveHeroHTML = section === "archivio" && !searchQuery ? `
+      <section class="archive-hero">
+        <div class="archive-hero-grid">
+          <div class="archive-hero-logo-slot" id="hero-logo-slot">
+            <a href="#archivio" class="hero-brand-link giparc-trigger notranslate" id="hero-logo-inline" aria-label="GIP-ARC">${BRAND_SVG}</a>
+          </div>
+          <div class="archive-hero-copy">
+            <div class="archive-eyebrow notranslate">${escapeHtml(heroEyebrow)}</div>
+            ${introText ? `<p class="intro-text">${escapeHtml(introText)}</p>` : ""}
+          </div>
+        </div>
+      </section>
+      ${buildMarqueeHTML()}
+      ${renderFeaturedBlock()}
+    ` : "";
+
+    const openGlobeBtn = section === "viaggi" ? `
+      <a href="mappamondo.html" class="btn-black">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="2" y1="12" x2="22" y2="12"></line>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+        </svg>
+        Mappamondo 3D ↗
+      </a>
+    ` : "";
+
+    app.innerHTML = `
+      ${archiveHeroHTML}
+
+      <div class="filter-bar">
+        <select class="filter-select" id="f-anno">
+          ${years.map(y => `<option value="${escapeHtml(y)}" ${filterState.anno === y ? "selected" : ""}>${escapeHtml(y)}</option>`).join("")}
+          <option value="all" ${filterState.anno === "all" ? "selected" : ""}>Tutti gli anni</option>
+        </select>
+
+        ${section === "archivio" ? `
+        <select class="filter-select" id="f-tipo">
+          <option value="all">Tipo</option>
+          ${types.map(tp => `<option value="${escapeHtml(tp)}" ${filterState.tipo === tp ? "selected" : ""}>${escapeHtml(tp)}</option>`).join("")}
+        </select>` : ""}
+
+        <select class="filter-select" id="f-tema">
+          <option value="all">Tema</option>
+          ${themes.map(th => `<option value="${escapeHtml(th)}" ${filterState.tema === th ? "selected" : ""}>${escapeHtml(th)}</option>`).join("")}
+        </select>
+
+        <div class="filter-right">
+          <span class="filter-count" id="filter-count">
+            ${searchQuery ? `Risultati per "${escapeHtml(searchQuery)}" · ` : ""}${filtered.length} elementi
+          </span>
+          ${openGlobeBtn}
+        </div>
+      </div>
+
+      <main>
+        ${filtered.length ? filtered.map(renderBand).join("") : `<div class="empty-state">Nessun elemento trovato.</div>`}
+      </main>
+    `;
+
+    document.getElementById("f-anno").addEventListener("change", e => {
+      filterState.anno = e.target.value;
+      renderListView(section, true);
+    });
+    const fTipo = document.getElementById("f-tipo");
+    if (fTipo) fTipo.addEventListener("change", e => {
+      filterState.tipo = e.target.value;
+      renderListView(section, true);
+    });
+    document.getElementById("f-tema").addEventListener("change", e => {
+      filterState.tema = e.target.value;
+      renderListView(section, true);
+    });
+
+    if (animateCountBump && window.KineticEngine) {
+      KineticEngine.bump(document.getElementById("filter-count"));
+    }
+
+    requestAnimationFrame(() => {
+      syncLogoDock(true);
+      if (window.KineticEngine) KineticEngine.init(app);
+    });
+  }
+
+  // ================= SCHEDA DETTAGLIO POST =================
+  function renderDetailView(id) {
+    if (window.KineticEngine) KineticEngine.destroy(app);
+    const item = ALL_ITEMS.find(x => x.id === id);
+    if (!item) { location.hash = "#archivio"; return; }
+    setActiveNav("");
+
+    const bgClass = `bg-${item.colore || "grigio"}`;
+    const effectiveAnim = getEffectiveAnim(item, true);
+    const { cssClass, dataAttrs } = buildAnimAttrs(effectiveAnim, item.ritmoAnimazione);
+    const ratioClass = `ratio-${item.formatoCopertina || "auto"}`;
+    const showCover = Boolean(item.copertina) && item.layout !== "compact";
+    const isFullBleed = item.layout === "fullbleed" && Boolean(item.copertina);
+    const contrastClass = item.contrastoFoto === "dark" ? "ink-dark" : "ink-light";
+    const showDetailCaption = showCover && Boolean(item.didascaliaCopertina) && !isSameText(item.didascaliaCopertina, item.titolo);
+    const showAbstract = Boolean(item.abstract) && !isSameText(item.abstract, item.sottotitolo);
+
+    const rawArticleHTML = item.testoHtml
+      ? item.testoHtml
+      : (item.testo || []).map(p => `<p>${p}</p>`).join("");
+    const hasArticle = hasMeaningfulArticle(rawArticleHTML);
+
+    currentGallery = item.galleria || [];
+    const galleryFitClass = item.stileGalleria === "contain" ? "fit-contain" : "";
+
+    const galleryHTML = currentGallery.length ? `
+      <section class="section-divider">
+        <h3 class="section-heading">Galleria (${currentGallery.length})</h3>
+        <div class="gallery-grid ${galleryFitClass}">
+          ${currentGallery.map((img, idx) => `
+            <figure class="gallery-item" onclick="openLightbox(${idx})">
+              <div class="gallery-img-wrap">
+                <img src="${img.url}" alt="${escapeHtml(img.caption || item.titolo)}" loading="lazy">
+              </div>
+              ${img.caption ? `<figcaption class="gallery-cap">${escapeHtml(img.caption)}</figcaption>` : ""}
+            </figure>
+          `).join("")}
+        </div>
+      </section>
+    ` : "";
+
+    const downloadsHTML = item.downloads && item.downloads.length ? `
+      <section class="section-divider">
+        <h3 class="section-heading">Materiali &amp; Download</h3>
+        <div class="download-grid">
+          ${item.downloads.map(dl => {
+            const fmt = inferDownloadFormat(dl);
+            return `
+              <div class="dl-card ${bgClass}">
+                <div class="dl-meta notranslate">
+                  <span>${escapeHtml(dl.data || item.data)}</span>
+                  <span>${escapeHtml(dl.peso || "File")}</span>
+                  ${fmt ? `<span class="dl-format"><b>${escapeHtml(fmt)}</b></span>` : ""}
+                </div>
+                <div class="dl-title">${formatDownloadTitle(dl.titolo)}</div>
+                <a class="dl-btn" href="${dl.url}" target="_blank" rel="noopener">Download ↓</a>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </section>
+    ` : "";
+
+    const demoHTML = item.demoUrl ? `
+      <section class="section-divider">
+        <h3 class="section-heading">Anteprima interattiva</h3>
+        <div style="border:1px solid var(--line);border-radius:var(--r-xl);overflow:hidden;background:#fff;">
+          <iframe src="${item.demoUrl}" style="width:100%;height:540px;border:0;display:block;" loading="lazy"></iframe>
+        </div>
+      </section>
+    ` : "";
+
+    const codeHTML = item.codice ? `
+      <section class="section-divider">
+        <h3 class="section-heading">Codice / Script</h3>
+        <pre class="notranslate" style="background:#141414;color:#f3f3f3;padding:20px;border-radius:var(--r-lg);overflow-x:auto;font-family:'IBM Plex Mono',monospace;font-size:0.82rem;line-height:1.5;"><code>${escapeHtml(item.codice)}</code></pre>
+      </section>
+    ` : "";
+
+    app.innerHTML = `
+      <section class="detail-hero ${isFullBleed ? `band-fullbleed ${contrastClass}` : bgClass} ${!showCover ? "no-cover" : ""} ${cssClass}" ${dataAttrs} ${buildBandInlineVars(item)}>
+        ${isFullBleed ? `<img class="band-bg-photo" src="${item.copertina}" alt="${escapeHtml(item.titolo)}"><div class="band-bg-scrim"></div>` : ""}
+        ${buildKineticBgHTML(item, effectiveAnim)}
+        <div class="detail-hero-top">
+          ${renderTicket(item)}
+          <a href="#archivio" class="btn-black">← Indice</a>
+        </div>
+        <div class="band-hero-center">
+          ${showCover && !isFullBleed ? `<img class="hero-thumb ${ratioClass}" src="${item.copertina}" alt="${escapeHtml(item.titolo)}">` : ""}
+          ${buildTitleHTML(item, "h1", "band-title", effectiveAnim)}
+          ${item.sottotitolo ? `<p class="band-subtitle">${escapeHtml(item.sottotitolo)}</p>` : ""}
+        </div>
+        <div class="detail-caption">${showDetailCaption ? escapeHtml(item.didascaliaCopertina) : ""}</div>
+      </section>
+
+      <article class="detail-container">
+        ${showAbstract ? `<p class="detail-abstract">${escapeHtml(item.abstract)}</p>` : ""}
+
+        <div class="detail-grid ${!hasArticle ? "is-no-article" : ""}">
+          ${hasArticle ? `
+            <div class="article-wrap" id="article-wrap">
+              <div class="article-body" id="article-body">
+                ${rawArticleHTML}
+              </div>
+              <div class="article-toggle-bar" id="article-toggle-bar" style="display:none;">
+                <button type="button" class="article-toggle-btn" id="article-toggle-btn" aria-expanded="false">
+                  <span id="article-toggle-label">Leggi tutto</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          ` : ""}
+
+          <aside class="dashboard ${hasArticle ? "is-sticky" : ""}">
+            <div class="dash-row">
+              <span class="dash-label">Stato</span>
+              <span class="dash-val"><span class="tag-box">${escapeHtml(item.stato || "—")}</span></span>
+            </div>
+            <div class="dash-row">
+              <span class="dash-label">Data</span>
+              <span class="dash-val is-mono notranslate">${escapeHtml(item.data)}</span>
+            </div>
+            <div class="dash-row">
+              <span class="dash-label">Tipo</span>
+              <span class="dash-val">
+                <span class="tag-box">${escapeHtml(item.tipo)}</span>
+                ${item.tema ? `<span class="tag-box">${escapeHtml(item.tema)}</span>` : ""}
+              </span>
+            </div>
+            ${item.luogo ? `
+            <div class="dash-row">
+              <span class="dash-label">Luogo</span>
+              <span class="dash-val">${escapeHtml(item.luogo)}</span>
+            </div>` : ""}
+            ${item.strumenti ? `
+            <div class="dash-row">
+              <span class="dash-label">Strumenti</span>
+              <span class="dash-val">${escapeHtml(item.strumenti)}</span>
+            </div>` : ""}
+          </aside>
+        </div>
+
+        ${galleryHTML}
+        ${downloadsHTML}
+        ${demoHTML}
+        ${codeHTML}
+      </article>
+    `;
+
+    // Attiva la tendina Espandi/Comprimi solo se l'articolo supera l'altezza soglia
+    if (hasArticle) {
+      requestAnimationFrame(() => {
+        const wrap = document.getElementById("article-wrap");
+        const body = document.getElementById("article-body");
+        const bar = document.getElementById("article-toggle-bar");
+        const btn = document.getElementById("article-toggle-btn");
+        const lbl = document.getElementById("article-toggle-label");
+        if (wrap && body && bar && btn && lbl && body.scrollHeight > 460) {
+          wrap.classList.add("is-collapsible");
+          bar.style.display = "flex";
+          btn.addEventListener("click", () => {
+            const expanded = wrap.classList.toggle("is-expanded");
+            btn.setAttribute("aria-expanded", String(expanded));
+            lbl.textContent = expanded ? "Comprimi testo" : "Leggi tutto";
+            if (!expanded) {
+              const rect = wrap.getBoundingClientRect();
+              if (rect.top < 80) {
+                wrap.scrollIntoView({ behavior: "smooth", block: "start" });
+              }
+            }
+          });
+        }
+      });
+    }
+
+    window.scrollTo(0, 0);
+    syncLogoDock(true);
+    if (window.KineticEngine) KineticEngine.init(app);
+  }
+
+  // ================= CV / INFO (STANDBY WIP DI DEFAULT) =================
+  function renderCVView() {
+    if (window.KineticEngine) KineticEngine.destroy(app);
+    setActiveNav("cv");
+    const validEmail = getValidEmail();
+
+    if (CONFIG.cvAttivo !== true) {
+      app.innerHTML = `
+        <section class="wip-stage">
+          <span class="wip-badge">
+            <span class="wip-dot" aria-hidden="true">
+              <span class="ka-ping-ring"></span>
+              <span class="ka-ping-ring delay"></span>
+            </span>
+            Work in Progress
+          </span>
+          <h1 class="wip-title">CV / Info in aggiornamento.</h1>
+          <p class="wip-text">
+            Questa sezione è attualmente in fase di impaginazione. Nel frattempo puoi esplorare
+            l'archivio completo di progetti, sperimentazioni e viaggi.
+          </p>
+          <div class="wip-actions">
+            <a href="#archivio" class="btn-black">← Torna all'Archivio</a>
+            ${validEmail ? `<a href="mailto:${escapeHtml(validEmail)}" class="btn-black" style="background:#fff;color:var(--ink);">Scrivi una mail ↗</a>` : ""}
+          </div>
+        </section>
+      `;
+      window.scrollTo(0, 0);
+      syncLogoDock(true);
+      return;
+    }
+
+    const cv = window.CV_DATA || {};
+    const cvIntro = cv.intro_it || cv.intro || "";
+    const sezioni = Array.isArray(cv.sezioni) ? cv.sezioni : [];
+
+    app.innerHTML = `
+      <section class="detail-hero bg-grigio no-cover">
+        <div class="detail-hero-top">
+          <div class="ticket">
+            <div class="ticket-date notranslate">Aggiornato ${escapeHtml(cv.pdfData || "12.2026")}</div>
+            <div class="ticket-tags"><span class="tag-box">Curriculum</span><span class="tag-box">Info</span></div>
+          </div>
+          <a href="#archivio" class="btn-black">← Indice</a>
+        </div>
+        <div class="band-hero-center" style="margin: 16px auto 24px;">
+          <h1 class="band-title t-heavy-caps">CV / INFO</h1>
+        </div>
+        <div></div>
+      </section>
+
+      <article class="detail-container">
+        <p class="detail-abstract">${escapeHtml(cvIntro)}</p>
+
+        <div class="detail-grid">
+          <div>
+            ${sezioni.map(sec => `
+              <div style="margin-bottom: 42px;">
+                <h3 class="section-heading">${escapeHtml(sec.titolo_it || sec.titolo || "")}</h3>
+                <div class="dashboard">
+                  ${(sec.righe || []).map(r => `
+                    <div class="dash-row">
+                      <span class="dash-label">${escapeHtml(r.sinistra || "")}</span>
+                      <span class="dash-val">${escapeHtml(r.destra_it || r.destra || "")}</span>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          <div>
+            <div class="dl-card bg-giallo">
+              <div class="dl-meta notranslate">
+                <span>${escapeHtml(cv.pdfData || "12.2026")}</span>
+                <span>${escapeHtml(cv.pdfPeso || "PDF")}</span>
+                <span class="dl-format"><b>PDF</b></span>
+              </div>
+              <div class="dl-title">Curriculum Vitae — ${escapeHtml(CONFIG.nome || "Giacomo Parravicini")}</div>
+              <a class="dl-btn" href="${cv.pdfUrl || "#"}" target="_blank" rel="noopener">Download CV.pdf ↓</a>
+            </div>
+          </div>
+        </div>
+      </article>
+    `;
+    window.scrollTo(0, 0);
+    syncLogoDock(true);
+  }
+
+  // ================= LIGHTBOX CON SUPPORTO TASTO INDIETRO / SWIPE =================
+  const lb = document.getElementById("lightbox");
+  const lbImg = document.getElementById("lb-img");
+  const lbCap = document.getElementById("lb-cap");
+
+  function closeLightboxUI() {
+    lb.classList.remove("open");
+    document.body.style.overflow = "";
+    lbHistoryPushed = false;
+  }
+
+  function requestCloseLightbox() {
+    if (!lb.classList.contains("open")) return;
+    if (lbHistoryPushed && history.state && history.state.giparcLightbox) {
+      history.back();
+    } else {
+      closeLightboxUI();
+    }
+  }
+
+  window.openLightbox = function(index) {
+    currentLbIndex = index;
+    updateLightbox();
+    if (!lb.classList.contains("open")) {
+      lb.classList.add("open");
+      document.body.style.overflow = "hidden";
+      history.pushState({ giparcLightbox: true }, "", location.href);
+      lbHistoryPushed = true;
+    }
+  };
+
+  function updateLightbox() {
+    const item = currentGallery[currentLbIndex];
+    if (!item) return;
+    lbImg.src = item.url;
+    lbCap.textContent = `${currentLbIndex + 1} / ${currentGallery.length}${item.caption ? " — " + item.caption : ""}`;
+  }
+
+  document.getElementById("lb-close").onclick = requestCloseLightbox;
+  lb.addEventListener("click", (e) => {
+    if (e.target === lb) requestCloseLightbox();
+  });
+  document.getElementById("lb-prev").onclick = (e) => {
+    e.stopPropagation();
+    currentLbIndex = (currentLbIndex - 1 + currentGallery.length) % currentGallery.length;
+    updateLightbox();
+  };
+  document.getElementById("lb-next").onclick = (e) => {
+    e.stopPropagation();
+    currentLbIndex = (currentLbIndex + 1) % currentGallery.length;
+    updateLightbox();
+  };
+
+  window.addEventListener("popstate", (e) => {
+    if (lb.classList.contains("open") && !(e.state && e.state.giparcLightbox)) {
+      closeLightboxUI();
+    }
+  });
+
+  document.addEventListener("keydown", e => {
+    if (!lb.classList.contains("open")) return;
+    if (e.key === "Escape") requestCloseLightbox();
+    if (e.key === "ArrowLeft") document.getElementById("lb-prev").click();
+    if (e.key === "ArrowRight") document.getElementById("lb-next").click();
+  });
+
+  // ================= ROUTER =================
+  function router() {
+    if (lb.classList.contains("open")) closeLightboxUI();
+    const hash = location.hash || "#archivio";
+    if (hash.startsWith("#item/")) {
+      renderDetailView(hash.replace("#item/", ""));
+    } else if (hash === "#cv") {
+      renderCVView();
+    } else if (["#progetti", "#viaggi", "#lab", "#wip"].includes(hash)) {
+      filterState = { anno: CURRENT_YEAR, tipo: "all", tema: "all" };
+      renderListView(hash.replace("#", ""));
+    } else {
+      renderListView("archivio");
+    }
+  }
+
+  window.addEventListener("hashchange", router);
+  if (window.SiteTranslator) SiteTranslator.init();
+  router();
+})();
