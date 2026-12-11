@@ -1,5 +1,6 @@
 /* ==========================================================================
-   MOTORE DI TRADUZIONE AUTOMATICA MULTILINGUA (IT, EN, FR, NL, DE, ES)
+   MOTORE DI TRADUZIONE AUTOMATICA MULTILINGUA
+   (IT, EN, FR, PT, ES, DE, NL, SV, JA, ZH)
    ========================================================================== */
 
 (function () {
@@ -7,9 +8,13 @@
     { code: "it", label: "Italiano", short: "IT" },
     { code: "en", label: "English", short: "EN" },
     { code: "fr", label: "Français", short: "FR" },
-    { code: "nl", label: "Nederlands", short: "NL" },
+    { code: "pt", label: "Português", short: "PT" },
+    { code: "es", label: "Español", short: "ES" },
     { code: "de", label: "Deutsch", short: "DE" },
-    { code: "es", label: "Español", short: "ES" }
+    { code: "nl", label: "Nederlands", short: "NL" },
+    { code: "sv", label: "Svenska", short: "SV" },
+    { code: "ja", label: "日本語", short: "JA" },
+    { code: "zh-CN", label: "中文", short: "ZH" }
   ];
 
   let currentLang = localStorage.getItem("site_lang") || "it";
@@ -48,6 +53,10 @@
         left: -9999px;
         opacity: 0;
         pointer-events: none;
+      }
+      #lang-menu {
+        max-height: min(320px, 65vh);
+        overflow-y: auto;
       }
     `;
     document.head.appendChild(style);
