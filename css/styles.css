@@ -117,7 +117,6 @@ body {
   align-items: center;
   text-decoration: none;
   flex-shrink: 0;
-  transition: opacity 0.16s ease;
 }
 
 .brand img {
@@ -126,15 +125,22 @@ body {
   display: block;
 }
 
+/* Dimensioni esatte (rapporto 442/104 = 4.25) così il box non collassa mai */
 .brand .giparc-logo {
   height: 20px;
-  width: auto;
+  width: 85px;
+  flex-shrink: 0;
 }
 
-/* Nasconde il brand in topbar quando il logo vive in Hero o durante il volo */
+/* Evita il bug compositing GPU di Chrome/Edge sugli SVG <g> dentro topbar sticky */
+.giparc-trigger .giparc-logo .giparc-letter {
+  will-change: auto;
+}
+
+/* Scambio istantaneo senza dissolvenza: zero doppio logo e zero sparizioni */
 .topbar.hero-logo-visible .brand,
 .topbar.is-morphing .brand {
-  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
 }
 
@@ -149,10 +155,16 @@ body {
   color: var(--ink);
   display: none;
   pointer-events: none;
+}
+.giparc-morph-layer.is-active {
+  display: block;
   will-change: transform;
 }
-.giparc-morph-layer.is-active { display: block; }
-.giparc-morph-layer .giparc-logo { width: 100%; height: auto; }
+.giparc-morph-layer .giparc-logo {
+  width: 100%;
+  height: auto;
+  display: block;
+}
 
 .nav-links {
   display: flex;
@@ -401,14 +413,13 @@ body {
   width: 100%;
   color: var(--ink);
   text-decoration: none;
-  transition: opacity 0.12s ease;
 }
 .hero-brand-link .giparc-logo {
   width: 100%;
   height: auto;
 }
 .archive-hero-logo-slot.is-hidden .hero-brand-link {
-  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
 }
 
@@ -1004,7 +1015,7 @@ body {
 .article-body ul, .article-body ol { margin: 0 0 20px 22px; }
 .article-body li { margin-bottom: 7px; padding-left: 4px; }
 
-/* Varianti simboli editoriali per liste puntate (pronte per Editor Pro) */
+/* Varianti simboli editoriali per liste puntate */
 .article-body ul.list-dash,
 .article-body ul.list-square,
 .article-body ul.list-arrow {
@@ -1113,7 +1124,7 @@ body {
 .section-divider { margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--ink); }
 .section-heading { font-family: "DM Sans", sans-serif; font-size: 1.4rem; font-weight: 700; margin-bottom: 24px; letter-spacing: -0.02em; }
 
-/* Galleria con cornice leggera (preserva griglia anche per render CAD su sfondo bianco) */
+/* Galleria con cornice leggera */
 .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
 .gallery-item { cursor: zoom-in; }
 .gallery-img-wrap {
@@ -1138,7 +1149,7 @@ body {
 .gallery-item:hover .gallery-img-wrap img { transform: scale(1.03); }
 .gallery-cap { font-size: 0.78rem; color: var(--muted); padding: 8px 2px 4px; background: #ffffff; }
 
-/* Card Materiali & Download — Cornice nitida anche su bianco + badge formato + a-capo pulito */
+/* Card Materiali & Download */
 .download-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -1355,7 +1366,7 @@ footer {
 
   .brand { order: 1; padding-bottom: 10px; }
   .brand img { height: 15px; }
-  .brand .giparc-logo { height: 17px; }
+  .brand .giparc-logo { height: 17px; width: 72.25px; }
   .topbar-right { order: 2; gap: 6px; padding-bottom: 10px; }
   .icon-btn { width: 32px; height: 32px; }
   .lang-btn { height: 32px; padding: 0 9px; font-size: 0.76rem; }
