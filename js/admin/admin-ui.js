@@ -1,0 +1,1224 @@
+/* ==========================================================================
+   GIP-ARC — ADMIN UI, SUB-TABS, MEDIA, POSTS, SITO & CV, PUBLISH
+   File: js/admin/admin-ui.js
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  const Core = window.AdminCore;
+  const Preview = window.AdminPreview;
+  const Editor = window.AdminEditor;
+  const { state, $, esc, showToast } = Core;
+
+  /* ================= 1. POPOLAMENTO CONTROLLI ================= */
+  function buildSelectsAndSwatches() {
+    if (window.GIPARC_BRAND) {
+      window.GIPARC_BRAND.mount("admin-brand-logo");
+    }
+
+    const fontOptions = Core.FONT_STYLES.map(f => `<option value="${f.id}">${f.label}</option>`).join("");
+    $("p-font").innerHTML = fontOptions;
+    $("s-feat-font").innerHTML = `<option value="">Default (Inter Heavy)</option>${fontOptions}`;
+
+    $("p-stato").innerHTML = Core.STATO_OPTIONS.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+
+    const groups = window.KineticCatalog
+      ? window.KineticCatalog.GROUPS
+      : [{ group: "Base", items: [{ id: "none", label: "Nessuna" }] }];
+    $("p-anim").innerHTML = groups.map(g => `
+      <optgroup label="${esc(g.group)}">
+        ${g.items.map(it => `<option value="${it.id}">${esc(it.label)}</option>`).join("")}
+      </optgroup>
+    `).join("");
+
+    const modes = window.KineticCatalog
+      ? window.KineticCatalog.MODES
+      : [{ id: "auto", label: "Automatico" }];
+    $("p-anim-mode").innerHTML = modes.map(m => `<option value="${m.id}">${esc(m.label)}</option>`).join("");
+
+    $("p-color-grid").innerHTML = Core.KANAL_COLORS.map(c => `
+      <button type="button" class="swatch-btn" data-color="${c.id}" title="${c.label}" style="background:${c.hex};"></button>
+    `).join("");
+    $("p-color-grid").querySelectorAll(".swatch-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.color = btn.dataset.color;
+        syncColorSwatches("p-color-grid", "p-color-label", state.color);
+        Preview.renderPostPreview(true);
+      });
+    });
+
+    $("s-feat-color-grid").innerHTML = Core.KANAL_COLORS.map(c => `
+      <button type="button" class="swatch-btn" data-color="${c.id}" title="${c.label}" style="background:${c.hex};"></button>
+    `).join("");
+    $("s-feat-color-grid").querySelectorAll(".swatch-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.siteFeatColor = btn.dataset.color;
+        syncColorSwatches("s-feat-color-grid", "s-feat-color-label", state.siteFeatColor);
+        Preview.renderSitePreview();
+      });
+    });
+  }
+
+  function syncColorSwatches(gridId, labelId, activeId) {
+    $(labelId).textContent = activeId;
+    $(gridId).querySelectorAll(".swatch-btn").forEach(btn => {
+      btn.classList.toggle("is-active", btn.dataset.color === activeId);
+    });
+  }
+
+  function setLayoutChoice(layoutId, autoPreview = true) {
+    state.layout = layoutId || "hero";
+    $("p-layout").value = state.layout;
+    $("layout-picker").querySelectorAll(".layout-opt").forEach(btn => {
+      btn.classList.toggle("is-active", btn.dataset.layout === state.layout);
+    });
+    if (autoPreview) {
+      Preview.setPostPreviewMode("band", false);
+      Preview.renderPostPreview(true);
+    }
+  }
+
+  function switchEditorSubtab(subId) {
+    state.editorSubtab = subId;
+    $("editor-subtabs").querySelectorAll(".subtab-btn").forEach(btn => {
+      btn.classList.toggle("is-active", btn.dataset.subtab === subId);
+    });
+    document.querySelectorAll(".editor-subpane").forEach(pane => {
+      pane.classList.toggle("is-active", pane.id === `subpane-${subId}`);
+    });
+    if (subId === "style") {
+      Preview.setPostPreviewMode("band", true);
+    }
+  }
+
+  function syncEditingContextUI(titleText) {
+    const isEdit = Boolean(state.isEditingExisting);
+    $("edit-context-banner").classList.toggle("is-hidden", !isEdit);
+    $("mode-grid").classList.toggle("is-hidden", isEdit);
+    if (isEdit) {
+      $("ecb-title").textContent = titleText || $("p-titolo").value.trim() || $("p-id").value;
+      $("editing-indicator").textContent = "Modifica in corso";
+      $("btn-clear-post").textContent = "Annulla modifica";
+    } else {
+      $("editing-indicator").textContent = "Nuovo post";
+      $("btn-clear-post").textContent = "Pulisci campi";
+    }
+  }
+
+  /* ================= 2. FOTO, QUALITÀ, EXIF GPS & DRAG-DROP ================= */
+  async function compressImageFile(file) {
+    const presetKey = $("p-img-quality").value || "standard";
+    const { maxDim, q } = Core.QUALITY_PRESETS[presetKey] || Core.QUALITY_PRESETS.standard;
+    const isPng = file.type === "image/png";
+
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = reject;
+      el.src = dataUrl;
+    });
+
+    let { width, height } = img;
+    if (width > maxDim || height > maxDim) {
+      const ratio = Math.min(maxDim / width, maxDim / height);
+      width = Math.round(width * ratio);
+      height = Math.round(height * ratio);
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, width, height);
+
+    const outMime = isPng ? "image/png" : "image/jpeg";
+    const outDataUrl = canvas.toDataURL(outMime, isPng ? undefined : q);
+    const base64 = outDataUrl.split(",")[1];
+    const ext = isPng ? "png" : "jpg";
+    const baseName = Core.safeFileName(file.name.replace(/\.[^.]+$/, "")) || "foto";
+    const uniq = Math.random().toString(36).slice(2, 6);
+
+    return {
+      previewUrl: outDataUrl,
+      base64,
+      filename: `${baseName}-${uniq}.${ext}`
+    };
+  }
+
+  async function handleImageFiles(fileList) {
+    const files = Array.from(fileList || []).filter(f => f.type.startsWith("image/"));
+    if (!files.length) return;
+    showToast(`Ottimizzazione di ${files.length} foto in corso...`);
+
+    for (const file of files) {
+      let gps = null;
+      try {
+        if (window.exifr && window.exifr.gps) {
+          const g = await window.exifr.gps(file);
+          if (g && Number.isFinite(g.latitude) && Number.isFinite(g.longitude)) {
+            gps = { lat: g.latitude, lng: g.longitude };
+          }
+        }
+      } catch (_) {}
+
+      const processed = await compressImageFile(file);
+      state.gallery.push({
+        url: processed.previewUrl,
+        caption: "",
+        isCover: state.gallery.length === 0,
+        lat: gps ? gps.lat : null,
+        lng: gps ? gps.lng : null,
+        needsUpload: true,
+        base64: processed.base64,
+        filename: processed.filename
+      });
+
+      if (gps && !$("p-lat").value.trim()) {
+        $("p-lat").value = gps.lat.toFixed(5);
+        $("p-lng").value = gps.lng.toFixed(5);
+      }
+    }
+
+    renderGalleryUI();
+    Preview.renderPostPreview(true);
+    showToast(`${files.length} foto pronte per la pubblicazione`, "ok");
+  }
+
+  function updateMediaSubtabBadge() {
+    const total = state.gallery.length + state.downloads.length;
+    const badge = $("subtab-media-count");
+    if (badge) badge.textContent = String(total);
+  }
+
+  function renderGalleryUI() {
+    $("gallery-count-pill").textContent = String(state.gallery.length);
+    updateMediaSubtabBadge();
+    const list = $("gallery-list");
+    if (!state.gallery.length) {
+      list.innerHTML = `<div style="grid-column:1/-1;font-size:0.78rem;color:var(--muted);text-align:center;padding:8px 0;">Nessuna immagine caricata.</div>`;
+      return;
+    }
+
+    list.innerHTML = state.gallery.map((g, idx) => `
+      <div class="adm-photo-card ${g.isCover ? "is-cover" : ""}" draggable="true" data-gidx="${idx}">
+        <div class="adm-photo-thumb">
+          <img src="${g.url}" alt="">
+          ${g.isCover ? `<span class="photo-badge-cover">Copertina</span>` : ""}
+          ${Number.isFinite(g.lat) ? `<span class="photo-badge-gps">GPS</span>` : ""}
+        </div>
+        <div class="adm-photo-body">
+          <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.76rem;" data-cap-idx="${idx}" value="${esc(g.caption)}" placeholder="Didascalia foto...">
+          <div class="adm-photo-actions">
+            <button type="button" class="adm-btn is-sm" data-set-cover="${idx}">${g.isCover ? "★ Cover" : "Usa Cover"}</button>
+            <button type="button" class="adm-btn is-sm is-danger" data-del-img="${idx}">✕</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+
+    list.querySelectorAll("[data-cap-idx]").forEach(inp => {
+      inp.addEventListener("input", (e) => {
+        state.gallery[Number(inp.dataset.capIdx)].caption = e.target.value;
+        Preview.renderPostPreview();
+      });
+    });
+
+    list.querySelectorAll("[data-set-cover]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.setCover);
+        state.gallery.forEach((g, idx) => { g.isCover = idx === i; });
+        renderGalleryUI();
+        Preview.renderPostPreview(true);
+      });
+    });
+
+    list.querySelectorAll("[data-del-img]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.delImg);
+        const wasCover = state.gallery[i].isCover;
+        state.gallery.splice(i, 1);
+        if (wasCover && state.gallery.length) state.gallery[0].isCover = true;
+        renderGalleryUI();
+        Preview.renderPostPreview(true);
+      });
+    });
+
+    list.querySelectorAll(".adm-photo-card").forEach(card => {
+      card.addEventListener("dragstart", () => {
+        state.dragIndex = Number(card.dataset.gidx);
+        card.classList.add("is-dragging");
+      });
+      card.addEventListener("dragend", () => {
+        card.classList.remove("is-dragging");
+        state.dragIndex = -1;
+      });
+      card.addEventListener("dragover", (e) => e.preventDefault());
+      card.addEventListener("drop", (e) => {
+        e.preventDefault();
+        const targetIdx = Number(card.dataset.gidx);
+        if (state.dragIndex < 0 || state.dragIndex === targetIdx) return;
+        const [moved] = state.gallery.splice(state.dragIndex, 1);
+        state.gallery.splice(targetIdx, 0, moved);
+        renderGalleryUI();
+        Preview.renderPostPreview(true);
+      });
+    });
+  }
+
+  /* ================= 3. DOWNLOAD & MATERIALI (CON FORMATO) ================= */
+  function renderDownloadsUI() {
+    updateMediaSubtabBadge();
+    const list = $("dl-list");
+    if (!state.downloads.length) {
+      list.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">Nessun file allegato.</div>`;
+      return;
+    }
+
+    list.innerHTML = state.downloads.map((d, idx) => `
+      <div class="dl-item-row">
+        <div style="display:flex;flex-direction:column;gap:6px;min-width:0;">
+          <input type="text" class="adm-input" autocomplete="off" style="padding:6px 8px;font-size:0.8rem;" data-dl-title="${idx}" value="${esc(d.titolo)}" placeholder="Titolo file">
+          <div style="display:grid;grid-template-columns:1fr 78px 78px;gap:6px;">
+            <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.74rem;" data-dl-url="${idx}" value="${esc(d.url)}" ${d.needsUpload ? "readonly" : ""} placeholder="URL download">
+            <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.74rem;" data-dl-fmt="${idx}" value="${esc(d.formato || "")}" placeholder="PDF/DXF">
+            <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.74rem;" data-dl-peso="${idx}" value="${esc(d.peso)}" placeholder="Peso">
+          </div>
+        </div>
+        <button type="button" class="adm-btn is-sm is-danger" data-dl-del="${idx}">✕</button>
+      </div>
+    `).join("");
+
+    list.querySelectorAll("[data-dl-title]").forEach(inp => {
+      inp.addEventListener("input", () => {
+        state.downloads[Number(inp.dataset.dlTitle)].titolo = inp.value;
+        Preview.setPostPreviewMode("detail", false);
+        Preview.renderPostPreview();
+      });
+    });
+    list.querySelectorAll("[data-dl-url]").forEach(inp => {
+      inp.addEventListener("input", () => {
+        state.downloads[Number(inp.dataset.dlUrl)].url = inp.value;
+      });
+    });
+    list.querySelectorAll("[data-dl-fmt]").forEach(inp => {
+      inp.addEventListener("input", () => {
+        state.downloads[Number(inp.dataset.dlFmt)].formato = inp.value.toUpperCase();
+        Preview.setPostPreviewMode("detail", false);
+        Preview.renderPostPreview();
+      });
+    });
+    list.querySelectorAll("[data-dl-peso]").forEach(inp => {
+      inp.addEventListener("input", () => {
+        state.downloads[Number(inp.dataset.dlPeso)].peso = inp.value;
+        Preview.setPostPreviewMode("detail", false);
+        Preview.renderPostPreview();
+      });
+    });
+    list.querySelectorAll("[data-dl-del]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.downloads.splice(Number(btn.dataset.dlDel), 1);
+        renderDownloadsUI();
+        Preview.renderPostPreview(true);
+      });
+    });
+  }
+
+  async function handleDownloadFiles(fileList) {
+    const files = Array.from(fileList || []);
+    for (const file of files) {
+      const base64 = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result).split(",")[1]);
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+      const safeName = Core.safeFileName(file.name);
+      state.downloads.push({
+        titolo: Core.cleanFileTitle(file.name),
+        formato: Core.extractExt(file.name),
+        url: `(verrà caricato su GitHub: ${safeName})`,
+        peso: Core.formatBytes(file.size),
+        data: $("p-data").value.trim() || Core.todayMMYYYY().mmYYYY,
+        needsUpload: true,
+        base64,
+        filename: safeName
+      });
+    }
+    renderDownloadsUI();
+    Preview.setPostPreviewMode("detail", false);
+    Preview.renderPostPreview(true);
+  }
+
+  /* ================= 4. MODALITÀ, FORM & PUBBLICAZIONE ================= */
+  function setMode(mode, applyDefaultType = false) {
+    state.mode = mode;
+    $("mode-grid").querySelectorAll(".mode-btn").forEach(b => {
+      b.classList.toggle("is-active", b.dataset.mode === mode);
+    });
+    if (applyDefaultType) {
+      if (mode === "viaggio") {
+        $("p-tipo").value = "Viaggio";
+        $("p-globe-enabled").checked = true;
+      } else if (mode === "progetto") {
+        $("p-tipo").value = "Progetto Uni";
+        $("p-globe-enabled").checked = false;
+      } else if (mode === "lab") {
+        $("p-tipo").value = "Codice / App";
+        $("p-globe-enabled").checked = false;
+      } else if (mode === "wip") {
+        $("p-tipo").value = "Idea / WIP";
+        $("p-stato").value = "Work in Progress";
+        $("p-globe-enabled").checked = false;
+      }
+    }
+    Preview.updateConditionalPanels();
+    Preview.renderPostPreview(true);
+  }
+
+  function resetPostForm(skipConfirm = false) {
+    const msg = state.isEditingExisting
+      ? "Vuoi uscire dalla modifica di questo post e iniziare un nuovo post?"
+      : "Vuoi pulire tutti i campi del nuovo post?";
+    if (!skipConfirm && !confirm(msg)) return;
+    const { mmYYYY, year } = Core.todayMMYYYY();
+
+    state.isEditingExisting = false;
+    $("p-id").value = "";
+    $("p-bozza").checked = false;
+    $("p-titolo").value = "";
+    $("p-no-translate").checked = false;
+    $("p-sottotitolo").value = "";
+    $("p-data").value = mmYYYY;
+    $("p-anno").value = year;
+    $("p-stato").value = "Completato";
+    $("p-tema").value = "";
+    $("p-luogo").value = "";
+    $("p-strumenti").value = "";
+    $("p-contrasto").value = "light";
+    $("p-font").value = "italic-light";
+    $("p-anim").value = "none";
+    $("p-anim-mode").value = "auto";
+    $("p-anim-detail").checked = false;
+    $("p-altezza").value = "440";
+    $("p-scala").value = "1";
+    $("p-dim-cover").value = "220";
+    $("p-ratio").value = "auto";
+    $("p-gallery-fit").value = "cover";
+    $("p-cover-caption").value = "";
+    $("p-abstract").value = "";
+    Editor.setHtml("");
+    $("p-demo-url").value = "";
+    $("p-codice").value = "";
+    $("p-globe-enabled").checked = false;
+    $("p-lat").value = "";
+    $("p-lng").value = "";
+
+    state.color = "grigio";
+    state.gallery = [];
+    state.downloads = [];
+
+    setLayoutChoice("hero", false);
+    syncColorSwatches("p-color-grid", "p-color-label", state.color);
+    syncEditingContextUI();
+    renderGalleryUI();
+    renderDownloadsUI();
+    switchEditorSubtab("content");
+    setMode("progetto", true);
+  }
+
+  function loadPostIntoEditor(item) {
+    state.isEditingExisting = true;
+    $("p-id").value = item.id || "";
+    $("p-bozza").checked = Boolean(item.bozza);
+    $("p-titolo").value = item.titolo || "";
+    $("p-no-translate").checked = Boolean(item.nonTradurreTitolo);
+    $("p-sottotitolo").value = item.sottotitolo || "";
+    $("p-data").value = item.data || Core.todayMMYYYY().mmYYYY;
+    $("p-anno").value = item.anno || Core.extractYearFromDate(item.data) || Core.todayMMYYYY().year;
+    $("p-stato").value = Core.normalizeStato(item.stato);
+    $("p-tipo").value = item.tipo || "Progetto Uni";
+    $("p-tema").value = item.tema || "";
+    $("p-luogo").value = item.luogo || "";
+    $("p-strumenti").value = item.strumenti || "";
+
+    setLayoutChoice(item.layout || "hero", false);
+    $("p-contrasto").value = item.contrastoFoto || "light";
+    $("p-font").value = item.stileTitolo || "italic-light";
+    $("p-anim").value = item.animazione || "none";
+    $("p-anim-mode").value = item.ritmoAnimazione || "auto";
+    $("p-anim-detail").checked = Boolean(item.animaInDettaglio);
+
+    $("p-altezza").value = String(item.altezzaFascia || 440);
+    $("p-scala").value = String(item.scalaTitolo || 1);
+    $("p-dim-cover").value = String(item.dimCopertina || 220);
+    $("p-ratio").value = item.formatoCopertina || "auto";
+    $("p-gallery-fit").value = item.stileGalleria || "cover";
+    $("p-cover-caption").value = item.didascaliaCopertina || "";
+    $("p-abstract").value = item.abstract || "";
+    Editor.setHtml(item.testoHtml || (item.testo || []).map(p => `<p>${esc(p)}</p>`).join(""));
+    $("p-demo-url").value = item.demoUrl || "";
+    $("p-codice").value = item.codice || "";
+
+    state.color = item.colore || "grigio";
+    syncColorSwatches("p-color-grid", "p-color-label", state.color);
+
+    const coverUrl = item.copertina || "";
+    const existingGal = Array.isArray(item.galleria) ? item.galleria : [];
+    state.gallery = existingGal.map((g, idx) => ({
+      url: g.url,
+      caption: g.caption || "",
+      isCover: coverUrl ? g.url === coverUrl : idx === 0,
+      lat: Number.isFinite(g.lat) ? g.lat : null,
+      lng: Number.isFinite(g.lng) ? g.lng : null,
+      needsUpload: false
+    }));
+    if (coverUrl && !state.gallery.some(g => g.url === coverUrl)) {
+      state.gallery.unshift({ url: coverUrl, caption: "", isCover: true, lat: null, lng: null, needsUpload: false });
+    }
+
+    state.downloads = (item.downloads || []).map(d => ({
+      titolo: d.titolo || "File",
+      formato: d.formato || Core.inferDownloadFormat(d),
+      url: d.url || "#",
+      peso: d.peso || "File",
+      data: d.data || item.data || "",
+      needsUpload: false
+    }));
+
+    const existingPin = state.viaggiPins.find(p => (p.linkArchivio || "").includes(item.id));
+    $("p-lat").value = existingPin ? String(existingPin.lat) : "";
+    $("p-lng").value = existingPin ? String(existingPin.lng) : "";
+    $("p-globe-enabled").checked = Boolean(existingPin || item.tipo === "Viaggio");
+
+    const detectedMode =
+      item.tipo === "Viaggio" ? "viaggio" :
+      (["Codice / App", "Making"].includes(item.tipo) || item.demoUrl || item.codice) ? "lab" :
+      item.tipo === "Idea / WIP" ? "wip" : "progetto";
+
+    syncEditingContextUI(item.titolo);
+    renderGalleryUI();
+    renderDownloadsUI();
+    switchEditorSubtab("content");
+    setMode(detectedMode, false);
+    switchTab("editor");
+  }
+
+  async function publishPost() {
+    const title = $("p-titolo").value.trim();
+    if (!title) {
+      showToast("Inserisci almeno il titolo del post", "error");
+      switchEditorSubtab("content");
+      $("p-titolo").focus();
+      return;
+    }
+
+    const btn = $("btn-publish-post");
+    btn.disabled = true;
+    btn.textContent = "Pubblicazione...";
+
+    try {
+      const postId = $("p-id").value.trim() || Core.slugify(title);
+      $("p-id").value = postId;
+
+      for (let i = 0; i < state.gallery.length; i++) {
+        const g = state.gallery[i];
+        if (!g.needsUpload || !g.base64) continue;
+        const path = `img/posts/${postId}/${g.filename}`;
+        showToast(`Upload foto ${i + 1}/${state.gallery.length}...`);
+        await Core.ghPutFile(path, g.base64, `Foto ${g.filename} per ${title}`);
+        g.url = path;
+        g.needsUpload = false;
+        delete g.base64;
+      }
+
+      for (let i = 0; i < state.downloads.length; i++) {
+        const d = state.downloads[i];
+        if (!d.needsUpload || !d.base64) continue;
+        const path = `files/posts/${postId}/${d.filename}`;
+        showToast(`Upload file ${d.filename}...`);
+        await Core.ghPutFile(path, d.base64, `File ${d.filename} per ${title}`);
+        d.url = path;
+        d.needsUpload = false;
+        delete d.base64;
+      }
+
+      const postObj = Core.collectPostFromForm();
+      postObj.id = postId;
+      postObj.titolo = title;
+
+      const idx = state.archivio.findIndex(x => x.id === postId);
+      if (idx >= 0) state.archivio[idx] = postObj;
+      else state.archivio.unshift(postObj);
+
+      showToast("Salvataggio data/archivio.js...");
+      await Core.ghPutFile(
+        Core.DATA_PATHS.archivio,
+        Core.utf8ToBase64(Core.serializeArchivioJS()),
+        `Pubblica/aggiorna ${title}${postObj.bozza ? " (bozza)" : ""}`
+      );
+
+      // Gestione pin Mappamondo in data/viaggi.js
+      const linkArchivio = `#item/${postId}`;
+      const hadExistingPins = state.viaggiPins.some(p => (p.linkArchivio || "").includes(postId));
+
+      if ($("p-globe-enabled").checked && !postObj.bozza) {
+        const fallbackLat = parseFloat($("p-lat").value.replace(",", "."));
+        const fallbackLng = parseFloat($("p-lng").value.replace(",", "."));
+
+        state.viaggiPins = state.viaggiPins.filter(p => !(p.linkArchivio || "").includes(postId));
+
+        const newPins = [];
+        state.gallery.forEach((g) => {
+          const lat = Number.isFinite(g.lat) ? g.lat : fallbackLat;
+          const lng = Number.isFinite(g.lng) ? g.lng : fallbackLng;
+          if (Number.isFinite(lat) && Number.isFinite(lng)) {
+            newPins.push({
+              viaggio: postObj.titolo,
+              citta: postObj.luogo || postObj.titolo,
+              caption: g.caption || postObj.sottotitolo || "",
+              data: postObj.data,
+              lat: Number(lat.toFixed(5)),
+              lng: Number(lng.toFixed(5)),
+              colore: postObj.colore,
+              img: g.url,
+              linkArchivio
+            });
+          }
+        });
+
+        if (!newPins.length && Number.isFinite(fallbackLat) && Number.isFinite(fallbackLng)) {
+          newPins.push({
+            viaggio: postObj.titolo,
+            citta: postObj.luogo || postObj.titolo,
+            caption: postObj.abstract || postObj.sottotitolo || "",
+            data: postObj.data,
+            lat: Number(fallbackLat.toFixed(5)),
+            lng: Number(fallbackLng.toFixed(5)),
+            colore: postObj.colore,
+            img: postObj.copertina || "",
+            linkArchivio
+          });
+        }
+
+        if (newPins.length) {
+          state.viaggiPins.unshift(...newPins);
+          showToast("Aggiornamento pin in data/viaggi.js...");
+          await Core.ghPutFile(
+            Core.DATA_PATHS.viaggi,
+            Core.utf8ToBase64(Core.serializeViaggiJS()),
+            `Aggiorna pin globo per ${title}`
+          );
+        }
+      } else if (hadExistingPins && (!$("p-globe-enabled").checked || postObj.bozza)) {
+        state.viaggiPins = state.viaggiPins.filter(p => !(p.linkArchivio || "").includes(postId));
+        await Core.ghPutFile(
+          Core.DATA_PATHS.viaggi,
+          Core.utf8ToBase64(Core.serializeViaggiJS()),
+          `Rimuovi pin globo per ${title}`
+        );
+      }
+
+      state.isEditingExisting = true;
+      syncEditingContextUI(title);
+      renderPostsList();
+      renderPinsList();
+      populateFeaturedSelect();
+      renderGalleryUI();
+      renderDownloadsUI();
+      showToast(postObj.bozza ? "Bozza salvata su GitHub!" : "Post pubblicato su GitHub!", "ok");
+    } catch (err) {
+      console.error(err);
+      showToast(err.message || "Errore durante la pubblicazione", "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Pubblica su GitHub";
+    }
+  }
+
+  /* ================= 5. TAB 2: I MIEI POST ================= */
+  function renderPostsList() {
+    $("count-posts").textContent = String(state.archivio.length);
+    const q = ($("posts-search").value || "").trim().toLowerCase();
+    const status = $("posts-filter-status").value;
+
+    const list = state.archivio.filter(item => {
+      if (status === "published" && item.bozza) return false;
+      if (status === "draft" && !item.bozza) return false;
+      if (q) {
+        const hay = `${item.titolo} ${item.tipo} ${item.tema} ${item.data} ${item.luogo}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const container = $("posts-list");
+    if (!list.length) {
+      container.innerHTML = `<div class="adm-card" style="text-align:center;color:var(--muted);">Nessun post trovato.</div>`;
+      return;
+    }
+
+    container.innerHTML = list.map(item => {
+      const colObj = Core.KANAL_COLORS.find(c => c.id === item.colore) || Core.KANAL_COLORS[11];
+      const realIdx = state.archivio.indexOf(item);
+      return `
+        <div class="post-row">
+          <span class="post-row-dot" style="background:${colObj.hex};" title="${colObj.label}"></span>
+          ${item.copertina ? `<img class="post-row-thumb" src="${item.copertina}" alt="">` : `<div class="post-row-thumb"></div>`}
+          <div style="min-width:0;">
+            <div class="post-row-title">
+              <span>${esc(item.titolo)}</span>
+              ${item.bozza ? `<span class="draft-tag">Bozza</span>` : ""}
+            </div>
+            <div class="post-row-meta">
+              ${esc(item.data)} · ${esc(item.tipo)}${item.tema ? " · " + esc(item.tema) : ""}${item.animazione && item.animazione !== "none" ? " · anim: " + esc(item.animazione) : ""}
+            </div>
+          </div>
+          <div class="post-row-actions">
+            <button type="button" class="adm-btn is-sm" data-move-up="${realIdx}" title="Sposta su">↑</button>
+            <button type="button" class="adm-btn is-sm" data-move-dn="${realIdx}" title="Sposta giù">↓</button>
+            <button type="button" class="adm-btn is-sm" data-edit-post="${item.id}">Modifica</button>
+            <button type="button" class="adm-btn is-sm is-danger" data-del-post="${item.id}">Elimina</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    container.querySelectorAll("[data-edit-post]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const it = state.archivio.find(x => x.id === btn.dataset.editPost);
+        if (it) loadPostIntoEditor(it);
+      });
+    });
+
+    container.querySelectorAll("[data-move-up], [data-move-dn]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const isUp = btn.hasAttribute("data-move-up");
+        const i = Number(isUp ? btn.dataset.moveUp : btn.dataset.moveDn);
+        const target = isUp ? i - 1 : i + 1;
+        if (target < 0 || target >= state.archivio.length) return;
+        const [moved] = state.archivio.splice(i, 1);
+        state.archivio.splice(target, 0, moved);
+        renderPostsList();
+        try {
+          await Core.ghPutFile(Core.DATA_PATHS.archivio, Core.utf8ToBase64(Core.serializeArchivioJS()), "Riordina elementi archivio");
+          showToast("Ordine salvato su GitHub", "ok");
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-del-post]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const id = btn.dataset.delPost;
+        const it = state.archivio.find(x => x.id === id);
+        if (!it || !confirm(`Eliminare definitivamente "${it.titolo}" da data/archivio.js?`)) return;
+        state.archivio = state.archivio.filter(x => x.id !== id);
+        const hadPins = state.viaggiPins.some(p => (p.linkArchivio || "").includes(id));
+        if (hadPins) state.viaggiPins = state.viaggiPins.filter(p => !(p.linkArchivio || "").includes(id));
+
+        try {
+          await Core.ghPutFile(Core.DATA_PATHS.archivio, Core.utf8ToBase64(Core.serializeArchivioJS()), `Elimina post ${it.titolo}`);
+          if (hadPins) {
+            await Core.ghPutFile(Core.DATA_PATHS.viaggi, Core.utf8ToBase64(Core.serializeViaggiJS()), `Rimuovi pin per ${it.titolo}`);
+          }
+          renderPostsList();
+          renderPinsList();
+          populateFeaturedSelect();
+          showToast("Post eliminato", "ok");
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    });
+  }
+
+  /* ================= 6. TAB 3: SITO, NAVBAR, FOOTER & CV ================= */
+  function populateFeaturedSelect() {
+    const sel = $("s-feat-id");
+    const cur = sel.value || state.siteConfig.featuredId || "";
+    sel.innerHTML = `<option value="">Nessuno (Nascondi blocco)</option>` +
+      state.archivio
+        .filter(x => !x.bozza)
+        .map(x => `<option value="${esc(x.id)}">${esc(x.titolo)} (${esc(x.data)})</option>`)
+        .join("");
+    sel.value = cur;
+  }
+
+  function loadSiteForm() {
+    const cfg = state.siteConfig || {};
+    const cv = state.cvData || {};
+    const nav = { ...Core.DEFAULT_NAV_LABELS, ...(cfg.navLabels || {}) };
+
+    $("s-nome").value = cfg.nome || "Giacomo Parravicini";
+    $("s-citta").value = cfg.citta || "";
+    $("s-email").value = /esempio\.com|example\.com/i.test(cfg.email || "") ? "" : (cfg.email || "");
+    $("s-hero-eyebrow").value = cfg.heroEyebrow || "";
+    $("s-footer-left").value = cfg.footerLeft || "";
+    $("s-footer-right").value = cfg.footerRight || "";
+    $("s-intro").value = cfg.intro_it || cfg.intro || "";
+
+    $("s-nav-archivio").value = nav.archivio;
+    $("s-nav-progetti").value = nav.progetti;
+    $("s-nav-viaggi").value = nav.viaggi;
+    $("s-nav-lab").value = nav.lab;
+    $("s-nav-wip").value = nav.wip;
+    $("s-nav-cv").value = nav.cv;
+
+    populateFeaturedSelect();
+    $("s-feat-id").value = cfg.featuredId || "";
+    $("s-feat-label").value = cfg.featuredLabel || "In evidenza";
+    $("s-feat-layout").value = cfg.featuredLayout || "split-left";
+    $("s-feat-font").value = cfg.featuredTitleStyle || "";
+    $("s-feat-ratio").value = cfg.featuredCoverRatio || "";
+    $("s-feat-height").value = String(cfg.featuredHeight || 390);
+    $("val-feat-height").textContent = `${$("s-feat-height").value}px`;
+    $("s-feat-abstract").checked = cfg.featuredShowAbstract !== false;
+
+    state.siteFeatColor = cfg.featuredColor || "celeste";
+    syncColorSwatches("s-feat-color-grid", "s-feat-color-label", state.siteFeatColor);
+
+    $("s-cv-attivo").checked = cfg.cvAttivo === true;
+    $("cv-intro").value = cv.intro_it || cv.intro || "";
+    $("cv-pdf-url").value = cv.pdfUrl || "";
+    $("cv-pdf-data").value = cv.pdfData || "12.2026";
+    $("cv-pdf-peso").value = cv.pdfPeso || "PDF";
+
+    if (!Array.isArray(state.cvData.sezioni)) state.cvData.sezioni = [];
+    renderCvSectionsUI();
+    Preview.renderSitePreview();
+  }
+
+  function renderCvSectionsUI() {
+    const wrap = $("cv-sections-list");
+    const secs = state.cvData.sezioni || [];
+    wrap.innerHTML = secs.map((sec, sIdx) => `
+      <div style="border:1px solid #e0e0dc;border-radius:12px;padding:10px;background:#fafaf8;display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="text" class="adm-input" autocomplete="off" data-cv-sec-title="${sIdx}" value="${esc(sec.titolo_it || sec.titolo || "")}" placeholder="Titolo sezione (es. Formazione)">
+          <button type="button" class="adm-btn is-sm is-danger" data-cv-sec-del="${sIdx}">✕</button>
+        </div>
+        ${(sec.righe || []).map((r, rIdx) => `
+          <div style="display:grid;grid-template-columns:110px 1fr auto;gap:6px;">
+            <input type="text" class="adm-input" autocomplete="off" style="padding:6px 8px;font-size:0.78rem;" data-cv-r-l="${sIdx}:${rIdx}" value="${esc(r.sinistra || "")}" placeholder="2023—2026">
+            <input type="text" class="adm-input" autocomplete="off" style="padding:6px 8px;font-size:0.78rem;" data-cv-r-r="${sIdx}:${rIdx}" value="${esc(r.destra_it || r.destra || "")}" placeholder="Descrizione...">
+            <button type="button" class="adm-btn is-sm is-danger" data-cv-r-del="${sIdx}:${rIdx}">✕</button>
+          </div>
+        `).join("")}
+        <button type="button" class="adm-btn is-sm" data-cv-r-add="${sIdx}" style="align-self:flex-start;">+ Riga</button>
+      </div>
+    `).join("");
+
+    wrap.querySelectorAll("[data-cv-sec-title]").forEach(inp => {
+      inp.addEventListener("input", () => {
+        state.cvData.sezioni[Number(inp.dataset.cvSecTitle)].titolo_it = inp.value;
+        Preview.renderSitePreview();
+      });
+    });
+    wrap.querySelectorAll("[data-cv-sec-del]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.cvData.sezioni.splice(Number(btn.dataset.cvSecDel), 1);
+        renderCvSectionsUI();
+        Preview.renderSitePreview();
+      });
+    });
+    wrap.querySelectorAll("[data-cv-r-l]").forEach(inp => {
+      inp.addEventListener("input", () => {
+        const [s, r] = inp.dataset.cvRL.split(":").map(Number);
+        state.cvData.sezioni[s].righe[r].sinistra = inp.value;
+        Preview.renderSitePreview();
+      });
+    });
+    wrap.querySelectorAll("[data-cv-r-r]").forEach(inp => {
+      inp.addEventListener("input", () => {
+        const [s, r] = inp.dataset.cvRR.split(":").map(Number);
+        state.cvData.sezioni[s].righe[r].destra_it = inp.value;
+        Preview.renderSitePreview();
+      });
+    });
+    wrap.querySelectorAll("[data-cv-r-del]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const [s, r] = btn.dataset.cvRDel.split(":").map(Number);
+        state.cvData.sezioni[s].righe.splice(r, 1);
+        renderCvSectionsUI();
+        Preview.renderSitePreview();
+      });
+    });
+    wrap.querySelectorAll("[data-cv-r-add]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const s = Number(btn.dataset.cvRAdd);
+        state.cvData.sezioni[s].righe = state.cvData.sezioni[s].righe || [];
+        state.cvData.sezioni[s].righe.push({ sinistra: "", destra_it: "" });
+        renderCvSectionsUI();
+      });
+    });
+  }
+
+  async function saveSiteAndCv() {
+    const btn = $("btn-save-site");
+    btn.disabled = true;
+    btn.textContent = "Salvataggio...";
+    try {
+      state.siteConfig = Core.collectSiteConfigFromForm();
+      state.cvData.intro_it = $("cv-intro").value.trim();
+      state.cvData.pdfUrl = $("cv-pdf-url").value.trim();
+      state.cvData.pdfData = $("cv-pdf-data").value.trim();
+      state.cvData.pdfPeso = $("cv-pdf-peso").value.trim();
+
+      await Core.ghPutFile(
+        Core.DATA_PATHS.archivio,
+        Core.utf8ToBase64(Core.serializeArchivioJS()),
+        "Aggiorna impostazioni Sito, Navbar, Footer, In Evidenza e CV"
+      );
+      showToast("Impostazioni Sito & CV salvate su GitHub!", "ok");
+    } catch (err) {
+      showToast(err.message || "Errore salvataggio", "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Salva Sito & CV su GitHub";
+    }
+  }
+
+  /* ================= 7. TAB 4: PIN MAPPAMONDO ================= */
+  function renderPinsList() {
+    $("count-pins").textContent = String(state.viaggiPins.length);
+    const wrap = $("pins-list");
+    if (!state.viaggiPins.length) {
+      wrap.innerHTML = `<div class="adm-card" style="grid-column:1/-1;text-align:center;color:var(--muted);">Nessun pin salvato in data/viaggi.js.</div>`;
+      return;
+    }
+
+    wrap.innerHTML = state.viaggiPins.map((p, idx) => `
+      <div class="pin-card">
+        ${p.img ? `<img src="${p.img}" alt="">` : ""}
+        <div class="pin-card-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--muted);">
+            <span>${esc(p.data || "")}</span>
+            <span>${Number(p.lat).toFixed(2)}°, ${Number(p.lng).toFixed(2)}°</span>
+          </div>
+          <strong style="font-size:0.95rem;">${esc(p.viaggio || p.citta)}</strong>
+          <div style="font-size:0.78rem;color:#444;">${esc(p.caption || p.citta || "")}</div>
+          <button type="button" class="adm-btn is-sm is-danger" style="margin-top:6px;" data-del-pin="${idx}">Rimuovi pin</button>
+        </div>
+      </div>
+    `).join("");
+
+    wrap.querySelectorAll("[data-del-pin]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const i = Number(btn.dataset.delPin);
+        if (!confirm("Rimuovere questo pin dal Mappamondo 3D?")) return;
+        state.viaggiPins.splice(i, 1);
+        try {
+          await Core.ghPutFile(Core.DATA_PATHS.viaggi, Core.utf8ToBase64(Core.serializeViaggiJS()), "Rimuovi pin dal mappamondo");
+          renderPinsList();
+          showToast("Pin rimosso da data/viaggi.js", "ok");
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    });
+  }
+
+  /* ================= 8. NAVIGAZIONE TAB & BINDING EVENTI ================= */
+  function switchTab(tabId) {
+    document.querySelectorAll(".admin-tab").forEach(b => b.classList.toggle("is-active", b.dataset.tab === tabId));
+    document.querySelectorAll(".admin-view").forEach(v => v.classList.toggle("is-active", v.id === `view-${tabId}`));
+    if (tabId === "editor") Preview.renderPostPreview(true);
+    if (tabId === "posts") renderPostsList();
+    if (tabId === "site") {
+      populateFeaturedSelect();
+      Preview.renderSitePreview();
+    }
+    if (tabId === "pins") renderPinsList();
+  }
+
+  function bindAllEvents() {
+    document.querySelectorAll(".admin-tab").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    $("editor-subtabs").querySelectorAll(".subtab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchEditorSubtab(btn.dataset.subtab));
+    });
+
+    $("mode-grid").querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => setMode(btn.dataset.mode, true));
+    });
+
+    $("layout-picker").querySelectorAll(".layout-opt").forEach(btn => {
+      btn.addEventListener("click", () => setLayoutChoice(btn.dataset.layout, true));
+    });
+
+    // Auto-compila Anno dalla Data (MM.AAAA)
+    $("p-data").addEventListener("input", (e) => {
+      const yr = Core.extractYearFromDate(e.target.value);
+      if (yr) $("p-anno").value = yr;
+      Preview.renderPostPreview();
+    });
+
+    // Sincronizza Tipo -> Mappamondo & Lab
+    $("p-tipo").addEventListener("change", (e) => {
+      const val = e.target.value;
+      if (val === "Viaggio") {
+        state.mode = "viaggio";
+        if (!state.isEditingExisting) $("p-globe-enabled").checked = true;
+      } else if (val === "Codice / App" || val === "Making") {
+        state.mode = "lab";
+      } else if (val === "Idea / WIP") {
+        state.mode = "wip";
+      } else {
+        state.mode = "progetto";
+      }
+      Preview.renderPostPreview(true);
+    });
+
+    $("p-globe-enabled").addEventListener("change", () => Preview.updateConditionalPanels());
+
+    // Slider 60fps fluidi senza ricostruire la preview
+    ["p-altezza", "p-scala", "p-dim-cover"].forEach(id => {
+      $(id).addEventListener("input", () => Preview.patchPostSliderVars());
+    });
+
+    // Campi che aggiornano la scheda articolo (auto-switch a Scheda Post)
+    ["p-abstract", "p-gallery-fit", "p-demo-url", "p-codice"].forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener("input", () => {
+        Preview.setPostPreviewMode("detail", false);
+        Preview.renderPostPreview();
+      });
+      el.addEventListener("change", () => {
+        Preview.setPostPreviewMode("detail", false);
+        Preview.renderPostPreview(true);
+      });
+    });
+
+    // Campi generali live
+    const postLiveIds = [
+      "p-titolo", "p-no-translate", "p-sottotitolo", "p-anno", "p-stato", "p-tema",
+      "p-luogo", "p-strumenti", "p-contrasto", "p-font", "p-anim",
+      "p-anim-mode", "p-anim-detail", "p-ratio", "p-cover-caption"
+    ];
+    postLiveIds.forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener("input", () => {
+        if (id === "p-titolo" && state.isEditingExisting) {
+          $("ecb-title").textContent = el.value.trim() || $("p-id").value;
+        }
+        Preview.renderPostPreview();
+      });
+      el.addEventListener("change", () => Preview.renderPostPreview(true));
+    });
+
+    // Switch anteprima Post
+    $("pv-mode-switch").querySelectorAll("[data-pv-mode]").forEach(btn => {
+      btn.addEventListener("click", () => Preview.setPostPreviewMode(btn.dataset.pvMode, true));
+    });
+    $("pv-device-switch").querySelectorAll("[data-pv-device]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.pvDevice = btn.dataset.pvDevice;
+        $("pv-device-switch").querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("is-active", b === btn));
+        Preview.renderPostPreview(true);
+      });
+    });
+    $("btn-replay-anim").addEventListener("click", () => Preview.renderPostPreview(true));
+
+    // Switch anteprima Sito & CV
+    $("spv-mode-switch").querySelectorAll("[data-spv-mode]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.spvMode = btn.dataset.spvMode;
+        $("spv-mode-switch").querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("is-active", b === btn));
+        Preview.renderSitePreview();
+      });
+    });
+    $("spv-device-switch").querySelectorAll("[data-spv-device]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.spvDevice = btn.dataset.spvDevice;
+        $("spv-device-switch").querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("is-active", b === btn));
+        Preview.renderSitePreview();
+      });
+    });
+
+    $("s-feat-height").addEventListener("input", () => Preview.patchSiteSliderVars());
+
+    [
+      "s-nome", "s-citta", "s-email", "s-hero-eyebrow", "s-footer-left", "s-footer-right", "s-intro",
+      "s-nav-archivio", "s-nav-progetti", "s-nav-viaggi", "s-nav-lab", "s-nav-wip", "s-nav-cv",
+      "s-feat-id", "s-feat-label", "s-feat-layout", "s-feat-font", "s-feat-ratio", "s-feat-abstract",
+      "s-cv-attivo", "cv-intro", "cv-pdf-url", "cv-pdf-data", "cv-pdf-peso"
+    ].forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener("input", () => Preview.renderSitePreview());
+      el.addEventListener("change", () => Preview.renderSitePreview());
+    });
+
+    $("btn-add-cv-sec").addEventListener("click", () => {
+      state.cvData.sezioni.push({ titolo_it: "Nuova sezione", righe: [{ sinistra: "2026", destra_it: "" }] });
+      renderCvSectionsUI();
+      Preview.renderSitePreview();
+    });
+    $("btn-save-site").addEventListener("click", saveSiteAndCv);
+
+    // Media & Galleria
+    const dz = $("img-dropzone");
+    dz.addEventListener("click", () => $("img-file-input").click());
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("is-dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("is-dragover"));
+    dz.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dz.classList.remove("is-dragover");
+      handleImageFiles(e.dataTransfer.files);
+    });
+    $("img-file-input").addEventListener("change", (e) => {
+      handleImageFiles(e.target.files);
+      e.target.value = "";
+    });
+    $("btn-add-img-url").addEventListener("click", () => {
+      const url = $("img-url-input").value.trim();
+      if (!url) return;
+      state.gallery.push({ url, caption: "", isCover: state.gallery.length === 0, lat: null, lng: null, needsUpload: false });
+      $("img-url-input").value = "";
+      renderGalleryUI();
+      Preview.renderPostPreview(true);
+    });
+    $("btn-expand-gallery").addEventListener("click", () => {
+      const wrap = $("gallery-collapse-wrap");
+      wrap.classList.remove("is-collapsed");
+      const exp = wrap.classList.toggle("is-expanded");
+      $("btn-expand-gallery").textContent = exp ? "Altezza fissa" : "Espandi";
+      $("btn-toggle-gallery").textContent = "Riduci";
+    });
+    $("btn-toggle-gallery").addEventListener("click", () => {
+      const wrap = $("gallery-collapse-wrap");
+      const col = wrap.classList.toggle("is-collapsed");
+      $("btn-toggle-gallery").textContent = col ? "Mostra" : "Riduci";
+    });
+
+    // Geocoding
+    $("btn-geocode").addEventListener("click", async () => {
+      const place = $("p-luogo").value.trim() || $("p-titolo").value.trim();
+      if (!place) { showToast("Scrivi prima un luogo", "error"); return; }
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(place)}`);
+        const data = await res.json();
+        if (!data.length) throw new Error("Luogo non trovato");
+        $("p-lat").value = Number(data[0].lat).toFixed(5);
+        $("p-lng").value = Number(data[0].lon).toFixed(5);
+        showToast(`Coordinate trovate per ${place}`, "ok");
+      } catch (err) {
+        showToast(err.message || "Errore geocoding", "error");
+      }
+    });
+
+    // Download
+    $("dl-file-input").addEventListener("change", (e) => {
+      handleDownloadFiles(e.target.files);
+      e.target.value = "";
+    });
+    $("btn-add-dl-manual").addEventListener("click", () => {
+      state.downloads.push({
+        titolo: "Nuovo file",
+        formato: "PDF",
+        url: "https://",
+        peso: "File",
+        data: $("p-data").value.trim() || Core.todayMMYYYY().mmYYYY,
+        needsUpload: false
+      });
+      renderDownloadsUI();
+      Preview.setPostPreviewMode("detail", false);
+      Preview.renderPostPreview(true);
+    });
+
+    // Azioni post
+    $("btn-clear-post").addEventListener("click", () => resetPostForm(false));
+    $("btn-cancel-edit").addEventListener("click", () => resetPostForm(false));
+    $("btn-publish-post").addEventListener("click", publishPost);
+    $("btn-new-from-list").addEventListener("click", () => {
+      resetPostForm(true);
+      switchTab("editor");
+    });
+    $("posts-search").addEventListener("input", renderPostsList);
+    $("posts-filter-status").addEventListener("change", renderPostsList);
+
+    // Modal GitHub
+    const openGhModal = () => {
+      const cfg = Core.loadGhConfig();
+      $("gh-token").value = cfg.token;
+      $("gh-owner").value = cfg.owner;
+      $("gh-repo").value = cfg.repo;
+      $("gh-branch").value = cfg.branch;
+      $("gh-modal").classList.add("is-open");
+    };
+    $("btn-gh-config").addEventListener("click", openGhModal);
+    $("btn-close-gh").addEventListener("click", () => $("gh-modal").classList.remove("is-open"));
+    $("gh-modal").addEventListener("click", (e) => {
+      if (e.target === $("gh-modal")) $("gh-modal").classList.remove("is-open");
+    });
+    $("btn-save-gh").addEventListener("click", () => {
+      const clean = Core.saveGhConfig({
+        token: $("gh-token").value,
+        owner: $("gh-owner").value,
+        repo: $("gh-repo").value,
+        branch: $("gh-branch").value
+      });
+      $("gh-owner").value = clean.owner;
+      $("gh-repo").value = clean.repo;
+      $("gh-branch").value = clean.branch;
+      $("gh-modal").classList.remove("is-open");
+      showToast("Configurazione GitHub salvata", "ok");
+    });
+    $("btn-test-gh").addEventListener("click", async () => {
+      const clean = Core.saveGhConfig({
+        token: $("gh-token").value,
+        owner: $("gh-owner").value,
+        repo: $("gh-repo").value,
+        branch: $("gh-branch").value
+      });
+      $("gh-owner").value = clean.owner;
+      $("gh-repo").value = clean.repo;
+      $("gh-branch").value = clean.branch;
+      try {
+        const repo = await Core.ghRequest("");
+        showToast(`Connesso a ${repo.full_name}`, "ok");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(() => {
+        if ($("view-editor").classList.contains("is-active")) {
+          Preview.updateViewportScale($("preview-stage"), $("preview-shell"), $("preview-viewport"), state.pvDevice, $("pv-zoom-badge"));
+        }
+        if ($("view-site").classList.contains("is-active")) {
+          Preview.updateViewportScale($("site-preview-stage"), $("site-preview-shell"), $("site-preview-viewport"), state.spvDevice, $("spv-zoom-badge"));
+        }
+      });
+      ro.observe($("preview-stage"));
+      ro.observe($("site-preview-stage"));
+    }
+  }
+
+  /* ================= 9. AVVIO ================= */
+  buildSelectsAndSwatches();
+  Editor.init(() => {
+    Preview.setPostPreviewMode("detail", false);
+    Preview.renderPostPreview();
+  });
+  bindAllEvents();
+  Core.updateGhIndicator();
+  resetPostForm(true);
+  loadSiteForm();
+  renderPostsList();
+  renderPinsList();
+})();
