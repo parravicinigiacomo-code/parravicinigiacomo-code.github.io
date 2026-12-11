@@ -1,6 +1,17 @@
 // Pin Mappamondo 3D generati da GIP-ARC Studio Admin
 var VIAGGI_PINS = [
   {
+    "viaggio": "Parigi",
+    "citta": "Parigi",
+    "caption": "",
+    "data": "12.2026",
+    "lat": 48.85889,
+    "lng": 2.32004,
+    "colore": "grigio",
+    "img": "",
+    "linkArchivio": "#item/parigi-d1bu"
+  },
+  {
     "viaggio": "NO ADV PLS",
     "citta": "Albavilla",
     "caption": "adv vecchi con stile",
