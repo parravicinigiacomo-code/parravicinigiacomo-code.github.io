@@ -1,0 +1,470 @@
+/* ==========================================================================
+   GIP-ARC — ADMIN CORE: STATO, CATALOGHI, HELPER & GITHUB API
+   File: js/admin/admin-core.js
+   ========================================================================== */
+
+(function (global) {
+  "use strict";
+
+  const DATA_PATHS = {
+    archivio: "data/archivio.js",
+    viaggi: "data/viaggi.js"
+  };
+
+  const KANAL_COLORS = [
+    { id: "giallo",         label: "Giallo",         hex: "#e6e72a" },
+    { id: "ottanio",        label: "Ottanio",        hex: "#167d9a" },
+    { id: "rosso",          label: "Rosso",          hex: "#c7413d" },
+    { id: "blu",            label: "Blu",            hex: "#0077b6" },
+    { id: "celeste",        label: "Celeste",        hex: "#81d4e6" },
+    { id: "lilla",          label: "Lilla",          hex: "#b9b4dc" },
+    { id: "arancione",      label: "Arancione",      hex: "#e34612" },
+    { id: "arancio-chiaro", label: "Arancio chiaro", hex: "#ff8e3c" },
+    { id: "ocra",           label: "Ocra",           hex: "#d2a42b" },
+    { id: "rosa",           label: "Rosa",           hex: "#ff86c3" },
+    { id: "verde-lime",     label: "Verde lime",     hex: "#c8f59b" },
+    { id: "grigio",         label: "Grigio",         hex: "#ececec" },
+    { id: "nero",           label: "Nero",           hex: "#111111" },
+    { id: "bianco",         label: "Bianco",         hex: "#ffffff" }
+  ];
+
+  const FONT_STYLES = [
+    { id: "italic-light",    label: "DM Sans — Corsivo leggero" },
+    { id: "bold-italic",     label: "Inter — Heavy Corsivo" },
+    { id: "heavy-caps",      label: "Inter — Heavy Maiuscolo" },
+    { id: "thin-upright",    label: "Bricolage — Sottile dritto" },
+    { id: "condensed-caps",  label: "Barlow — Condensato Poster" },
+    { id: "wide-display",    label: "Syne — Wide Display" },
+    { id: "serif-upright",   label: "Instrument — Serif Editoriale" },
+    { id: "serif-italic",    label: "Instrument — Serif Corsivo" },
+    { id: "grotesk-bold",    label: "Space Grotesk — Bold" },
+    { id: "mono-tech",       label: "IBM Plex Mono — Tecnico" },
+    { id: "swiss-grotesk",   label: "Archivo — Swiss Grotesk" },
+    { id: "brutal-display",  label: "Unbounded — Brutal Display" },
+    { id: "editorial-serif", label: "Fraunces — Serif Morbido" },
+    { id: "modern-serif",    label: "Playfair — Serif Classico" },
+    { id: "tall-poster",     label: "Anton — Manifesto Alto" },
+    { id: "architect-mono",  label: "Space Mono — Corsivo Tech" }
+  ];
+
+  const QUALITY_PRESETS = {
+    web:      { maxDim: 1600, q: 0.80 },
+    standard: { maxDim: 2000, q: 0.86 },
+    high:     { maxDim: 2600, q: 0.92 },
+    max:      { maxDim: 3400, q: 0.96 }
+  };
+
+  const STATO_OPTIONS = [
+    "Completato",
+    "Work in Progress",
+    "Abbandonato"
+  ];
+
+  const DEFAULT_NAV_LABELS = {
+    archivio: "Archivio",
+    progetti: "Progetti",
+    viaggi: "Viaggi",
+    lab: "Lab & Codice",
+    wip: "Quaderno / WIP",
+    cv: "CV / Info"
+  };
+
+  function readGlobal(name, fallback) {
+    try {
+      const val = Function(`return typeof ${name} !== "undefined" ? ${name} : window.${name};`)();
+      return val !== undefined ? JSON.parse(JSON.stringify(val)) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  const state = {
+    siteConfig: readGlobal("SITE_CONFIG", {}),
+    cvData: readGlobal("CV_DATA", { intro_it: "", sezioni: [] }),
+    archivio: readGlobal("ARCHIVIO", []),
+    viaggiPins: readGlobal("VIAGGI_PINS", []),
+
+    mode: "progetto",
+    color: "grigio",
+    layout: "hero",
+    gallery: [],
+    downloads: [],
+    dragIndex: -1,
+
+    editorSubtab: "content",
+    isEditingExisting: false,
+
+    pvMode: "band",
+    pvDevice: "desktop",
+    spvMode: "home",
+    spvDevice: "desktop",
+
+    siteFeatColor: "celeste"
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function esc(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatDownloadTitle(str) {
+    return esc(str).replace(/([_\-/\.])/g, "$1<wbr>");
+  }
+
+  function extractExt(str) {
+    const m = String(str || "").match(/\.([a-z0-9]{2,5})(?:[?#].*)?$/i);
+    return m ? m[1].toUpperCase() : "";
+  }
+
+  function inferDownloadFormat(dl) {
+    if (dl && typeof dl.formato === "string" && dl.formato.trim()) {
+      return dl.formato.trim().toUpperCase().slice(0, 6);
+    }
+    return extractExt(dl && dl.titolo) || extractExt(dl && dl.url) || "";
+  }
+
+  function cleanFileTitle(filename) {
+    return String(filename || "File")
+      .replace(/\.[^.]+$/, "")
+      .replace(/[_\-]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function safeFileName(name) {
+    return String(name || "file")
+      .toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9.\-_]+/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "");
+  }
+
+  function slugify(str) {
+    const base = String(str || "post")
+      .toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 36) || "post";
+    const rnd = Math.random().toString(36).slice(2, 6);
+    return `${base}-${rnd}`;
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes) return "File";
+    if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function todayMMYYYY() {
+    const d = new Date();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    return { mmYYYY: `${m}.${d.getFullYear()}`, year: String(d.getFullYear()) };
+  }
+
+  function extractYearFromDate(dateStr) {
+    const m = String(dateStr || "").match(/(19|20)\d{2}/);
+    return m ? m[0] : "";
+  }
+
+  function normalizeStato(raw) {
+    const s = String(raw || "").trim().toLowerCase();
+    if (!s) return "Completato";
+    if (s.includes("abbandon")) return "Abbandonato";
+    if (s.includes("wip") || s.includes("corso") || s.includes("progress")) return "Work in Progress";
+    return "Completato";
+  }
+
+  let toastTimer = 0;
+  function showToast(msg, type = "") {
+    const el = $("admin-toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.className = `admin-toast is-open ${type ? "is-" + type : ""}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("is-open"), 4000);
+  }
+
+  /* ================= CONFIGURAZIONE & API GITHUB ================= */
+  const GH_STORAGE_KEY = "giparc_gh_cfg";
+
+  function cleanRepoPart(val) {
+    return String(val || "")
+      .trim()
+      .replace(/^https?:\/\/github\.com\//i, "")
+      .replace(/^\/+|\/+$/g, "");
+  }
+
+  function loadGhConfig() {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(GH_STORAGE_KEY) || "{}"); } catch (_) {}
+
+    const rawToken =
+      saved.token ||
+      localStorage.getItem("gh_token") ||
+      localStorage.getItem("github_token") ||
+      "";
+
+    let owner = cleanRepoPart(saved.owner || localStorage.getItem("gh_owner") || "parravicinigiacomo-code");
+    let repo = cleanRepoPart(saved.repo || localStorage.getItem("gh_repo") || "parravicinigiacomo-code.github.io");
+
+    if (repo.includes("/")) {
+      const parts = repo.split("/").filter(Boolean);
+      if (parts.length >= 2) {
+        owner = parts[0];
+        repo = parts[1];
+      }
+    }
+
+    return {
+      token: String(rawToken).trim().replace(/^["']|["']$/g, ""),
+      owner: owner || "parravicinigiacomo-code",
+      repo: repo || "parravicinigiacomo-code.github.io",
+      branch: String(saved.branch || localStorage.getItem("gh_branch") || "main").trim() || "main"
+    };
+  }
+
+  function saveGhConfig(cfg) {
+    let owner = cleanRepoPart(cfg.owner) || "parravicinigiacomo-code";
+    let repo = cleanRepoPart(cfg.repo) || "parravicinigiacomo-code.github.io";
+    if (repo.includes("/")) {
+      const parts = repo.split("/").filter(Boolean);
+      if (parts.length >= 2) {
+        owner = parts[0];
+        repo = parts[1];
+      }
+    }
+    const clean = {
+      token: String(cfg.token || "").trim().replace(/^["']|["']$/g, ""),
+      owner,
+      repo,
+      branch: String(cfg.branch || "main").trim() || "main"
+    };
+    localStorage.setItem(GH_STORAGE_KEY, JSON.stringify(clean));
+    updateGhIndicator();
+    return clean;
+  }
+
+  function updateGhIndicator() {
+    const cfg = loadGhConfig();
+    const ok = Boolean(cfg.token && cfg.owner && cfg.repo);
+    const dot = $("gh-dot");
+    const txt = $("gh-status-text");
+    if (dot) dot.classList.toggle("is-connected", ok);
+    if (txt) txt.textContent = ok ? `${cfg.owner.split("-")[0]} · OK` : "Configura GitHub";
+  }
+
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let binary = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+
+  function encodeRepoPath(filePath) {
+    return String(filePath || "")
+      .replace(/^\/+/, "")
+      .split("/")
+      .map(encodeURIComponent)
+      .join("/");
+  }
+
+  async function ghRequest(path, options = {}) {
+    const cfg = loadGhConfig();
+    if (!cfg.token) throw new Error("Token GitHub non configurato. Clicca su 'GitHub' in alto a destra.");
+    const suffix = path ? `/${String(path).replace(/^\/+/, "")}` : "";
+    const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}${suffix}`;
+
+    const headers = {
+      Authorization: `Bearer ${cfg.token}`,
+      Accept: "application/vnd.github+json",
+      ...(options.headers || {})
+    };
+    if (options.body) headers["Content-Type"] = "application/json";
+
+    let res;
+    try {
+      res = await fetch(url, { ...options, headers, cache: "no-store" });
+    } catch (netErr) {
+      throw new Error(`Errore rete/CORS verso GitHub (${cfg.owner}/${cfg.repo}): ${netErr.message}`);
+    }
+
+    if (!res.ok) {
+      let detail = "";
+      try {
+        const j = await res.json();
+        detail = j.message || "";
+      } catch (_) {}
+      throw new Error(`GitHub ${res.status}${detail ? ": " + detail : ""}`);
+    }
+    return res.json();
+  }
+
+  async function ghGetSha(filePath) {
+    const cfg = loadGhConfig();
+    try {
+      const data = await ghRequest(`contents/${encodeRepoPath(filePath)}?ref=${encodeURIComponent(cfg.branch)}`);
+      return data.sha || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function ghPutFile(filePath, contentBase64, message) {
+    const cfg = loadGhConfig();
+    const sha = await ghGetSha(filePath);
+    const body = {
+      message,
+      content: contentBase64,
+      branch: cfg.branch
+    };
+    if (sha) body.sha = sha;
+    return ghRequest(`contents/${encodeRepoPath(filePath)}`, {
+      method: "PUT",
+      body: JSON.stringify(body)
+    });
+  }
+
+  function serializeArchivioJS() {
+    return (
+      `// Database generato da GIP-ARC Studio Admin\n` +
+      `var SITE_CONFIG = ${JSON.stringify(state.siteConfig, null, 2)};\n\n` +
+      `var CV_DATA = ${JSON.stringify(state.cvData, null, 2)};\n\n` +
+      `var ARCHIVIO = ${JSON.stringify(state.archivio, null, 2)};\n`
+    );
+  }
+
+  function serializeViaggiJS() {
+    return (
+      `// Pin Mappamondo 3D generati da GIP-ARC Studio Admin\n` +
+      `var VIAGGI_PINS = ${JSON.stringify(state.viaggiPins, null, 2)};\n`
+    );
+  }
+
+  /* ================= LETTURA DATI FORM ================= */
+  function collectPostFromForm() {
+    const coverItem = state.gallery.find(g => g.isCover) || state.gallery[0] || null;
+    const rawHtml = global.AdminEditor ? global.AdminEditor.getHtml() : ($("p-editor")?.innerHTML || "").trim();
+    const isEmptyHtml = !rawHtml || rawHtml === "<br>" || rawHtml === "<p><br></p>";
+
+    return {
+      id: $("p-id").value.trim() || "preview-temp",
+      bozza: $("p-bozza").checked,
+      titolo: $("p-titolo").value.trim() || "Titolo progetto",
+      nonTradurreTitolo: $("p-no-translate").checked,
+      sottotitolo: $("p-sottotitolo").value.trim(),
+      data: $("p-data").value.trim() || todayMMYYYY().mmYYYY,
+      anno: $("p-anno").value.trim() || extractYearFromDate($("p-data").value) || todayMMYYYY().year,
+      stato: $("p-stato").value || "Completato",
+      tipo: $("p-tipo").value,
+      tema: $("p-tema").value.trim(),
+      luogo: $("p-luogo").value.trim(),
+      strumenti: $("p-strumenti").value.trim(),
+
+      layout: state.layout || $("p-layout").value || "hero",
+      contrastoFoto: $("p-contrasto").value,
+      colore: state.color,
+      stileTitolo: $("p-font").value,
+      animazione: $("p-anim").value,
+      ritmoAnimazione: $("p-anim-mode").value,
+      animaInDettaglio: $("p-anim-detail").checked,
+
+      altezzaFascia: Number($("p-altezza").value) || 440,
+      scalaTitolo: Number($("p-scala").value) || 1,
+      dimCopertina: Number($("p-dim-cover").value) || 220,
+      formatoCopertina: $("p-ratio").value || "auto",
+      stileGalleria: $("p-gallery-fit").value || "cover",
+
+      copertina: coverItem ? coverItem.url : "",
+      didascaliaCopertina: $("p-cover-caption").value.trim(),
+      abstract: $("p-abstract").value.trim(),
+      testoHtml: isEmptyHtml ? "" : rawHtml,
+
+      galleria: state.gallery.map(g => ({ url: g.url, caption: g.caption || "" })),
+      downloads: state.downloads.map(d => ({
+        titolo: d.titolo,
+        formato: (d.formato || inferDownloadFormat(d)).toUpperCase(),
+        url: d.url,
+        peso: d.peso,
+        data: d.data
+      })),
+      demoUrl: state.mode === "lab" ? $("p-demo-url").value.trim() : "",
+      codice: state.mode === "lab" ? $("p-codice").value : ""
+    };
+  }
+
+  function collectSiteConfigFromForm() {
+    const navLabels = {
+      archivio: $("s-nav-archivio").value.trim() || DEFAULT_NAV_LABELS.archivio,
+      progetti: $("s-nav-progetti").value.trim() || DEFAULT_NAV_LABELS.progetti,
+      viaggi: $("s-nav-viaggi").value.trim() || DEFAULT_NAV_LABELS.viaggi,
+      lab: $("s-nav-lab").value.trim() || DEFAULT_NAV_LABELS.lab,
+      wip: $("s-nav-wip").value.trim() || DEFAULT_NAV_LABELS.wip,
+      cv: $("s-nav-cv").value.trim() || DEFAULT_NAV_LABELS.cv
+    };
+
+    const nome = $("s-nome").value.trim() || "Giacomo Parravicini";
+    return {
+      ...state.siteConfig,
+      nome,
+      citta: $("s-citta").value.trim(),
+      email: $("s-email").value.trim(),
+      heroEyebrow: $("s-hero-eyebrow").value.trim(),
+      footerLeft: $("s-footer-left").value.trim(),
+      footerRight: $("s-footer-right").value.trim(),
+      navLabels,
+      intro_it: $("s-intro").value.trim(),
+      featuredId: $("s-feat-id").value,
+      featuredLabel: $("s-feat-label").value.trim() || "In evidenza",
+      featuredLayout: $("s-feat-layout").value || "split-left",
+      featuredTitleStyle: $("s-feat-font").value || "",
+      featuredColor: state.siteFeatColor,
+      featuredCoverRatio: $("s-feat-ratio").value || "",
+      featuredHeight: Number($("s-feat-height").value) || 390,
+      featuredShowAbstract: $("s-feat-abstract").checked,
+      cvAttivo: $("s-cv-attivo").checked
+    };
+  }
+
+  global.AdminCore = {
+    DATA_PATHS,
+    KANAL_COLORS,
+    FONT_STYLES,
+    QUALITY_PRESETS,
+    STATO_OPTIONS,
+    DEFAULT_NAV_LABELS,
+    state,
+    $,
+    esc,
+    formatDownloadTitle,
+    extractExt,
+    inferDownloadFormat,
+    cleanFileTitle,
+    safeFileName,
+    slugify,
+    formatBytes,
+    todayMMYYYY,
+    extractYearFromDate,
+    normalizeStato,
+    showToast,
+    loadGhConfig,
+    saveGhConfig,
+    updateGhIndicator,
+    utf8ToBase64,
+    ghRequest,
+    ghPutFile,
+    serializeArchivioJS,
+    serializeViaggiJS,
+    collectPostFromForm,
+    collectSiteConfigFromForm
+  };
+})(window);
