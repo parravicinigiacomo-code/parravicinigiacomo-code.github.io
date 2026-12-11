@@ -11,7 +11,7 @@ var SITE_CONFIG = {
   "featuredLayout": "split-left",
   "featuredTitleStyle": "",
   "featuredCoverRatio": "",
-  "featuredHeight": 390,
+  "featuredHeight": 490,
   "featuredShowAbstract": true,
   "cvAttivo": false
 };
