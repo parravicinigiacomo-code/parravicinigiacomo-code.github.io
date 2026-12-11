@@ -1,4 +1,4 @@
-const VIAGGI_PINS = [
+var VIAGGI_PINS = [
   {
     "id": "amsterdam-25a6-1",
     "viaggio": "Amsterdam",
