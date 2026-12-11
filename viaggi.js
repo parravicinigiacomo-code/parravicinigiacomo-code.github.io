@@ -1,37 +1,15 @@
 // Pin Mappamondo 3D generati da GIPARC Studio Admin
 var VIAGGI_PINS = [
   {
-    "viaggio": "NO STOP",
-    "citta": "Taranto",
-    "caption": "NEVER STOP",
+    "viaggio": "Rotterdam",
+    "citta": "Rotterdam",
+    "caption": "folle",
     "data": "12.2026",
-    "lat": 40.54882,
-    "lng": 17.08058,
-    "colore": "rosa",
+    "lat": 51.92444,
+    "lng": 4.47775,
+    "colore": "arancio-chiaro",
     "img": "",
-    "linkArchivio": "#item/no-stop-8ruz"
-  },
-  {
-    "viaggio": "NO ADV PLS",
-    "citta": "Albavilla",
-    "caption": "adv vecchi con stile",
-    "data": "08.2026",
-    "lat": 45.80312,
-    "lng": 9.18848,
-    "colore": "rosa",
-    "img": "img/posts/no-adv-pls-aqpl/01-x26i.jpg",
-    "linkArchivio": "#item/no-adv-pls-aqpl"
-  },
-  {
-    "viaggio": "BRUXELLES",
-    "citta": "Bruxelles",
-    "caption": "",
-    "data": "12.2026",
-    "lat": 50.8551,
-    "lng": 4.35109,
-    "colore": "rosso",
-    "img": "",
-    "linkArchivio": "#item/bruxelles-upru"
+    "linkArchivio": "#item/rotterdam-av7n"
   },
   {
     "id": "amsterdam-25a6-1",
