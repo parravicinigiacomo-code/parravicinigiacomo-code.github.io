@@ -128,17 +128,35 @@
     if (e.key === "Escape" && topbar.classList.contains("search-open")) closeSearch();
   });
 
-  // ================= MORPH DISCRETO HERO <-> TOPBAR (MAI FERMO A METÀ) =================
+  // ================= MORPH DISCRETO HERO <-> TOPBAR (FRAME-EXACT IN rAF) =================
   const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let isLogoDocked = true;
-  let morphTimeout = 0;
+  let morphRafId = 0;
+  let activeMorphRect = null;
 
-  function clearMorphLayer() {
-    clearTimeout(morphTimeout);
+  function getLogoBox(container) {
+    if (!container) return null;
+    const svg = container.querySelector(".giparc-logo") || container;
+    const r = svg.getBoundingClientRect();
+    return r.width > 0 ? { left: r.left, top: r.top, width: r.width, height: r.height } : null;
+  }
+
+  function stopMorphAnim() {
+    if (morphRafId) {
+      cancelAnimationFrame(morphRafId);
+      morphRafId = 0;
+    }
+    activeMorphRect = null;
     morphLogo.classList.remove("is-active");
-    morphLogo.style.transition = "";
+    morphLogo.style.width = "";
     morphLogo.style.transform = "";
     topbar.classList.remove("is-morphing");
+  }
+
+  function applyStaticDockState(docked) {
+    const slot = document.getElementById("hero-logo-slot");
+    if (slot) slot.classList.toggle("is-hidden", docked);
+    topbar.classList.toggle("hero-logo-visible", !docked);
   }
 
   function runDiscreteMorph(toDocked) {
@@ -147,54 +165,78 @@
     if (!slot || !heroLink) return;
 
     if (reducedMotion) {
-      slot.classList.toggle("is-hidden", toDocked);
-      topbar.classList.toggle("hero-logo-visible", !toDocked);
+      stopMorphAnim();
+      applyStaticDockState(toDocked);
       return;
     }
 
-    const fromRect = toDocked
-      ? heroLink.getBoundingClientRect()
-      : topbarBrand.getBoundingClientRect();
-    const toRect = toDocked
-      ? topbarBrand.getBoundingClientRect()
-      : heroLink.getBoundingClientRect();
+    const fromRect = activeMorphRect || (toDocked ? getLogoBox(heroLink) : getLogoBox(topbarBrand));
+    const initialTarget = toDocked ? getLogoBox(topbarBrand) : getLogoBox(heroLink);
 
-    if (!fromRect.width || !toRect.width) {
-      slot.classList.toggle("is-hidden", toDocked);
-      topbar.classList.toggle("hero-logo-visible", !toDocked);
+    if (!fromRect || !initialTarget) {
+      stopMorphAnim();
+      applyStaticDockState(toDocked);
       return;
     }
 
-    clearMorphLayer();
+    if (morphRafId) {
+      cancelAnimationFrame(morphRafId);
+      morphRafId = 0;
+    }
 
-    const startTop = Math.max(fromRect.top, -fromRect.height * 0.5);
-    const scale = toRect.width / fromRect.width;
+    const startLeft = fromRect.left;
+    const startTop = Math.max(fromRect.top, -28);
+    const startWidth = fromRect.width;
+    const duration = 260;
+    const startTime = performance.now();
 
+    // Nasconde entrambi i bersagli nello stesso frame in cui appare il layer volante
     topbar.classList.add("is-morphing");
     topbar.classList.toggle("hero-logo-visible", !toDocked);
     slot.classList.add("is-hidden");
 
-    morphLogo.style.width = `${fromRect.width}px`;
-    morphLogo.style.transition = "none";
-    morphLogo.style.transform = `translate3d(${fromRect.left.toFixed(1)}px, ${startTop.toFixed(1)}px, 0) scale(1)`;
+    morphLogo.style.width = `${startWidth.toFixed(1)}px`;
+    morphLogo.style.transform = `translate3d(${startLeft.toFixed(1)}px, ${startTop.toFixed(1)}px, 0) scale(1)`;
     morphLogo.classList.add("is-active");
 
-    void morphLogo.offsetWidth;
+    function step(now) {
+      const p = Math.min(1, (now - startTime) / duration);
+      const ease = 1 - Math.pow(1 - p, 3);
 
-    morphLogo.style.transition = "transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)";
-    morphLogo.style.transform = `translate3d(${toRect.left.toFixed(1)}px, ${toRect.top.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+      const liveTarget = toDocked ? getLogoBox(topbarBrand) : getLogoBox(heroLink);
+      if (!liveTarget) {
+        stopMorphAnim();
+        applyStaticDockState(toDocked);
+        return;
+      }
 
-    morphTimeout = setTimeout(() => {
-      clearMorphLayer();
-      slot.classList.toggle("is-hidden", toDocked);
-      topbar.classList.toggle("hero-logo-visible", !toDocked);
-    }, 370);
+      const curLeft = startLeft + (liveTarget.left - startLeft) * ease;
+      const curTop = startTop + (liveTarget.top - startTop) * ease;
+      const targetScale = liveTarget.width / startWidth;
+      const curScale = 1 + (targetScale - 1) * ease;
+
+      activeMorphRect = {
+        left: curLeft,
+        top: curTop,
+        width: startWidth * curScale
+      };
+
+      if (p < 1) {
+        morphLogo.style.transform = `translate3d(${curLeft.toFixed(1)}px, ${curTop.toFixed(1)}px, 0) scale(${curScale.toFixed(4)})`;
+        morphRafId = requestAnimationFrame(step);
+      } else {
+        stopMorphAnim();
+        applyStaticDockState(toDocked);
+      }
+    }
+
+    morphRafId = requestAnimationFrame(step);
   }
 
   function syncLogoDock(immediate) {
     const slot = document.getElementById("hero-logo-slot");
     if (!slot || topbar.classList.contains("search-open")) {
-      clearMorphLayer();
+      stopMorphAnim();
       isLogoDocked = true;
       topbar.classList.remove("hero-logo-visible");
       return;
@@ -206,10 +248,9 @@
       : (isLogoDocked ? y > 36 : y > 72);
 
     if (immediate) {
-      clearMorphLayer();
+      stopMorphAnim();
       isLogoDocked = nextDocked;
-      slot.classList.toggle("is-hidden", isLogoDocked);
-      topbar.classList.toggle("hero-logo-visible", !isLogoDocked);
+      applyStaticDockState(isLogoDocked);
       return;
     }
 
