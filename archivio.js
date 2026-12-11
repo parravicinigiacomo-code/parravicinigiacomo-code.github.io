@@ -1,17 +1,17 @@
 // Database generato da GIPARC Studio Admin
 var SITE_CONFIG = {
-  "nome": "GIACOMO PARRAVICINI",
+  "nome": "viaggio",
   "email": "",
-  "citta": "Como / Bruxelles",
+  "citta": "GIACOMO PARRAVICINI",
   "intro_it": "Archivio aperto di progetti universitari, sperimentazioni digitali, appunti work-in-progress e fotografie di viaggio senza limiti di formato. Obbiettivo: lavagna pubbica di progetti finiti o lasciati a metà, senza aspettavive o pretese.",
   "intro_en": "Open personal archive of university architecture projects, digital experiments, work-in-progress notes, and uncropped travel photography.",
   "featuredId": "amsterdam-25a6",
-  "featuredLabel": "In evidenza",
-  "featuredColor": "giallo",
-  "featuredLayout": "split-left",
+  "featuredLabel": "Viaggio",
+  "featuredColor": "blu",
+  "featuredLayout": "fullbleed",
   "featuredTitleStyle": "",
   "featuredCoverRatio": "",
-  "featuredHeight": 490,
+  "featuredHeight": 580,
   "featuredShowAbstract": true,
   "cvAttivo": false
 };
@@ -91,9 +91,9 @@ var CV_DATA = {
       ]
     }
   ],
-  "pdfUrl": "#",
-  "pdfData": "12.2026",
-  "pdfPeso": "1.2 MB"
+  "pdfUrl": "In evidenza",
+  "pdfData": "#",
+  "pdfPeso": "12.2026"
 };
 
 var ARCHIVIO = [
