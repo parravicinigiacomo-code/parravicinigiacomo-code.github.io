@@ -467,7 +467,7 @@ var ARCHIVIO = [
     "animazione": "glitch-scanline",
     "ritmoAnimazione": "auto",
     "animaInDettaglio": false,
-    "altezzaFascia": 360,
+    "altezzaFascia": 760,
     "scalaTitolo": 1.5,
     "dimCopertina": 220,
     "formatoCopertina": "auto",
