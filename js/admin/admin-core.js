@@ -389,7 +389,14 @@
       abstract: $("p-abstract").value.trim(),
       testoHtml: isEmptyHtml ? "" : rawHtml,
 
-      galleria: state.gallery.map(g => ({ url: g.url, caption: g.caption || "" })),
+      galleria: state.gallery.map(g => {
+        const entry = { url: g.url, caption: g.caption || "" };
+        if (Number.isFinite(g.lat) && Number.isFinite(g.lng)) {
+          entry.lat = Number(g.lat.toFixed(5));
+          entry.lng = Number(g.lng.toFixed(5));
+        }
+        return entry;
+      }),
       downloads: state.downloads.map(d => ({
         titolo: d.titolo,
         formato: (d.formato || inferDownloadFormat(d)).toUpperCase(),
