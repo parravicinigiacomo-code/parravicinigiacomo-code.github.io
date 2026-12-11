@@ -1,4 +1,16 @@
+// Pin Mappamondo 3D generati da GIPARC Studio Admin
 var VIAGGI_PINS = [
+  {
+    "viaggio": "BRUXELLES",
+    "citta": "Bruxelles",
+    "caption": "",
+    "data": "12.2026",
+    "lat": 50.8551,
+    "lng": 4.35109,
+    "colore": "rosso",
+    "img": "",
+    "linkArchivio": "#item/bruxelles-upru"
+  },
   {
     "id": "amsterdam-25a6-1",
     "viaggio": "Amsterdam",
