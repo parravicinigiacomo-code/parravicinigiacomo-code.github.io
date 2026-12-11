@@ -3,12 +3,68 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GIPARC — Giacomo Parravicini</title>
+  <title>GIPARC — Archivio di Architettura e Progetti | Giacomo Parravicini</title>
+  <meta name="description" content="GIPARC è l'archivio digitale di Giacomo Parravicini: progetti di architettura, sperimentazioni, lab e codice, viaggi e mappamondo interattivo 3D/2D.">
+  <meta name="author" content="Giacomo Parravicini">
+  <link rel="canonical" href="https://parravicinigiacomo-code.github.io/">
+
+  <!-- Open Graph & Social -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="it_IT">
+  <meta property="og:site_name" content="GIPARC">
+  <meta property="og:title" content="GIPARC — Giacomo Parravicini">
+  <meta property="og:description" content="Archivio di architettura, progetti, lab e viaggi di Giacomo Parravicini.">
+  <meta property="og:url" content="https://parravicinigiacomo-code.github.io/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="GIPARC — Giacomo Parravicini">
+  <meta name="twitter:description" content="Archivio di architettura, progetti, lab e viaggi di Giacomo Parravicini.">
+
+  <!-- Dati strutturati JSON-LD per Google -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://parravicinigiacomo-code.github.io/#website",
+          "url": "https://parravicinigiacomo-code.github.io/",
+          "name": "GIPARC",
+          "alternateName": "GIPARC — Archive & Playground",
+          "description": "Archivio di architettura, progetti, lab e viaggi di Giacomo Parravicini.",
+          "inLanguage": "it-IT",
+          "publisher": {
+            "@id": "https://parravicinigiacomo-code.github.io/#person"
+          }
+        },
+        {
+          "@type": "Person",
+          "@id": "https://parravicinigiacomo-code.github.io/#person",
+          "name": "Giacomo Parravicini",
+          "url": "https://parravicinigiacomo-code.github.io/"
+        }
+      ]
+    }
+  </script>
+
+  <style>
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
 
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="animations.css">
 </head>
 <body>
+  <h1 class="sr-only">GIPARC — Archivio di Architettura e Progetti di Giacomo Parravicini</h1>
 
   <!-- Logo flottante che esegue il morph fluido Hero → Topbar in Archivio -->
   <a href="#archivio" class="giparc-morph-layer giparc-trigger notranslate" id="morph-logo" aria-label="GIPARC"></a>
