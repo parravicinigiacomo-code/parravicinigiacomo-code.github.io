@@ -7,7 +7,7 @@ var SITE_CONFIG = {
   "intro_en": "Open personal archive of university architecture projects, digital experiments, work-in-progress notes, and uncropped travel photography.",
   "featuredId": "amsterdam-25a6",
   "featuredLabel": "In evidenza",
-  "featuredColor": "lilla",
+  "featuredColor": "arancione",
   "featuredLayout": "split-left",
   "featuredTitleStyle": "",
   "featuredCoverRatio": "",
