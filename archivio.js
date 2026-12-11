@@ -210,7 +210,7 @@ var ARCHIVIO = [
     "stato": "In corso / WIP",
     "tipo": "Viaggio",
     "tema": "Fotografia",
-    "luogo": "NO ADV PLS",
+    "luogo": "Albavilla",
     "strumenti": "",
     "layout": "fullbleed",
     "contrastoFoto": "light",
