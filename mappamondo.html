@@ -15,19 +15,18 @@
       height: 100dvh;
       display: flex;
       flex-direction: column;
-      background: #f4f4f1;
+      background: #f2f2ef;
     }
 
-    /* Sfondo a griglia di puntini tecnica più fitta (passo 10px) */
+    /* Sfondo cartografico a griglia di puntini fitta (passo 7px) e nitida via SVG */
     .globe-stage {
       position: relative;
       flex: 1;
       min-height: 0;
       width: 100%;
-      background-color: #f4f4f1;
-      background-image:
-        radial-gradient(rgba(15, 15, 15, 0.21) 0.95px, transparent 0.95px);
-      background-size: 10px 10px;
+      background-color: #f2f2ef;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' viewBox='0 0 7 7'%3E%3Ccircle cx='3.5' cy='3.5' r='0.95' fill='rgba(15,15,15,0.34)'/%3E%3C/svg%3E");
+      background-size: 7px 7px;
       overflow: hidden;
       cursor: grab;
       user-select: none;
@@ -59,10 +58,10 @@
       position: absolute;
       top: 0;
       left: 0;
-      width: 36px;
-      height: 36px;
-      margin-left: -18px;
-      margin-top: -18px;
+      width: 38px;
+      height: 38px;
+      margin-left: -19px;
+      margin-top: -19px;
       border: 0;
       background: transparent;
       padding: 0;
@@ -83,9 +82,9 @@
       background: var(--pin-color, #0077b6);
       color: var(--pin-color, #0077b6);
       border: 2px solid #ffffff;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(15, 15, 15, 0.22);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(15, 15, 15, 0.24);
       transform: scale(var(--pin-scale));
-      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
       will-change: transform;
     }
 
@@ -111,8 +110,8 @@
 
     .map-pin:hover .map-pin-dot,
     .map-pin.is-selected .map-pin-dot {
-      transform: scale(calc(var(--pin-scale) * 1.24));
-      box-shadow: 0 3px 14px rgba(0, 0, 0, 0.4), 0 0 0 1.5px rgba(15, 15, 15, 0.45);
+      transform: scale(calc(var(--pin-scale) * 1.22));
+      box-shadow: 0 3px 14px rgba(0, 0, 0, 0.42), 0 0 0 1.5px rgba(15, 15, 15, 0.45);
     }
 
     /* Etichetta compatta su hover */
@@ -355,7 +354,7 @@
       align-items: center;
       justify-content: center;
       gap: 12px;
-      background: rgba(244, 244, 241, 0.94);
+      background: rgba(242, 242, 239, 0.94);
       transition: opacity 0.35s ease, visibility 0.35s ease;
       pointer-events: none;
     }
@@ -618,10 +617,10 @@
     <div class="globe-hud-bottom">
       <div class="hud-controls">
         <button type="button" class="hud-btn" id="btn-reset" title="Torna sull'Europa">Reset</button>
-        <button type="button" class="hud-btn is-on" id="btn-borders" title="Mostra confini allo zoom massimo">Confini</button>
+        <button type="button" class="hud-btn is-on" id="btn-borders" title="Mostra/nascondi confini allo zoom">Confini</button>
         <button type="button" class="hud-btn is-on" id="btn-spin" title="Rotazione lenta (si ferma automaticamente al primo tocco)">Rotazione</button>
       </div>
-      <div class="hud-hint">Trascina per ruotare · Scorri per zoom &amp; confini · Clicca un pin</div>
+      <div class="hud-hint">Trascina per ruotare · Scorri sul punto per avvicinarti · Clicca un pin</div>
     </div>
   </main>
 
@@ -745,8 +744,8 @@
     const FOV = 36;
     const camera = new THREE.PerspectiveCamera(FOV, stage.clientWidth / stage.clientHeight, 0.01, 40);
 
-    const DEFAULT_DIST = 3.15;
-    const MIN_DIST = 1.08;
+    const DEFAULT_DIST = 3.12;
+    const MIN_DIST = 1.07;
     const MAX_DIST = 4.35;
 
     function latLngToVec3(lat, lng, radius = 1) {
@@ -764,13 +763,13 @@
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
     controls.enableDamping = true;
-    controls.dampingFactor = 0.07;
+    controls.dampingFactor = 0.075;
     controls.minDistance = MIN_DIST;
     controls.maxDistance = MAX_DIST;
     controls.minPolarAngle = 0.04;
     controls.maxPolarAngle = Math.PI - 0.04;
     controls.autoRotate = !reducedMotion;
-    controls.autoRotateSpeed = 0.26;
+    controls.autoRotateSpeed = 0.25;
 
     const btnSpin = document.getElementById("btn-spin");
     if (reducedMotion) btnSpin.classList.remove("is-on");
@@ -781,33 +780,126 @@
       btnSpin.classList.remove("is-on");
     }
 
+    /* ================= 3. ZOOM INERZIALE FLUIDO + ZOOM VERSO CURSORE/PIN ================= */
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const unitSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 1.0);
+    const rayHit = new THREE.Vector3();
+
+    let zoomVel = 0;           // velocità logaritmica di altitudine (negativa = avvicina)
+    let zoomTargetDir = null;  // versore 3D verso cui convergere durante lo zoom-in
+
     controls.addEventListener("start", () => {
       flyState = null;
+      zoomVel = 0;
+      zoomTargetDir = null;
       stopAutoRotate();
     });
-    canvas.addEventListener("wheel", () => {
+
+    // Intercetta la rotellina su TUTTO lo stage (inclusi i pin HTML sopra il globo!)
+    stage.addEventListener("wheel", (e) => {
+      if (e.target.closest("#pin-card")) return;
+      e.preventDefault();
+      e.stopPropagation();
+
       flyState = null;
       stopAutoRotate();
-    }, { passive: true });
 
-    /* ================= 3. ATLANTE 4096×2048 + SHADER 4-LOD CO-CENTRATO 3×3 ================= */
+      let dy = e.deltaY;
+      if (e.deltaMode === 1) dy *= 32;
+      else if (e.deltaMode === 2) dy *= 380;
+      dy = THREE.MathUtils.clamp(dy, -135, 135);
+
+      // Inerzia morbida e controllata (mai violenta, zero motion sickness)
+      zoomVel = THREE.MathUtils.clamp(zoomVel + dy * 0.0078, -2.55, 2.55);
+
+      // Quando si zooma IN, individua il pin o il punto esatto sul globo sotto il mouse
+      if (dy < 0) {
+        const pinBtn = e.target.closest(".map-pin");
+        if (pinBtn) {
+          const cid = Number(pinBtn.dataset.clusterId);
+          const found = pinElements.find((p) => p.cluster.id === cid);
+          if (found) {
+            zoomTargetDir = found.normal.clone();
+            return;
+          }
+        }
+
+        const rect = canvas.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+        if (raycaster.ray.intersectSphere(unitSphere, rayHit)) {
+          zoomTargetDir = rayHit.clone().normalize();
+        }
+      } else {
+        zoomTargetDir = null;
+      }
+    }, { passive: false, capture: true });
+
+    function updateInertialZoom(dt) {
+      if (Math.abs(zoomVel) < 0.0012) {
+        zoomVel = 0;
+        zoomTargetDir = null;
+        return;
+      }
+
+      const dist = camera.position.length();
+      const alt = Math.max(MIN_DIST - 1.0, dist - 1.0);
+      const nextAlt = THREE.MathUtils.clamp(
+        alt * Math.exp(zoomVel * dt),
+        MIN_DIST - 1.0,
+        MAX_DIST - 1.0
+      );
+
+      const camDir = camera.position.clone().normalize();
+
+      // Durante lo zoom-in, guida morbidamente la camera verso il punto/pin sotto il cursore
+      if (zoomVel < 0 && zoomTargetDir && nextAlt < alt) {
+        const zoomInFrac = 1 - nextAlt / alt;
+        const steer = Math.min(0.6, zoomInFrac * 1.15);
+        camDir.lerp(zoomTargetDir, steer).normalize();
+      }
+
+      camera.position.copy(camDir.multiplyScalar(1.0 + nextAlt));
+
+      // Se tocchiamo il limite di zoom, frena subito la coda di inerzia
+      if ((nextAlt <= MIN_DIST - 1.0 + 0.0005 && zoomVel < 0) ||
+          (nextAlt >= MAX_DIST - 1.0 - 0.0005 && zoomVel > 0)) {
+        zoomVel *= 0.4;
+      }
+
+      // Decadimento fluido stile mappa nativa
+      zoomVel *= Math.exp(-5.4 * dt);
+    }
+
+    /* ================= 4. ATLANTE COUNTRY-ID (CONFINI A 1 PUNTINO) + 5 LOD PULITI ================= */
     const globeGroup = new THREE.Group();
     scene.add(globeGroup);
 
     let globeShaderMat = null;
     let bordersEnabled = true;
 
-    function buildAtlasDataTexture(topology) {
+    // 5 livelli LOD puliti con transizione rapida (mai bloccata a metà!)
+    const LOD_ROWS = [210, 420, 840, 1680, 3360];
+    const LOD_DOWN = [2.35, 1.72, 1.36, 1.17];
+    const LOD_UP   = [2.46, 1.81, 1.43, 1.23];
+
+    let activeLod = 0;
+    let prevLod = 0;
+    let lodBlend = 1.0;
+
+    function buildCountryIdTexture(topology) {
       const maxTex = renderer.capabilities.maxTextureSize || 2048;
       const W = maxTex >= 4096 ? 4096 : 2048;
       const H = W / 2;
-      const scaleW = W / 4096;
 
       const off = document.createElement("canvas");
       off.width = W;
       off.height = H;
       const ctx = off.getContext("2d");
 
+      // Oceano = (0, 0, 0)
       ctx.fillStyle = "#000000";
       ctx.fillRect(0, 0, W, H);
 
@@ -816,29 +908,25 @@
         .scale(W / (2 * Math.PI));
       const path = geoPath(projection, ctx);
 
-      // R = terre emerse | G = confini sottili per zoom massimo (LOD 2/3)
-      ctx.globalCompositeOperation = "lighter";
-
-      ctx.fillStyle = "#ff0000";
-      ctx.beginPath();
-      path(topojson.feature(topology, topology.objects.land));
-      ctx.fill();
-
-      const countryBorders = topojson.mesh(topology, topology.objects.countries, (a, b) => a !== b);
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.strokeStyle = "#00ff00";
-      ctx.lineWidth = Math.max(1.2, 2.0 * scaleW);
-      ctx.beginPath();
-      path(countryBorders);
-      ctx.stroke();
+      // Ogni Paese riceve una coppia (R, G) univoca spaziata di 16/255 + B = 255 (terra)
+      // Permette confini esatti di 1 singolo puntino a qualsiasi livello di zoom senza false coste
+      const countries = topojson.feature(topology, topology.objects.countries).features;
+      countries.forEach((feat, i) => {
+        const id = (i * 73 + 1) % 256;
+        const r = 15 + (id % 16) * 16;
+        const g = 15 + Math.floor(id / 16) * 16;
+        ctx.fillStyle = `rgb(${r},${g},255)`;
+        ctx.beginPath();
+        path(feat);
+        ctx.fill();
+      });
 
       const tex = new THREE.CanvasTexture(off);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.ClampToEdgeWrapping;
       tex.generateMipmaps = false;
-      tex.minFilter = THREE.LinearFilter;
-      tex.magFilter = THREE.LinearFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.magFilter = THREE.NearestFilter;
       tex.needsUpdate = true;
       return tex;
     }
@@ -848,7 +936,9 @@
         extensions: { derivatives: true },
         uniforms: {
           uAtlas: { value: atlasTex },
-          uLod: { value: 0.0 },
+          uRowsA: { value: LOD_ROWS[0] },
+          uRowsB: { value: LOD_ROWS[0] },
+          uLodMix: { value: 0.0 },
           uBorderStrength: { value: 0.0 }
         },
         vertexShader: `
@@ -865,7 +955,9 @@
         `,
         fragmentShader: `
           uniform sampler2D uAtlas;
-          uniform float uLod;
+          uniform float uRowsA;
+          uniform float uRowsB;
+          uniform float uLodMix;
           uniform float uBorderStrength;
 
           varying vec3 vObjPos;
@@ -874,80 +966,55 @@
 
           const float PI = 3.141592653589793;
 
-          /* Suddivisione 3x3 co-centrata (ZERO sovrapposizioni tra livelli LOD):
-             - Il puntino padre rimane fermo al centro della cella 3x3 e si restringe dolcemente.
-             - Gli 8 nuovi puntini figli nascono da raggio 0 negli spazi vuoti attorno.
-             Livelli: 0 (180 righe) -> 1 (540) -> 2 (1620) -> 3 (4860) */
-          vec2 evalNestedDots(float lat, float lng, float lod) {
+          vec2 evalDotLayer(float lat, float lng, float rows) {
             float latNorm = clamp(lat / PI + 0.5, 0.0002, 0.9998);
+            float rowIdx = floor(latNorm * rows);
+            float cellLat = ((rowIdx + 0.5) / rows - 0.5) * PI;
+            float cosLat = max(0.06, cos(cellLat));
+
+            float cols = max(8.0, floor(rows * 2.0 * cosLat + 0.5));
             float lngNorm = fract(lng / (2.0 * PI) + 0.5);
+            float colIdx = floor(lngNorm * cols);
 
-            // 30 fasce di latitudine da 6 gradi: numero di colonne allineato tra tutti i livelli 3^k
-            float bandIdx = floor(latNorm * 30.0);
-            float bandMidLat = ((bandIdx + 0.5) / 30.0 - 0.5) * PI;
-            float cols0 = max(12.0, floor(360.0 * cos(bandMidLat) + 0.5));
+            vec2 uv0 = vec2((colIdx + 0.5) / cols, (rowIdx + 0.5) / rows);
+            vec3 s0 = texture2D(uAtlas, uv0).rgb;
+            if (s0.b < 0.48) return vec2(0.0, 0.0);
 
-            float clampedLod = clamp(lod, 0.0, 2.999);
-            float level = floor(clampedLod);
-            float t = fract(clampedLod);
+            float dy = fract(latNorm * rows) - 0.5;
+            float dx = (fract(lngNorm * cols) - 0.5) * (2.0 * cosLat * rows / cols);
+            float d = length(vec2(dx, dy));
 
-            float scale = pow(3.0, level);
-            float rowsC = 180.0 * scale;
-            float colsC = cols0 * scale;
+            // Confine ultra-fine (1 solo puntino) confrontando il Country ID col vicino destro e superiore
+            float isBorder = 0.0;
+            if (uBorderStrength > 0.001 && s0.b > 0.54) {
+              vec2 id0 = s0.rg / s0.b;
 
-            float cellAspect = clamp((2.0 * max(0.05, cos(lat)) * rowsC) / colsC, 0.65, 1.45);
+              vec2 uvR = vec2(fract((colIdx + 1.5) / cols), uv0.y);
+              vec3 sR = texture2D(uAtlas, uvR).rgb;
+              if (sR.b > 0.54) {
+                vec2 idR = sR.rg / sR.b;
+                if (max(abs(id0.x - idR.x), abs(id0.y - idR.y)) > 0.032) {
+                  isBorder = 1.0;
+                }
+              }
 
-            // Coordinate nella cella padre (coarse)
-            float gy = latNorm * rowsC;
-            float gx = lngNorm * colsC;
-            float rC = floor(gy);
-            float cC = floor(gx);
-            float fy = fract(gy);
-            float fx = fract(gx);
-
-            float fwC = clamp(fwidth(gy), 0.01, 0.28);
-
-            // 1. Puntino PADRE: si restringe da 0.285 (coarse) fino a 0.095 (= 0.285 del livello fine)
-            vec2 uvC = vec2((cC + 0.5) / colsC, (rC + 0.5) / rowsC);
-            vec3 atlasC = texture2D(uAtlas, uvC).rgb;
-            float landC = smoothstep(0.42, 0.58, atlasC.r);
-            float borderC = smoothstep(0.18, 0.52, atlasC.g);
-
-            float shrinkT = smoothstep(0.0, 0.78, t);
-            float baseRadC = mix(0.285, 0.095, shrinkT);
-            float radC = baseRadC * (1.0 + borderC * uBorderStrength * 0.22);
-            float dC = length(vec2((fx - 0.5) * cellAspect, fy - 0.5));
-            float alphaC = smoothstep(radC + fwC * 0.65, radC - fwC * 0.65, dC) * landC;
-
-            // 2. Nuovi 8 puntini FIGLI (tutti tranne il centro 1,1): crescono da 0 a 0.285 nella griglia fine
-            float alphaF = 0.0;
-            float borderF = 0.0;
-            float growT = smoothstep(0.22, 1.0, t);
-
-            if (growT > 0.001) {
-              float subY = floor(fy * 3.0);
-              float subX = floor(fx * 3.0);
-              bool isCenter = (abs(subX - 1.0) < 0.1 && abs(subY - 1.0) < 0.1);
-
-              if (!isCenter) {
-                float rowsF = rowsC * 3.0;
-                float colsF = colsC * 3.0;
-                vec2 uvF = vec2((cC * 3.0 + subX + 0.5) / colsF, (rC * 3.0 + subY + 0.5) / rowsF);
-                vec3 atlasF = texture2D(uAtlas, uvF).rgb;
-                float landF = smoothstep(0.42, 0.58, atlasF.r);
-                borderF = smoothstep(0.18, 0.52, atlasF.g);
-
-                float fwF = clamp(fwC * 3.0, 0.012, 0.30);
-                float radF = 0.285 * growT * (1.0 + borderF * uBorderStrength * 0.22);
-                float dF = length(vec2((fract(fx * 3.0) - 0.5) * cellAspect, fract(fy * 3.0) - 0.5));
-                alphaF = smoothstep(radF + fwF * 0.65, radF - fwF * 0.65, dF) * landF;
+              if (isBorder < 0.5 && rowIdx + 1.0 < rows) {
+                vec2 uvU = vec2(uv0.x, (rowIdx + 1.5) / rows);
+                vec3 sU = texture2D(uAtlas, uvU).rgb;
+                if (sU.b > 0.54) {
+                  vec2 idU = sU.rg / sU.b;
+                  if (max(abs(id0.x - idU.x), abs(id0.y - idU.y)) > 0.032) {
+                    isBorder = 1.0;
+                  }
+                }
               }
             }
 
-            if (alphaF > alphaC) {
-              return vec2(alphaF, borderF);
-            }
-            return vec2(alphaC, borderC);
+            float pxStep = clamp(fwidth(latNorm * rows), 0.012, 0.30);
+            float dotRad = mix(0.28, 0.31, isBorder * uBorderStrength);
+            float circle = smoothstep(dotRad + pxStep * 0.65, dotRad - pxStep * 0.65, d);
+
+            return vec2(circle, isBorder);
           }
 
           void main() {
@@ -959,17 +1026,17 @@
             vec3 V = normalize(vViewPos);
             float ndotv = clamp(dot(N, V), 0.0, 1.0);
 
-            // Sfera bianca/porcellana pulitissima, senza alcun alone scuro attorno
+            // Sfera pulita con bordo perimetrale netto (stacca bene dalla griglia senza aloni sporchi)
             vec3 lightDir = normalize(vec3(-0.32, 0.55, 0.77));
             float diff = clamp(dot(N, lightDir) * 0.5 + 0.5, 0.0, 1.0);
-            float softRim = pow(1.0 - ndotv, 3.2);
-            float crispEdge = smoothstep(0.085, 0.01, ndotv);
+            float softRim = pow(1.0 - ndotv, 2.9);
+            float crispEdge = smoothstep(0.10, 0.012, ndotv);
 
-            vec3 oceanCol = mix(vec3(0.962, 0.966, 0.972), vec3(1.0, 1.0, 1.0), diff);
-            oceanCol = mix(oceanCol, vec3(0.895, 0.905, 0.92), softRim * 0.55);
-            oceanCol = mix(oceanCol, vec3(0.76, 0.78, 0.81), crispEdge * 0.65);
+            vec3 oceanCol = mix(vec3(0.955, 0.960, 0.966), vec3(1.0, 1.0, 1.0), diff);
+            oceanCol = mix(oceanCol, vec3(0.84, 0.855, 0.88), softRim * 0.62);
+            oceanCol = mix(oceanCol, vec3(0.55, 0.58, 0.62), crispEdge * 0.88);
 
-            // Reticolo geografico leggerissimo ogni 30 gradi
+            // Reticolo geografico leggerissimo ogni 30°
             float latDeg = lat * (180.0 / PI);
             float lngDeg = lng * (180.0 / PI);
             float gLat = abs(fract(latDeg / 30.0 + 0.5) - 0.5);
@@ -980,16 +1047,21 @@
               1.0 - smoothstep(0.0, fwLat * 1.15, gLat),
               (1.0 - smoothstep(0.0, fwLng * 1.15, gLng)) * smoothstep(82.0, 72.0, abs(latDeg))
             );
-            oceanCol = mix(oceanCol, vec3(0.78, 0.80, 0.83), grat * 0.22 * smoothstep(0.06, 0.26, ndotv));
+            oceanCol = mix(oceanCol, vec3(0.76, 0.78, 0.81), grat * 0.22 * smoothstep(0.06, 0.26, ndotv));
 
-            // Valutazione matrice puntini 4-LOD senza sovrapposizioni
-            vec2 dots = evalNestedDots(lat, lng, uLod);
+            // Un solo layer attivo a riposo; crossfade brevissimo (0.18s) solo allo scatto di LOD
+            vec2 dots = evalDotLayer(lat, lng, uRowsA);
+            if (uLodMix > 0.001) {
+              vec2 dotsB = evalDotLayer(lat, lng, uRowsB);
+              dots = mix(dots, dotsB, uLodMix);
+            }
+
             float dotAlpha = dots.x;
             float borderFlag = dots.y;
-
             float bs = uBorderStrength;
-            vec3 landDotCol = mix(vec3(0.32, 0.34, 0.38), vec3(0.50, 0.53, 0.58), bs * 0.85);
-            vec3 borderDotCol = vec3(0.06, 0.07, 0.09);
+
+            vec3 landDotCol = mix(vec3(0.32, 0.34, 0.38), vec3(0.49, 0.52, 0.56), bs * 0.78);
+            vec3 borderDotCol = vec3(0.09, 0.10, 0.13);
             vec3 dotCol = mix(landDotCol, borderDotCol, borderFlag * bs);
 
             float limbFade = smoothstep(0.02, 0.18, ndotv);
@@ -1009,7 +1081,7 @@
         let res = await fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json");
         if (!res.ok) res = await fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json");
         const topology = await res.json();
-        const tex = buildAtlasDataTexture(topology);
+        const tex = buildCountryIdTexture(topology);
         globeGroup.add(createGlobeMesh(tex));
       } catch (err) {
         console.error("Errore caricamento atlante:", err);
@@ -1019,10 +1091,12 @@
       }
     }
 
-    /* ================= 4. VOLO FLUIDO VERSO UNA COORDINATA ================= */
+    /* ================= 5. VOLO FLUIDO VERSO UNA COORDINATA ================= */
     let flyState = null;
 
-    function flyToLatLng(lat, lng, targetDist = 1.68) {
+    function flyToLatLng(lat, lng, targetDist = 1.65) {
+      zoomVel = 0;
+      zoomTargetDir = null;
       const startPos = camera.position.clone();
       const endPos = latLngToVec3(lat, lng, targetDist);
       flyState = {
@@ -1046,7 +1120,7 @@
       if (t >= 1) flyState = null;
     }
 
-    /* ================= 5. PIN DINAMICI CON PING + CARD ANCORATA ================= */
+    /* ================= 6. PIN DINAMICI CON PING + CARD ANCORATA ================= */
     const tripChipsEl = document.getElementById("trip-chips");
     const counterEl = document.getElementById("pin-counter");
     const cardEl = document.getElementById("pin-card");
@@ -1059,6 +1133,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "map-pin";
+      btn.dataset.clusterId = String(cluster.id);
       btn.style.setProperty("--pin-color", cluster.coloreHex);
       btn.setAttribute("aria-label", cluster.citta || cluster.viaggio);
       const qtyHtml = cluster.photos.length > 1 ? `<span class="pin-qty">· ${cluster.photos.length}</span>` : "";
@@ -1178,7 +1253,7 @@
       renderTripChips();
 
       if (shouldFly) {
-        flyToLatLng(cluster.lat, cluster.lng, Math.min(camera.position.length(), 1.68));
+        flyToLatLng(cluster.lat, cluster.lng, Math.min(camera.position.length(), 1.65));
       }
     }
 
@@ -1229,7 +1304,7 @@
       if (e.key === "Escape" && selectedClusterId >= 0) closeCard();
     });
 
-    /* ================= 6. CONTROLLI HUD & RICERCA ================= */
+    /* ================= 7. CONTROLLI HUD & RICERCA ================= */
     document.getElementById("btn-reset").addEventListener("click", () => {
       closeCard();
       flyToLatLng(47, 9, DEFAULT_DIST);
@@ -1282,7 +1357,7 @@
       }
     }
 
-    /* ================= 7. PROIEZIONE 2D PIN DINAMICI & CARD ================= */
+    /* ================= 8. PROIEZIONE 2D PIN DINAMICI & CARD ================= */
     const projVec = new THREE.Vector3();
 
     function projectPinsAndCard(dist) {
@@ -1291,9 +1366,9 @@
       const camDir = camera.position.clone().normalize();
       const isMobile = window.innerWidth <= 860;
 
-      // Scala dinamica del pin: 1.0 da lontano -> cresce fino a 1.9x allo zoom spinto
-      const pinZoomFactor = THREE.MathUtils.clamp((2.45 - dist) / (2.45 - MIN_DIST), 0, 1);
-      const pinScale = (1.0 + Math.pow(pinZoomFactor, 1.15) * 0.9).toFixed(3);
+      // Scala dinamica del pin: 1.0 da lontano -> cresce fino a 2.05x allo zoom spinto
+      const pinZoomFactor = THREE.MathUtils.clamp((2.5 - dist) / (2.5 - MIN_DIST), 0, 1);
+      const pinScale = (1.0 + Math.pow(pinZoomFactor, 1.1) * 1.05).toFixed(3);
 
       pinElements.forEach((p) => {
         if (!p.visible) {
@@ -1334,7 +1409,7 @@
         if (!hidden) {
           const cardW = cardEl.offsetWidth || 280;
           const cardH = cardEl.offsetHeight || 290;
-          const gap = 22 + pinZoomFactor * 8;
+          const gap = 22 + pinZoomFactor * 9;
 
           let cx = activePin.screenX + gap;
           if (cx + cardW > w - 16) {
@@ -1350,31 +1425,51 @@
       }
     }
 
-    /* ================= 8. RENDER LOOP 60FPS ================= */
-    const INV_LOG3 = 1 / Math.log(3);
+    /* ================= 9. RENDER LOOP 60FPS ================= */
+    let lastTime = performance.now();
 
     function animate() {
       requestAnimationFrame(animate);
+      const now = performance.now();
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
       if (document.hidden) return;
 
-      updateFlyTo(performance.now());
+      updateFlyTo(now);
+      updateInertialZoom(dt);
 
       const dist = camera.position.length();
       const zoomNorm = THREE.MathUtils.clamp((dist - MIN_DIST) / (MAX_DIST - MIN_DIST), 0, 1);
 
-      controls.rotateSpeed = 0.028 + Math.pow(zoomNorm, 1.6) * 0.58;
-      controls.zoomSpeed = 0.5 + zoomNorm * 0.42;
+      controls.rotateSpeed = 0.025 + Math.pow(zoomNorm, 1.6) * 0.58;
       controls.update();
 
       if (globeShaderMat) {
-        // 4 livelli LOD in base all'altitudine reale (180 -> 540 -> 1620 -> 4860 righe)
-        const alt = Math.max(0.08, dist - 1.0);
-        const lod = THREE.MathUtils.clamp(Math.log(2.15 / alt) * INV_LOG3, 0.0, 2.98);
-        globeShaderMat.uniforms.uLod.value = lod;
+        // Scatto LOD con isteresi + transizione rapida 0.18s (nessun livello ibrido congelato)
+        let targetLod = activeLod;
+        while (targetLod < LOD_ROWS.length - 1 && dist < LOD_DOWN[targetLod]) targetLod++;
+        while (targetLod > 0 && dist > LOD_UP[targetLod - 1]) targetLod--;
 
-        // Confini visibili SOLO nell'ultimo tratto di zoom (da lod 1.85 fino al massimo)
+        if (targetLod !== activeLod) {
+          prevLod = activeLod;
+          activeLod = targetLod;
+          lodBlend = 0.0;
+        }
+
+        if (lodBlend < 1.0) {
+          lodBlend = Math.min(1.0, lodBlend + dt / 0.18);
+          const eased = lodBlend * lodBlend * (3.0 - 2.0 * lodBlend);
+          globeShaderMat.uniforms.uRowsA.value = LOD_ROWS[prevLod];
+          globeShaderMat.uniforms.uRowsB.value = LOD_ROWS[activeLod];
+          globeShaderMat.uniforms.uLodMix.value = eased;
+        } else {
+          globeShaderMat.uniforms.uRowsA.value = LOD_ROWS[activeLod];
+          globeShaderMat.uniforms.uLodMix.value = 0.0;
+        }
+
+        // Confini ultra-fini a 1 puntino: entrano già dallo zoom medio sull'Europa (dist 2.00 -> 1.60)
         const borderFactor = bordersEnabled
-          ? THREE.MathUtils.smoothstep(lod, 1.85, 2.55)
+          ? THREE.MathUtils.smoothstep(2.02 - dist, 0.0, 0.42)
           : 0.0;
         globeShaderMat.uniforms.uBorderStrength.value = borderFactor;
       }
