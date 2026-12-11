@@ -1,0 +1,1110 @@
+/* ==========================================================================
+   GIP-ARC — STUDIO ADMIN UI & EDITOR PRO (css/admin.css)
+   ========================================================================== */
+
+:root {
+  --adm-bg: #f4f4f2;
+  --adm-panel: #ffffff;
+  --adm-border: #dfdfdc;
+  --adm-soft: #f7f7f5;
+  --adm-danger: #c7413d;
+  --adm-ok: #1b7f4b;
+}
+
+body.admin-body {
+  background: var(--adm-bg);
+  color: var(--ink);
+  min-height: 100vh;
+  overflow-x: hidden;
+  display: block;
+}
+
+/* ================= TOPBAR ADMIN ================= */
+.admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 300;
+  height: 58px;
+  padding: 0 20px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--adm-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.admin-brand-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+.admin-brand-wrap .giparc-logo {
+  height: 18px;
+  width: auto;
+}
+.admin-badge {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--c-giallo);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+}
+
+.admin-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+}
+.admin-tab {
+  border: none;
+  background: transparent;
+  height: 100%;
+  padding: 0 12px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s;
+}
+.admin-tab:hover { color: var(--ink); }
+.admin-tab.is-active {
+  color: var(--ink);
+  font-weight: 700;
+}
+.admin-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2.5px;
+  background: var(--ink);
+}
+.tab-pill-count {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #eeeeee;
+  color: var(--ink);
+}
+.admin-tab.is-active .tab-pill-count {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.admin-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.gh-status-btn {
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid #cccccc;
+  border-radius: var(--r-md);
+  corner-shape: squircle;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.74rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.gh-status-btn:hover { border-color: var(--ink); }
+.gh-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #cc4433;
+}
+.gh-dot.is-connected { background: var(--adm-ok); }
+
+/* ================= VIEWS & WORKSTATION 50/50 ================= */
+.admin-view { display: none; }
+.admin-view.is-active { display: block; }
+
+.workstation {
+  display: grid;
+  grid-template-columns: 50% 50%;
+  height: calc(100vh - 58px);
+  overflow: hidden;
+}
+
+.ws-left {
+  height: 100%;
+  overflow-y: auto;
+  padding: 16px 20px 64px;
+  background: var(--adm-bg);
+  border-right: 1px solid var(--adm-border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ws-right {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #e9e9e6;
+  overflow: hidden;
+}
+
+/* ================= BANNER STATO MODIFICA / NUOVO POST ================= */
+.edit-context-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  corner-shape: squircle;
+  background: #141414;
+  color: #ffffff;
+  border: 1.5px solid #141414;
+}
+.edit-context-banner .ecb-label {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.72;
+}
+.edit-context-banner .ecb-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.edit-context-banner .adm-btn {
+  background: #ffffff;
+  color: var(--ink);
+  border-color: #ffffff;
+}
+.edit-context-banner .adm-btn:hover {
+  background: var(--c-giallo);
+  border-color: var(--c-giallo);
+}
+
+/* ================= 3 SOTTO-TAB DEL FORM EDITOR ================= */
+.editor-subtabs {
+  position: sticky;
+  top: -16px;
+  z-index: 40;
+  margin: 0 -20px;
+  padding: 10px 20px;
+  background: rgba(244, 244, 242, 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--adm-border);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.subtab-btn {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #d4d4cf;
+  border-radius: 10px;
+  corner-shape: squircle;
+  background: #ffffff;
+  color: #555555;
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+.subtab-btn:hover { border-color: var(--ink); color: var(--ink); }
+.subtab-btn.is-active {
+  background: var(--ink);
+  color: #ffffff;
+  border-color: var(--ink);
+}
+.subtab-btn .tab-pill-count {
+  font-size: 0.66rem;
+  padding: 0 5px;
+}
+.subtab-btn.is-active .tab-pill-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.editor-subpane {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+.editor-subpane.is-active { display: flex; }
+
+/* ================= PREVIEW SCALATA + CONTESTO ARCHIVIO LEGGERO ================= */
+.preview-bar {
+  height: 48px;
+  padding: 0 14px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--adm-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.seg-group {
+  display: inline-flex;
+  background: #f0f0ee;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid #e0e0dc;
+  gap: 2px;
+}
+.seg-btn {
+  border: none;
+  background: transparent;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s;
+}
+.seg-btn.is-active {
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.preview-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.zoom-pill {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+  background: #f4f4f2;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid #e2e2de;
+}
+
+.preview-stage {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 18px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.preview-shell {
+  position: relative;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.preview-viewport {
+  transform-origin: 0 0;
+  background: #ffffff;
+  color: var(--ink);
+  will-change: transform;
+}
+.preview-viewport a,
+.preview-viewport .band,
+.preview-viewport .featured-section {
+  cursor: default;
+}
+
+/* Fasce contesto leggere sopra/sotto la fascia in editing */
+.pv-ghost-band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 28px;
+  min-height: 112px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  opacity: 0.56;
+  filter: saturate(0.55);
+  pointer-events: none;
+  user-select: none;
+}
+.pv-ghost-band-title {
+  font-family: "Inter", sans-serif;
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  opacity: 0.8;
+}
+.pv-ghost-label {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.82);
+  color: #111111;
+}
+
+.pv-marquee-current {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #0f0f0f;
+}
+
+/* ================= CARD PANNELLI SINISTRA ================= */
+.adm-card {
+  background: var(--adm-panel);
+  border: 1px solid var(--adm-border);
+  border-radius: 16px;
+  corner-shape: squircle;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.adm-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eeeeec;
+}
+
+.adm-card-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.adm-card-sub {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Preset rapidi (solo in creazione nuovo post) */
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.mode-btn {
+  padding: 9px 8px;
+  border: 1.5px solid #dadad6;
+  border-radius: 12px;
+  corner-shape: squircle;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.77rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.14s;
+}
+.mode-btn:hover { border-color: var(--ink); }
+.mode-btn.is-active {
+  background: var(--ink);
+  color: #ffffff;
+  border-color: var(--ink);
+}
+
+/* Selettore visivo Layout fascia (Hero / Full-Bleed / Compatto) */
+.layout-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.layout-opt {
+  border: 1.5px solid #d8d8d3;
+  border-radius: 12px;
+  corner-shape: squircle;
+  background: #ffffff;
+  padding: 10px 8px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.76rem;
+  font-weight: 600;
+  transition: all 0.14s;
+}
+.layout-opt:hover { border-color: var(--ink); background: #fafaf8; }
+.layout-opt.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #ffffff;
+}
+.layout-opt svg { display: block; opacity: 0.85; }
+.layout-opt.is-active svg { opacity: 1; }
+
+/* Action Bar Post */
+.post-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: #ffffff;
+  border: 1px solid var(--adm-border);
+  border-radius: 14px;
+  corner-shape: squircle;
+  padding: 10px 14px;
+}
+
+.switch-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+.switch-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
+/* Form Controls */
+.field-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #444444;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.field label .val-badge {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  color: var(--ink);
+  background: #f0f0ee;
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+.adm-input,
+.adm-select,
+.adm-textarea {
+  width: 100%;
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.86rem;
+  color: var(--ink);
+  background: #ffffff;
+  border: 1px solid #cfcfca;
+  border-radius: var(--r-md);
+  corner-shape: squircle;
+  padding: 8px 11px;
+  transition: border-color 0.14s;
+}
+.adm-input:focus,
+.adm-select:focus,
+.adm-textarea:focus {
+  outline: none;
+  border-color: var(--ink);
+}
+.adm-textarea {
+  resize: vertical;
+  min-height: 76px;
+  line-height: 1.48;
+}
+.adm-textarea.is-mono {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.78rem;
+  min-height: 130px;
+}
+
+.adm-range {
+  width: 100%;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
+/* Box Mappamondo compatto subito sotto Luogo */
+.globe-inline-box {
+  padding: 11px 12px;
+  border: 1px solid #e0e0da;
+  border-radius: 12px;
+  background: #fafaf8;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Bottoni Admin */
+.adm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--r-md);
+  corner-shape: squircle;
+  border: 1px solid #cccccc;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s;
+}
+.adm-btn:hover { border-color: var(--ink); background: #f4f4f2; }
+.adm-btn.is-primary {
+  background: var(--ink);
+  color: #ffffff;
+  border-color: var(--ink);
+}
+.adm-btn.is-primary:hover { background: #2c2c2c; }
+.adm-btn.is-danger { color: var(--adm-danger); border-color: #e4b6b4; }
+.adm-btn.is-danger:hover { background: var(--adm-danger); color: #ffffff; border-color: var(--adm-danger); }
+.adm-btn.is-sm { height: 28px; padding: 0 9px; font-size: 0.74rem; }
+.adm-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Swatch Palette Kanal (14 colori) */
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.swatch-btn {
+  height: 30px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.swatch-btn:hover { transform: scale(1.06); }
+.swatch-btn.is-active {
+  border: 2px solid var(--ink);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--ink);
+}
+
+/* ================= GALLERIA COLLASSABILE ================= */
+.dropzone {
+  border: 1.5px dashed #b9b9b3;
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+  background: var(--adm-soft);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.dropzone:hover,
+.dropzone.is-dragover {
+  border-color: var(--ink);
+  background: #efefeb;
+}
+.dropzone-title { font-size: 0.84rem; font-weight: 600; }
+.dropzone-sub { font-size: 0.74rem; color: var(--muted); margin-top: 3px; }
+
+.gallery-collapse-wrap {
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 4px;
+  transition: max-height 0.25s ease;
+}
+.gallery-collapse-wrap.is-expanded { max-height: 1600px; }
+.gallery-collapse-wrap.is-collapsed { display: none; }
+
+.adm-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.adm-photo-card {
+  border: 1px solid #dcdcd8;
+  border-radius: 12px;
+  background: #fafaf8;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  cursor: grab;
+}
+.adm-photo-card.is-cover {
+  border: 2px solid var(--ink);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+.adm-photo-card.is-dragging { opacity: 0.45; }
+
+.adm-photo-thumb {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: #ecece8;
+  overflow: hidden;
+}
+.adm-photo-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.photo-badge-cover {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.64rem;
+  font-weight: 600;
+  background: var(--c-giallo);
+  color: var(--ink);
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--ink);
+}
+.photo-badge-gps {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.62rem;
+  background: rgba(15, 15, 15, 0.78);
+  color: #ffffff;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+.adm-photo-body {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.adm-photo-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+/* ================= EDITOR PRO — TOOLBAR 1 RIGA STICKY + DROPDOWN ================= */
+.rte-wrap {
+  border: 1px solid #cfcfca;
+  border-radius: 14px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.rte-toolbar {
+  position: sticky;
+  top: 41px;
+  z-index: 30;
+  background: #f7f7f5;
+  border-bottom: 1px solid #e2e2de;
+  border-radius: 13px 13px 0 0;
+  padding: 6px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+
+.rte-sep {
+  width: 1px;
+  height: 18px;
+  background: #d8d8d2;
+  margin: 0 3px;
+  flex-shrink: 0;
+}
+
+.rte-btn {
+  height: 28px;
+  min-width: 28px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  transition: background 0.12s, border-color 0.12s;
+}
+.rte-btn:hover { background: #eaeae5; border-color: #d4d4ce; }
+.rte-btn.is-open { background: #141414; color: #ffffff; border-color: #141414; }
+
+.rte-caret {
+  font-size: 0.65rem;
+  opacity: 0.7;
+  margin-left: 1px;
+}
+
+.rte-hl-indicator {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  background: var(--c-giallo);
+  display: inline-block;
+}
+
+/* Menu a tendina della toolbar */
+.rte-dropdown {
+  position: relative;
+  display: inline-flex;
+}
+
+.rte-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 120;
+  min-width: 190px;
+  background: #ffffff;
+  border: 1px solid #141414;
+  border-radius: 12px;
+  corner-shape: squircle;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.14);
+  padding: 6px;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+}
+.rte-menu.is-open { display: flex; }
+.rte-menu.is-right { left: auto; right: 0; }
+
+.rte-menu-item {
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.rte-menu-item:hover { background: #f2f2ee; }
+.rte-menu-item .rte-mi-icon {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  width: 22px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.rte-menu-item.is-danger {
+  color: var(--adm-danger);
+  font-weight: 600;
+}
+.rte-menu-item.is-danger:hover {
+  background: #fdeeed;
+}
+
+.rte-menu-divider {
+  height: 1px;
+  background: #e8e8e4;
+  margin: 5px 2px;
+}
+
+/* Palette colori dentro il dropdown Evidenzia */
+.rte-hl-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  padding: 4px;
+  min-width: 196px;
+}
+.rte-hl-swatch {
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.24);
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.rte-hl-swatch:hover {
+  transform: scale(1.1);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+}
+
+/* Area di scrittura WYSIWYG */
+.rte-editor {
+  min-height: 240px;
+  padding: 18px 20px;
+  outline: none;
+  font-size: 0.98rem;
+  line-height: 1.72;
+  color: #1f1f1f;
+  max-width: none;
+}
+.rte-editor:empty::before {
+  content: attr(data-placeholder);
+  color: #999999;
+  pointer-events: none;
+}
+
+/* Modalità Focus Scrittura WYSIWYG reale (stessa misura 68ch dell'articolo pubblicato) */
+.rte-wrap.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 650;
+  border: none;
+  border-radius: 0;
+  background: #f6f6f3;
+  overflow-y: auto;
+}
+.rte-wrap.is-fullscreen .rte-toolbar {
+  top: 0;
+  border-radius: 0;
+  justify-content: center;
+  padding: 10px 20px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+}
+.rte-wrap.is-fullscreen .rte-editor {
+  background: #ffffff;
+  border: 1px solid #e2e2dd;
+  border-radius: 18px;
+  corner-shape: squircle;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.06);
+  width: min(820px, calc(100% - 36px));
+  margin: 28px auto 72px;
+  padding: 44px min(56px, 6vw) 88px;
+  min-height: 76vh;
+  font-size: 1.02rem;
+  line-height: 1.72;
+}
+.rte-wrap.is-fullscreen .rte-editor > * {
+  max-width: 68ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ================= DOWNLOAD & LISTE ================= */
+.dl-item-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #e0e0dc;
+  border-radius: 10px;
+  background: #fafaf8;
+  align-items: center;
+}
+
+/* ================= TAB LISTA POST & PIN ================= */
+.page-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 24px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #ffffff;
+  border: 1px solid var(--adm-border);
+  border-radius: 14px;
+  padding: 12px 16px;
+}
+
+.posts-table { display: flex; flex-direction: column; gap: 8px; }
+
+.post-row {
+  background: #ffffff;
+  border: 1px solid var(--adm-border);
+  border-radius: 14px;
+  padding: 12px 16px;
+  display: grid;
+  grid-template-columns: 16px 64px 1fr auto;
+  align-items: center;
+  gap: 14px;
+}
+.post-row-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.22);
+}
+.post-row-thumb {
+  width: 64px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #ecece8;
+  border: 1px solid #e2e2de;
+}
+.post-row-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.draft-tag {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #ffe9c7;
+  color: #7c4200;
+  border: 1px solid #e0a957;
+}
+.post-row-meta {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.post-row-actions { display: flex; align-items: center; gap: 6px; }
+
+.pins-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+.pin-card {
+  background: #ffffff;
+  border: 1px solid var(--adm-border);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.pin-card img {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  background: #ecece8;
+}
+.pin-card-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ================= MODAL GITHUB & TOAST ================= */
+.adm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 800;
+  background: rgba(15, 15, 15, 0.55);
+  backdrop-filter: blur(4px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.adm-modal.is-open { display: flex; }
+.adm-modal-card {
+  width: 100%;
+  max-width: 480px;
+  background: #ffffff;
+  border: 1.5px solid var(--ink);
+  border-radius: 18px;
+  corner-shape: squircle;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+}
+
+.admin-toast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 900;
+  max-width: 380px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  corner-shape: squircle;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 600;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22);
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.admin-toast.is-open { opacity: 1; transform: translateY(0); }
+.admin-toast.is-error { background: var(--adm-danger); }
+.admin-toast.is-ok { background: var(--adm-ok); }
+
+.is-hidden { display: none !important; }
+
+@media (max-width: 1080px) {
+  .workstation {
+    grid-template-columns: 1fr;
+    height: auto;
+    overflow: visible;
+  }
+  .ws-left { height: auto; border-right: none; border-bottom: 1px solid var(--adm-border); }
+  .ws-right { height: 70vh; }
+  .mode-grid { grid-template-columns: repeat(2, 1fr); }
+  .rte-toolbar { top: 0; }
+}
