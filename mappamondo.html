@@ -15,46 +15,24 @@
       height: 100dvh;
       display: flex;
       flex-direction: column;
-      background: #f1f1ee;
+      background: #f4f4f1;
     }
 
-    /* Sfondo cartografico a griglia di puntini fitta e leggibile */
+    /* Sfondo a griglia di puntini tecnica più fitta (passo 10px) */
     .globe-stage {
       position: relative;
       flex: 1;
       min-height: 0;
       width: 100%;
-      background-color: #f1f1ee;
+      background-color: #f4f4f1;
       background-image:
-        radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.35) 0%, rgba(235, 235, 230, 0.15) 60%, rgba(215, 215, 208, 0.42) 100%),
-        radial-gradient(rgba(15, 15, 15, 0.17) 1.15px, transparent 1.15px);
-      background-size: 100% 100%, 16px 16px;
+        radial-gradient(rgba(15, 15, 15, 0.21) 0.95px, transparent 0.95px);
+      background-size: 10px 10px;
       overflow: hidden;
       cursor: grab;
       user-select: none;
     }
     .globe-stage:active { cursor: grabbing; }
-
-    /* Ombra/alone dinamico dietro la sfera: scala esattamente col raggio del globo */
-    .globe-halo {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 560px;
-      height: 560px;
-      transform: translate(-50%, -50%);
-      border-radius: 50%;
-      background: radial-gradient(
-        circle,
-        rgba(15, 18, 24, 0.16) 0%,
-        rgba(15, 18, 24, 0.11) 66%,
-        rgba(15, 18, 24, 0.04) 78%,
-        rgba(15, 18, 24, 0) 92%
-      );
-      pointer-events: none;
-      z-index: 0;
-      will-change: width, height;
-    }
 
     #globe-canvas {
       position: relative;
@@ -63,11 +41,11 @@
       width: 100%;
       height: 100%;
       opacity: 0;
-      transition: opacity 0.5s ease;
+      transition: opacity 0.45s ease;
     }
     #globe-canvas.is-ready { opacity: 1; }
 
-    /* Layer HTML dei micro-pin proiettati in 2D */
+    /* Layer HTML dei pin proiettati in 2D */
     .pins-layer {
       position: absolute;
       inset: 0;
@@ -77,13 +55,14 @@
     }
 
     .map-pin {
+      --pin-scale: 1;
       position: absolute;
       top: 0;
       left: 0;
-      width: 28px;
-      height: 28px;
-      margin-left: -14px;
-      margin-top: -14px;
+      width: 36px;
+      height: 36px;
+      margin-left: -18px;
+      margin-top: -18px;
       border: 0;
       background: transparent;
       padding: 0;
@@ -104,16 +83,18 @@
       background: var(--pin-color, #0077b6);
       color: var(--pin-color, #0077b6);
       border: 2px solid #ffffff;
-      box-shadow: 0 2px 7px rgba(0, 0, 0, 0.30), 0 0 0 1px rgba(15, 15, 15, 0.22);
-      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(15, 15, 15, 0.22);
+      transform: scale(var(--pin-scale));
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+      will-change: transform;
     }
 
-    /* Doppio anello ping calibrato in pixel schermo (sempre leggibile, mai invadente) */
+    /* Doppio anello ping che scala insieme al pin */
     .pin-ping {
       position: absolute;
       inset: -2px;
       border-radius: 50%;
-      border: 1.8px solid currentColor;
+      border: 1.7px solid currentColor;
       pointer-events: none;
       opacity: 0;
       animation: pinPingWave 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
@@ -123,15 +104,15 @@
     }
 
     @keyframes pinPingWave {
-      0%   { transform: scale(1); opacity: 0.78; }
-      52%  { transform: scale(3.15); opacity: 0; }
-      100% { transform: scale(3.15); opacity: 0; }
+      0%   { transform: scale(1); opacity: 0.82; }
+      54%  { transform: scale(2.85); opacity: 0; }
+      100% { transform: scale(2.85); opacity: 0; }
     }
 
     .map-pin:hover .map-pin-dot,
     .map-pin.is-selected .map-pin-dot {
-      transform: scale(1.34);
-      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.36), 0 0 0 1.5px rgba(15, 15, 15, 0.42);
+      transform: scale(calc(var(--pin-scale) * 1.24));
+      box-shadow: 0 3px 14px rgba(0, 0, 0, 0.4), 0 0 0 1.5px rgba(15, 15, 15, 0.45);
     }
 
     /* Etichetta compatta su hover */
@@ -168,7 +149,7 @@
       opacity: 0;
     }
 
-    /* Card fotografica compatta ancorata al pin (bordo raffinato, chiusura governata da classi CSS) */
+    /* Card fotografica compatta ancorata al pin */
     .pin-card-anchor {
       position: absolute;
       top: 0;
@@ -374,7 +355,7 @@
       align-items: center;
       justify-content: center;
       gap: 12px;
-      background: rgba(241, 241, 238, 0.94);
+      background: rgba(244, 244, 241, 0.94);
       transition: opacity 0.35s ease, visibility 0.35s ease;
       pointer-events: none;
     }
@@ -424,7 +405,7 @@
       align-items: center;
       gap: 7px;
       padding: 6px 11px;
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.95);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       border: 1px solid rgba(15, 15, 15, 0.14);
@@ -453,7 +434,7 @@
       font-size: 0.72rem;
       font-weight: 500;
       padding: 6px 11px;
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(8px);
       border: 1px solid rgba(15, 15, 15, 0.14);
       border-radius: 10px;
@@ -485,7 +466,7 @@
     .hud-btn {
       height: 33px;
       padding: 0 11px;
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.95);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       border: 1px solid rgba(15, 15, 15, 0.16);
@@ -510,7 +491,7 @@
       font-family: "IBM Plex Mono", monospace;
       font-size: 0.71rem;
       color: #444444;
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(8px);
       border: 1px solid rgba(15, 15, 15, 0.12);
       border-radius: 10px;
@@ -590,7 +571,6 @@
   </header>
 
   <main class="globe-stage" id="globe-stage">
-    <div class="globe-halo" id="globe-halo" aria-hidden="true"></div>
     <canvas id="globe-canvas"></canvas>
     <div class="pins-layer" id="pins-layer"></div>
 
@@ -638,7 +618,7 @@
     <div class="globe-hud-bottom">
       <div class="hud-controls">
         <button type="button" class="hud-btn" id="btn-reset" title="Torna sull'Europa">Reset</button>
-        <button type="button" class="hud-btn is-on" id="btn-borders" title="Evidenzia i confini nella matrice di puntini allo zoom">Confini</button>
+        <button type="button" class="hud-btn is-on" id="btn-borders" title="Mostra confini allo zoom massimo">Confini</button>
         <button type="button" class="hud-btn is-on" id="btn-spin" title="Rotazione lenta (si ferma automaticamente al primo tocco)">Rotazione</button>
       </div>
       <div class="hud-hint">Trascina per ruotare · Scorri per zoom &amp; confini · Clicca un pin</div>
@@ -754,7 +734,6 @@
     /* ================= 2. SCENA THREE.JS & CONTROLLI ================= */
     const stage = document.getElementById("globe-stage");
     const canvas = document.getElementById("globe-canvas");
-    const haloEl = document.getElementById("globe-halo");
     const pinsLayer = document.getElementById("pins-layer");
     const loaderEl = document.getElementById("globe-loader");
 
@@ -764,10 +743,10 @@
 
     const scene = new THREE.Scene();
     const FOV = 36;
-    const camera = new THREE.PerspectiveCamera(FOV, stage.clientWidth / stage.clientHeight, 0.05, 40);
+    const camera = new THREE.PerspectiveCamera(FOV, stage.clientWidth / stage.clientHeight, 0.01, 40);
 
     const DEFAULT_DIST = 3.15;
-    const MIN_DIST = 1.24;
+    const MIN_DIST = 1.08;
     const MAX_DIST = 4.35;
 
     function latLngToVec3(lat, lng, radius = 1) {
@@ -811,7 +790,7 @@
       stopAutoRotate();
     }, { passive: true });
 
-    /* ================= 3. ATLANTE DATI 4096×2048 + SHADER MULTI-SCALA (LOD 180 → 360 → 720) ================= */
+    /* ================= 3. ATLANTE 4096×2048 + SHADER 4-LOD CO-CENTRATO 3×3 ================= */
     const globeGroup = new THREE.Group();
     scene.add(globeGroup);
 
@@ -837,8 +816,7 @@
         .scale(W / (2 * Math.PI));
       const path = geoPath(projection, ctx);
 
-      // Composizione additiva sui 3 canali RGB:
-      // R = terre emerse | G = confini fini (LOD 720) | B = confini medi (LOD 360)
+      // R = terre emerse | G = confini sottili per zoom massimo (LOD 2/3)
       ctx.globalCompositeOperation = "lighter";
 
       ctx.fillStyle = "#ff0000";
@@ -849,15 +827,8 @@
       const countryBorders = topojson.mesh(topology, topology.objects.countries, (a, b) => a !== b);
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-
       ctx.strokeStyle = "#00ff00";
-      ctx.lineWidth = Math.max(1.8, 3.6 * scaleW);
-      ctx.beginPath();
-      path(countryBorders);
-      ctx.stroke();
-
-      ctx.strokeStyle = "#0000ff";
-      ctx.lineWidth = Math.max(3.2, 6.4 * scaleW);
+      ctx.lineWidth = Math.max(1.2, 2.0 * scaleW);
       ctx.beginPath();
       path(countryBorders);
       ctx.stroke();
@@ -903,34 +874,80 @@
 
           const float PI = 3.141592653589793;
 
-          vec2 evalDotLayer(float lat, float lng, float rows, float useFineBorder) {
-            float latNorm = clamp(lat / PI + 0.5, 0.0005, 0.9995);
-            float rowIdx = floor(latNorm * rows);
-            float cellLat = ((rowIdx + 0.5) / rows - 0.5) * PI;
-            float cosLat = max(0.08, cos(cellLat));
-
-            float cols = max(8.0, floor(rows * 2.0 * cosLat + 0.5));
+          /* Suddivisione 3x3 co-centrata (ZERO sovrapposizioni tra livelli LOD):
+             - Il puntino padre rimane fermo al centro della cella 3x3 e si restringe dolcemente.
+             - Gli 8 nuovi puntini figli nascono da raggio 0 negli spazi vuoti attorno.
+             Livelli: 0 (180 righe) -> 1 (540) -> 2 (1620) -> 3 (4860) */
+          vec2 evalNestedDots(float lat, float lng, float lod) {
+            float latNorm = clamp(lat / PI + 0.5, 0.0002, 0.9998);
             float lngNorm = fract(lng / (2.0 * PI) + 0.5);
-            float colIdx = floor(lngNorm * cols);
 
-            vec2 cellUV = vec2((colIdx + 0.5) / cols, (rowIdx + 0.5) / rows);
-            vec3 atlas = texture2D(uAtlas, cellUV).rgb;
-            float land = smoothstep(0.35, 0.65, atlas.r);
-            if (land < 0.01) return vec2(0.0, 0.0);
+            // 30 fasce di latitudine da 6 gradi: numero di colonne allineato tra tutti i livelli 3^k
+            float bandIdx = floor(latNorm * 30.0);
+            float bandMidLat = ((bandIdx + 0.5) / 30.0 - 0.5) * PI;
+            float cols0 = max(12.0, floor(360.0 * cos(bandMidLat) + 0.5));
 
-            float dy = fract(latNorm * rows) - 0.5;
-            float dx = (fract(lngNorm * cols) - 0.5) * (2.0 * cosLat * rows / cols);
-            float d = length(vec2(dx, dy));
+            float clampedLod = clamp(lod, 0.0, 2.999);
+            float level = floor(clampedLod);
+            float t = fract(clampedLod);
 
-            float borderVal = mix(atlas.b, atlas.g, useFineBorder);
-            borderVal = smoothstep(0.16, 0.52, borderVal);
+            float scale = pow(3.0, level);
+            float rowsC = 180.0 * scale;
+            float colsC = cols0 * scale;
 
-            // Anti-aliasing continuo senza artefatti sui bordi delle celle
-            float pxStep = clamp(fwidth(latNorm * rows), 0.018, 0.34);
-            float dotRad = mix(0.275, 0.345, borderVal * uBorderStrength);
-            float circle = smoothstep(dotRad + pxStep * 0.72, dotRad - pxStep * 0.72, d);
+            float cellAspect = clamp((2.0 * max(0.05, cos(lat)) * rowsC) / colsC, 0.65, 1.45);
 
-            return vec2(circle * land, borderVal);
+            // Coordinate nella cella padre (coarse)
+            float gy = latNorm * rowsC;
+            float gx = lngNorm * colsC;
+            float rC = floor(gy);
+            float cC = floor(gx);
+            float fy = fract(gy);
+            float fx = fract(gx);
+
+            float fwC = clamp(fwidth(gy), 0.01, 0.28);
+
+            // 1. Puntino PADRE: si restringe da 0.285 (coarse) fino a 0.095 (= 0.285 del livello fine)
+            vec2 uvC = vec2((cC + 0.5) / colsC, (rC + 0.5) / rowsC);
+            vec3 atlasC = texture2D(uAtlas, uvC).rgb;
+            float landC = smoothstep(0.42, 0.58, atlasC.r);
+            float borderC = smoothstep(0.18, 0.52, atlasC.g);
+
+            float shrinkT = smoothstep(0.0, 0.78, t);
+            float baseRadC = mix(0.285, 0.095, shrinkT);
+            float radC = baseRadC * (1.0 + borderC * uBorderStrength * 0.22);
+            float dC = length(vec2((fx - 0.5) * cellAspect, fy - 0.5));
+            float alphaC = smoothstep(radC + fwC * 0.65, radC - fwC * 0.65, dC) * landC;
+
+            // 2. Nuovi 8 puntini FIGLI (tutti tranne il centro 1,1): crescono da 0 a 0.285 nella griglia fine
+            float alphaF = 0.0;
+            float borderF = 0.0;
+            float growT = smoothstep(0.22, 1.0, t);
+
+            if (growT > 0.001) {
+              float subY = floor(fy * 3.0);
+              float subX = floor(fx * 3.0);
+              bool isCenter = (abs(subX - 1.0) < 0.1 && abs(subY - 1.0) < 0.1);
+
+              if (!isCenter) {
+                float rowsF = rowsC * 3.0;
+                float colsF = colsC * 3.0;
+                vec2 uvF = vec2((cC * 3.0 + subX + 0.5) / colsF, (rC * 3.0 + subY + 0.5) / rowsF);
+                vec3 atlasF = texture2D(uAtlas, uvF).rgb;
+                float landF = smoothstep(0.42, 0.58, atlasF.r);
+                borderF = smoothstep(0.18, 0.52, atlasF.g);
+
+                float fwF = clamp(fwC * 3.0, 0.012, 0.30);
+                float radF = 0.285 * growT * (1.0 + borderF * uBorderStrength * 0.22);
+                float dF = length(vec2((fract(fx * 3.0) - 0.5) * cellAspect, fract(fy * 3.0) - 0.5));
+                alphaF = smoothstep(radF + fwF * 0.65, radF - fwF * 0.65, dF) * landF;
+              }
+            }
+
+            if (alphaF > alphaC) {
+              return vec2(alphaF, borderF);
+            }
+            return vec2(alphaC, borderC);
           }
 
           void main() {
@@ -942,17 +959,17 @@
             vec3 V = normalize(vViewPos);
             float ndotv = clamp(dot(N, V), 0.0, 1.0);
 
-            // 1. Base sfera con volume editoriale netto e contorno definito sul fondo chiaro
-            vec3 lightDir = normalize(vec3(-0.38, 0.52, 0.76));
+            // Sfera bianca/porcellana pulitissima, senza alcun alone scuro attorno
+            vec3 lightDir = normalize(vec3(-0.32, 0.55, 0.77));
             float diff = clamp(dot(N, lightDir) * 0.5 + 0.5, 0.0, 1.0);
-            float rim = pow(1.0 - ndotv, 2.35);
-            float outline = smoothstep(0.16, 0.015, ndotv);
+            float softRim = pow(1.0 - ndotv, 3.2);
+            float crispEdge = smoothstep(0.085, 0.01, ndotv);
 
-            vec3 oceanCol = mix(vec3(0.925, 0.932, 0.942), vec3(0.996, 0.996, 0.994), diff);
-            oceanCol = mix(oceanCol, vec3(0.79, 0.81, 0.84), rim * 0.72);
-            oceanCol = mix(oceanCol, vec3(0.56, 0.59, 0.63), outline * 0.70);
+            vec3 oceanCol = mix(vec3(0.962, 0.966, 0.972), vec3(1.0, 1.0, 1.0), diff);
+            oceanCol = mix(oceanCol, vec3(0.895, 0.905, 0.92), softRim * 0.55);
+            oceanCol = mix(oceanCol, vec3(0.76, 0.78, 0.81), crispEdge * 0.65);
 
-            // 2. Reticolo geografico leggerissimo (ogni 30°)
+            // Reticolo geografico leggerissimo ogni 30 gradi
             float latDeg = lat * (180.0 / PI);
             float lngDeg = lng * (180.0 / PI);
             float gLat = abs(fract(latDeg / 30.0 + 0.5) - 0.5);
@@ -963,34 +980,20 @@
               1.0 - smoothstep(0.0, fwLat * 1.15, gLat),
               (1.0 - smoothstep(0.0, fwLng * 1.15, gLng)) * smoothstep(82.0, 72.0, abs(latDeg))
             );
-            oceanCol = mix(oceanCol, vec3(0.68, 0.70, 0.73), grat * 0.18 * smoothstep(0.05, 0.25, ndotv));
+            oceanCol = mix(oceanCol, vec3(0.78, 0.80, 0.83), grat * 0.22 * smoothstep(0.06, 0.26, ndotv));
 
-            // 3. Matrice puntini multi-scala (LOD continuo 180 → 360 → 720 righe)
-            float dotAlpha = 0.0;
-            float borderMix = 0.0;
+            // Valutazione matrice puntini 4-LOD senza sovrapposizioni
+            vec2 dots = evalNestedDots(lat, lng, uLod);
+            float dotAlpha = dots.x;
+            float borderFlag = dots.y;
 
-            if (uLod <= 1.0) {
-              float t = smoothstep(0.18, 0.82, uLod);
-              vec2 l0 = evalDotLayer(lat, lng, 180.0, 0.0);
-              vec2 l1 = evalDotLayer(lat, lng, 360.0, 0.0);
-              dotAlpha = mix(l0.x, l1.x, t);
-              borderMix = mix(l0.y, l1.y, t);
-            } else {
-              float t = smoothstep(1.18, 1.82, uLod);
-              vec2 l1 = evalDotLayer(lat, lng, 360.0, 0.0);
-              vec2 l2 = evalDotLayer(lat, lng, 720.0, 1.0);
-              dotAlpha = mix(l1.x, l2.x, t);
-              borderMix = mix(l1.y, l2.y, t);
-            }
-
-            // 4. Contrasto netto: continenti in ardesia, confini in grafite scura allo zoom
             float bs = uBorderStrength;
-            vec3 landDotCol = mix(vec3(0.30, 0.32, 0.36), vec3(0.49, 0.52, 0.57), bs * 0.85);
+            vec3 landDotCol = mix(vec3(0.32, 0.34, 0.38), vec3(0.50, 0.53, 0.58), bs * 0.85);
             vec3 borderDotCol = vec3(0.06, 0.07, 0.09);
-            vec3 dotCol = mix(landDotCol, borderDotCol, borderMix * bs);
+            vec3 dotCol = mix(landDotCol, borderDotCol, borderFlag * bs);
 
-            float limbFade = smoothstep(0.02, 0.20, ndotv);
-            float finalDot = clamp(dotAlpha * mix(0.90, 1.0, borderMix * bs) * limbFade, 0.0, 1.0);
+            float limbFade = smoothstep(0.02, 0.18, ndotv);
+            float finalDot = clamp(dotAlpha * mix(0.92, 1.0, borderFlag * bs) * limbFade, 0.0, 1.0);
 
             vec3 finalCol = mix(oceanCol, dotCol, finalDot);
             gl_FragColor = vec4(finalCol, 1.0);
@@ -998,7 +1001,7 @@
         `
       });
 
-      return new THREE.Mesh(new THREE.SphereGeometry(1.0, 96, 96), globeShaderMat);
+      return new THREE.Mesh(new THREE.SphereGeometry(1.0, 112, 112), globeShaderMat);
     }
 
     async function loadAtlas() {
@@ -1019,7 +1022,7 @@
     /* ================= 4. VOLO FLUIDO VERSO UNA COORDINATA ================= */
     let flyState = null;
 
-    function flyToLatLng(lat, lng, targetDist = 1.92) {
+    function flyToLatLng(lat, lng, targetDist = 1.68) {
       const startPos = camera.position.clone();
       const endPos = latLngToVec3(lat, lng, targetDist);
       flyState = {
@@ -1043,7 +1046,7 @@
       if (t >= 1) flyState = null;
     }
 
-    /* ================= 5. MICRO-PIN CON PING + CARD ANCORATA ================= */
+    /* ================= 5. PIN DINAMICI CON PING + CARD ANCORATA ================= */
     const tripChipsEl = document.getElementById("trip-chips");
     const counterEl = document.getElementById("pin-counter");
     const cardEl = document.getElementById("pin-card");
@@ -1077,7 +1080,7 @@
       return {
         cluster,
         el: btn,
-        worldPos: latLngToVec3(cluster.lat, cluster.lng, 1.004),
+        worldPos: latLngToVec3(cluster.lat, cluster.lng, 1.003),
         normal: latLngToVec3(cluster.lat, cluster.lng, 1).normalize(),
         visible: true,
         screenX: -9999,
@@ -1175,7 +1178,7 @@
       renderTripChips();
 
       if (shouldFly) {
-        flyToLatLng(cluster.lat, cluster.lng, Math.min(camera.position.length(), 1.88));
+        flyToLatLng(cluster.lat, cluster.lng, Math.min(camera.position.length(), 1.68));
       }
     }
 
@@ -1279,27 +1282,18 @@
       }
     }
 
-    /* ================= 7. PROIEZIONE 2D PIN, CARD & HALO DINAMICO ================= */
+    /* ================= 7. PROIEZIONE 2D PIN DINAMICI & CARD ================= */
     const projVec = new THREE.Vector3();
-    const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(FOV * 0.5));
 
-    function updateGlobeHalo(dist) {
-      const h = stage.clientHeight;
-      if (!h) return;
-      // Raggio reale della sfera proiettata in pixel (geometria prospettica esatta)
-      const sinAlpha = 1 / Math.max(1.02, dist);
-      const tanAlpha = sinAlpha / Math.sqrt(1 - sinAlpha * sinAlpha);
-      const radiusPx = (tanAlpha / tanHalfFov) * (h * 0.5);
-      const haloSize = Math.round(radiusPx * 2.38);
-      haloEl.style.width = `${haloSize}px`;
-      haloEl.style.height = `${haloSize}px`;
-    }
-
-    function projectPinsAndCard() {
+    function projectPinsAndCard(dist) {
       const w = stage.clientWidth;
       const h = stage.clientHeight;
       const camDir = camera.position.clone().normalize();
       const isMobile = window.innerWidth <= 860;
+
+      // Scala dinamica del pin: 1.0 da lontano -> cresce fino a 1.9x allo zoom spinto
+      const pinZoomFactor = THREE.MathUtils.clamp((2.45 - dist) / (2.45 - MIN_DIST), 0, 1);
+      const pinScale = (1.0 + Math.pow(pinZoomFactor, 1.15) * 0.9).toFixed(3);
 
       pinElements.forEach((p) => {
         if (!p.visible) {
@@ -1328,6 +1322,7 @@
         p.el.style.display = "flex";
         p.el.style.opacity = edgeAlpha.toFixed(3);
         p.el.style.pointerEvents = "auto";
+        p.el.style.setProperty("--pin-scale", pinScale);
         p.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
       });
 
@@ -1339,7 +1334,7 @@
         if (!hidden) {
           const cardW = cardEl.offsetWidth || 280;
           const cardH = cardEl.offsetHeight || 290;
-          const gap = 20;
+          const gap = 22 + pinZoomFactor * 8;
 
           let cx = activePin.screenX + gap;
           if (cx + cardW > w - 16) {
@@ -1356,6 +1351,8 @@
     }
 
     /* ================= 8. RENDER LOOP 60FPS ================= */
+    const INV_LOG3 = 1 / Math.log(3);
+
     function animate() {
       requestAnimationFrame(animate);
       if (document.hidden) return;
@@ -1365,27 +1362,25 @@
       const dist = camera.position.length();
       const zoomNorm = THREE.MathUtils.clamp((dist - MIN_DIST) / (MAX_DIST - MIN_DIST), 0, 1);
 
-      controls.rotateSpeed = 0.065 + Math.pow(zoomNorm, 1.55) * 0.56;
-      controls.zoomSpeed = 0.52 + zoomNorm * 0.4;
+      controls.rotateSpeed = 0.028 + Math.pow(zoomNorm, 1.6) * 0.58;
+      controls.zoomSpeed = 0.5 + zoomNorm * 0.42;
       controls.update();
 
-      updateGlobeHalo(dist);
-
       if (globeShaderMat) {
-        // LOD continuo basato sull'altitudine reale sopra la superficie:
-        // dist 3.1 -> LOD 0 (180 righe) | dist 2.0 -> LOD 1 (360 righe) | dist 1.45 -> LOD 2 (720 righe)
-        const alt = Math.max(0.22, dist - 1.0);
-        const lod = THREE.MathUtils.clamp(Math.log2(2.15 / alt), 0.0, 2.0);
+        // 4 livelli LOD in base all'altitudine reale (180 -> 540 -> 1620 -> 4860 righe)
+        const alt = Math.max(0.08, dist - 1.0);
+        const lod = THREE.MathUtils.clamp(Math.log(2.15 / alt) * INV_LOG3, 0.0, 2.98);
         globeShaderMat.uniforms.uLod.value = lod;
 
+        // Confini visibili SOLO nell'ultimo tratto di zoom (da lod 1.85 fino al massimo)
         const borderFactor = bordersEnabled
-          ? THREE.MathUtils.smoothstep(lod, 0.25, 1.05)
+          ? THREE.MathUtils.smoothstep(lod, 1.85, 2.55)
           : 0.0;
         globeShaderMat.uniforms.uBorderStrength.value = borderFactor;
       }
 
       renderer.render(scene, camera);
-      projectPinsAndCard();
+      projectPinsAndCard(dist);
     }
 
     function handleResize() {
