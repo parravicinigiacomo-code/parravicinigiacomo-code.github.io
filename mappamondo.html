@@ -15,39 +15,45 @@
       height: 100dvh;
       display: flex;
       flex-direction: column;
-      background: #f9f9f7;
+      background: #f1f1ee;
     }
 
-    /* Sfondo cartografico a griglia di puntini leggerissima */
+    /* Sfondo cartografico a griglia di puntini fitta e leggibile */
     .globe-stage {
       position: relative;
       flex: 1;
       min-height: 0;
       width: 100%;
-      background-color: #f9f9f7;
+      background-color: #f1f1ee;
       background-image:
-        radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.72) 0%, rgba(244, 244, 240, 0.25) 68%, rgba(235, 235, 230, 0.45) 100%),
-        radial-gradient(rgba(15, 15, 15, 0.085) 1px, transparent 1px);
-      background-size: 100% 100%, 22px 22px;
+        radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.35) 0%, rgba(235, 235, 230, 0.15) 60%, rgba(215, 215, 208, 0.42) 100%),
+        radial-gradient(rgba(15, 15, 15, 0.17) 1.15px, transparent 1.15px);
+      background-size: 100% 100%, 16px 16px;
       overflow: hidden;
       cursor: grab;
       user-select: none;
     }
     .globe-stage:active { cursor: grabbing; }
 
-    /* Alone morbido dietro la sfera per staccarla nettamente dal fondo chiaro */
-    .globe-stage::before {
-      content: "";
+    /* Ombra/alone dinamico dietro la sfera: scala esattamente col raggio del globo */
+    .globe-halo {
       position: absolute;
       left: 50%;
       top: 50%;
-      width: min(68vh, 68vw);
-      height: min(68vh, 68vw);
+      width: 560px;
+      height: 560px;
       transform: translate(-50%, -50%);
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(15, 15, 15, 0.075) 0%, rgba(15, 15, 15, 0.03) 56%, rgba(15, 15, 15, 0) 74%);
+      background: radial-gradient(
+        circle,
+        rgba(15, 18, 24, 0.16) 0%,
+        rgba(15, 18, 24, 0.11) 66%,
+        rgba(15, 18, 24, 0.04) 78%,
+        rgba(15, 18, 24, 0) 92%
+      );
       pointer-events: none;
       z-index: 0;
+      will-change: width, height;
     }
 
     #globe-canvas {
@@ -57,7 +63,7 @@
       width: 100%;
       height: 100%;
       opacity: 0;
-      transition: opacity 0.55s ease;
+      transition: opacity 0.5s ease;
     }
     #globe-canvas.is-ready { opacity: 1; }
 
@@ -74,10 +80,10 @@
       position: absolute;
       top: 0;
       left: 0;
-      width: 24px;
-      height: 24px;
-      margin-left: -12px;
-      margin-top: -12px;
+      width: 28px;
+      height: 28px;
+      margin-left: -14px;
+      margin-top: -14px;
       border: 0;
       background: transparent;
       padding: 0;
@@ -87,26 +93,48 @@
       cursor: pointer;
       pointer-events: auto;
       will-change: transform, opacity;
-      transition: opacity 0.18s ease;
+      transition: opacity 0.16s ease;
     }
 
     .map-pin-dot {
-      width: 10px;
-      height: 10px;
+      position: relative;
+      width: 11px;
+      height: 11px;
       border-radius: 50%;
       background: var(--pin-color, #0077b6);
+      color: var(--pin-color, #0077b6);
       border: 2px solid #ffffff;
-      box-shadow: 0 2px 7px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(15, 15, 15, 0.18);
+      box-shadow: 0 2px 7px rgba(0, 0, 0, 0.30), 0 0 0 1px rgba(15, 15, 15, 0.22);
       transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+    }
+
+    /* Doppio anello ping calibrato in pixel schermo (sempre leggibile, mai invadente) */
+    .pin-ping {
+      position: absolute;
+      inset: -2px;
+      border-radius: 50%;
+      border: 1.8px solid currentColor;
+      pointer-events: none;
+      opacity: 0;
+      animation: pinPingWave 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    .pin-ping.is-delay {
+      animation-delay: 0.24s;
+    }
+
+    @keyframes pinPingWave {
+      0%   { transform: scale(1); opacity: 0.78; }
+      52%  { transform: scale(3.15); opacity: 0; }
+      100% { transform: scale(3.15); opacity: 0; }
     }
 
     .map-pin:hover .map-pin-dot,
     .map-pin.is-selected .map-pin-dot {
-      transform: scale(1.42);
-      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.34), 0 0 0 1.5px rgba(15, 15, 15, 0.45);
+      transform: scale(1.34);
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.36), 0 0 0 1.5px rgba(15, 15, 15, 0.42);
     }
 
-    /* Etichetta compatta visibile su hover */
+    /* Etichetta compatta su hover */
     .map-pin-label {
       position: absolute;
       left: 50%;
@@ -140,34 +168,44 @@
       opacity: 0;
     }
 
-    /* Card fotografica compatta ancorata direttamente al pin selezionato */
+    /* Card fotografica compatta ancorata al pin (bordo raffinato, chiusura governata da classi CSS) */
     .pin-card-anchor {
       position: absolute;
       top: 0;
       left: 0;
       z-index: 25;
       width: 280px;
-      background: #ffffff;
-      border: 1.5px solid var(--ink);
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(15, 15, 15, 0.14);
       border-radius: 18px;
       corner-shape: squircle;
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.16);
+      box-shadow:
+        0 18px 42px rgba(15, 18, 24, 0.14),
+        0 3px 10px rgba(15, 18, 24, 0.06);
       overflow: hidden;
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.18s ease;
+      transition: opacity 0.16s ease, visibility 0.16s ease;
       will-change: transform, opacity;
     }
     .pin-card-anchor.is-open {
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
+    }
+    .pin-card-anchor.is-open.is-occluded {
+      opacity: 0;
+      pointer-events: none;
     }
 
     .pca-media {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 10;
-      background: #f1f1ef;
+      background: #efefec;
       overflow: hidden;
     }
     .pca-media img {
@@ -176,11 +214,13 @@
       object-fit: cover;
       display: block;
     }
+    .pca-media.has-multi img { cursor: pointer; }
+
     .pca-badges {
       position: absolute;
       top: 9px;
       left: 9px;
-      right: 40px;
+      right: 42px;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -194,7 +234,7 @@
       border-radius: 6px;
       background: rgba(255, 255, 255, 0.94);
       color: var(--ink);
-      border: 1px solid rgba(15, 15, 15, 0.14);
+      border: 1px solid rgba(15, 15, 15, 0.1);
     }
     .pca-badge.is-accent {
       background: var(--card-accent, #0077b6);
@@ -206,20 +246,22 @@
       position: absolute;
       top: 8px;
       right: 8px;
-      width: 26px;
-      height: 26px;
+      z-index: 3;
+      width: 28px;
+      height: 28px;
       border-radius: 8px;
       corner-shape: squircle;
-      border: 1px solid rgba(15, 15, 15, 0.18);
+      border: 1px solid rgba(15, 15, 15, 0.12);
       background: rgba(255, 255, 255, 0.94);
       color: var(--ink);
-      font-size: 1rem;
+      font-size: 1.05rem;
       font-weight: 700;
       line-height: 1;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      transition: background 0.14s, color 0.14s;
     }
     .pca-close:hover { background: var(--ink); color: #ffffff; }
 
@@ -227,25 +269,26 @@
       position: absolute;
       bottom: 8px;
       right: 8px;
+      z-index: 3;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       background: rgba(15, 15, 15, 0.72);
       backdrop-filter: blur(6px);
-      padding: 3px 5px;
+      padding: 3px 6px;
       border-radius: 8px;
       color: #ffffff;
       font-family: "IBM Plex Mono", monospace;
-      font-size: 0.66rem;
+      font-size: 0.68rem;
     }
     .pca-photo-nav button {
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       border: none;
       border-radius: 5px;
-      background: rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.18);
       color: #ffffff;
-      font-size: 0.75rem;
+      font-size: 0.85rem;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
@@ -255,7 +298,7 @@
     .pca-photo-nav button:hover { background: #ffffff; color: var(--ink); }
 
     .pca-body {
-      padding: 12px 14px 14px;
+      padding: 13px 14px 14px;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -283,8 +326,8 @@
     }
     .pca-caption {
       font-size: 0.8rem;
-      line-height: 1.42;
-      color: #444444;
+      line-height: 1.44;
+      color: #4a4a4a;
       display: -webkit-box;
       -webkit-line-clamp: 3;
       -webkit-box-orient: vertical;
@@ -306,7 +349,7 @@
     .pca-step-btn {
       width: 28px;
       height: 28px;
-      border: 1px solid #d0d0cc;
+      border: 1px solid #d4d4cf;
       border-radius: 8px;
       corner-shape: squircle;
       background: #ffffff;
@@ -331,8 +374,8 @@
       align-items: center;
       justify-content: center;
       gap: 12px;
-      background: rgba(249, 249, 247, 0.92);
-      transition: opacity 0.4s ease, visibility 0.4s ease;
+      background: rgba(241, 241, 238, 0.94);
+      transition: opacity 0.35s ease, visibility 0.35s ease;
       pointer-events: none;
     }
     .globe-loader.is-hidden { opacity: 0; visibility: hidden; }
@@ -340,7 +383,7 @@
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      border: 2px solid #dcdcd8;
+      border: 2px solid #d4d4ce;
       border-top-color: var(--ink);
       animation: globeSpin 0.8s linear infinite;
     }
@@ -381,10 +424,10 @@
       align-items: center;
       gap: 7px;
       padding: 6px 11px;
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(15, 15, 15, 0.16);
+      border: 1px solid rgba(15, 15, 15, 0.14);
       border-radius: 10px;
       corner-shape: squircle;
       font-family: "DM Sans", sans-serif;
@@ -392,6 +435,7 @@
       font-weight: 600;
       color: var(--ink);
       cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
       transition: border-color 0.14s, background 0.14s, transform 0.14s;
     }
     .hud-chip:hover { border-color: var(--ink); background: #ffffff; transform: translateY(-1px); }
@@ -409,7 +453,7 @@
       font-size: 0.72rem;
       font-weight: 500;
       padding: 6px 11px;
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(8px);
       border: 1px solid rgba(15, 15, 15, 0.14);
       border-radius: 10px;
@@ -444,7 +488,7 @@
       background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(15, 15, 15, 0.18);
+      border: 1px solid rgba(15, 15, 15, 0.16);
       border-radius: 10px;
       corner-shape: squircle;
       font-family: "IBM Plex Mono", monospace;
@@ -455,6 +499,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
       transition: background 0.14s, border-color 0.14s, color 0.14s;
     }
     .hud-btn:hover { border-color: var(--ink); background: #ffffff; }
@@ -464,14 +509,18 @@
       pointer-events: none;
       font-family: "IBM Plex Mono", monospace;
       font-size: 0.71rem;
-      color: #4a4a4a;
-      background: rgba(255, 255, 255, 0.88);
+      color: #444444;
+      background: rgba(255, 255, 255, 0.9);
       backdrop-filter: blur(8px);
       border: 1px solid rgba(15, 15, 15, 0.12);
       border-radius: 10px;
       corner-shape: squircle;
       padding: 7px 12px;
       white-space: nowrap;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pin-ping { animation: none !important; opacity: 0 !important; }
     }
 
     @media (max-width: 860px) {
@@ -541,6 +590,7 @@
   </header>
 
   <main class="globe-stage" id="globe-stage">
+    <div class="globe-halo" id="globe-halo" aria-hidden="true"></div>
     <canvas id="globe-canvas"></canvas>
     <div class="pins-layer" id="pins-layer"></div>
 
@@ -599,10 +649,8 @@
   <script src="translate.js"></script>
 
   <script>
-    // Legge VIAGGI_PINS sia se dichiarato con `const` sia con `var`
     window.__GIPARC_RAW_PINS = (typeof VIAGGI_PINS !== "undefined" ? VIAGGI_PINS : window.VIAGGI_PINS) || [];
 
-    // Logo inline GIPARC (identico a index.html)
     document.getElementById("topbar-brand").innerHTML = `
       <svg class="giparc-logo" viewBox="0 -2 380 104" fill="currentColor" aria-hidden="true">
         <g class="giparc-letter"><path d="M 73 30 C 71 11, 57 0, 38 0 C 14 0, 0 15, 0 40 L 0 60 C 0 85, 14 100, 38 100 C 60 100, 74 87, 74 63 L 74 46 L 38 46 L 38 63 L 55 63 L 55 66 C 55 77, 48 83, 38 83 C 25 83, 19 74, 19 60 L 19 40 C 19 26, 25 17, 38 17 C 48 17, 54 22, 55 30 Z"/></g>
@@ -668,7 +716,6 @@
       }))
       .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
 
-    // Raggruppa automaticamente le foto scattate nello stesso luogo (entro ~0.18°) in un unico pin pulito
     function buildClusters(pins) {
       const clusters = [];
       const THRESHOLD_DEG = 0.18;
@@ -694,7 +741,6 @@
         match.photos.push(p);
       });
 
-      // Media baricentrica per il cluster
       clusters.forEach((c) => {
         c.lat = c.photos.reduce((s, x) => s + x.lat, 0) / c.photos.length;
         c.lng = c.photos.reduce((s, x) => s + x.lng, 0) / c.photos.length;
@@ -708,6 +754,7 @@
     /* ================= 2. SCENA THREE.JS & CONTROLLI ================= */
     const stage = document.getElementById("globe-stage");
     const canvas = document.getElementById("globe-canvas");
+    const haloEl = document.getElementById("globe-halo");
     const pinsLayer = document.getElementById("pins-layer");
     const loaderEl = document.getElementById("globe-loader");
 
@@ -716,13 +763,13 @@
     renderer.setSize(stage.clientWidth, stage.clientHeight, false);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(36, stage.clientWidth / stage.clientHeight, 0.05, 40);
+    const FOV = 36;
+    const camera = new THREE.PerspectiveCamera(FOV, stage.clientWidth / stage.clientHeight, 0.05, 40);
 
-    const DEFAULT_DIST = 3.2;
-    const MIN_DIST = 1.2;
-    const MAX_DIST = 4.4;
+    const DEFAULT_DIST = 3.15;
+    const MIN_DIST = 1.24;
+    const MAX_DIST = 4.35;
 
-    // Funzione unica di proiezione sferica usata sia dai puntini che dai pin
     function latLngToVec3(lat, lng, radius = 1) {
       const phi = THREE.MathUtils.degToRad(90 - lat);
       const theta = THREE.MathUtils.degToRad(lng + 180);
@@ -741,16 +788,14 @@
     controls.dampingFactor = 0.07;
     controls.minDistance = MIN_DIST;
     controls.maxDistance = MAX_DIST;
-    // Poli liberi fino a Lapponia / Artico / Antartide
     controls.minPolarAngle = 0.04;
     controls.maxPolarAngle = Math.PI - 0.04;
     controls.autoRotate = !reducedMotion;
-    controls.autoRotateSpeed = 0.28;
+    controls.autoRotateSpeed = 0.26;
 
     const btnSpin = document.getElementById("btn-spin");
     if (reducedMotion) btnSpin.classList.remove("is-on");
 
-    // Stop DEFINITIVO della rotazione al primo tocco, trascinamento o colpo di rotellina
     function stopAutoRotate() {
       if (!controls.autoRotate) return;
       controls.autoRotate = false;
@@ -766,219 +811,194 @@
       stopAutoRotate();
     }, { passive: true });
 
-    /* ================= 3. SFERA CON VOLUME FRESNEL MORBIDO ================= */
+    /* ================= 3. ATLANTE DATI 4096×2048 + SHADER MULTI-SCALA (LOD 180 → 360 → 720) ================= */
     const globeGroup = new THREE.Group();
     scene.add(globeGroup);
 
-    const sphereMat = new THREE.ShaderMaterial({
-      uniforms: {},
-      vertexShader: `
-        varying vec3 vNormalView;
-        varying vec3 vViewPos;
-        void main() {
-          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-          vNormalView = normalize(normalMatrix * normal);
-          vViewPos = -mvPos.xyz;
-          gl_Position = projectionMatrix * mvPos;
-        }
-      `,
-      fragmentShader: `
-        varying vec3 vNormalView;
-        varying vec3 vViewPos;
-        void main() {
-          vec3 N = normalize(vNormalView);
-          vec3 V = normalize(vViewPos);
-          float ndotv = clamp(dot(N, V), 0.0, 1.0);
-
-          // Luce editoriale morbida dall'alto-sinistra per volume 3D naturale
-          vec3 lightDir = normalize(vec3(-0.35, 0.55, 0.75));
-          float diff = clamp(dot(N, lightDir) * 0.5 + 0.5, 0.0, 1.0);
-
-          // Fresnel perimetrale che stacca nettamente la sfera dal fondo bianco
-          float rim = pow(1.0 - ndotv, 2.6);
-          float edgeLine = smoothstep(0.18, 0.0, ndotv);
-
-          vec3 baseCol = mix(vec3(0.945, 0.95, 0.96), vec3(1.0, 1.0, 1.0), diff);
-          vec3 shaded = mix(baseCol, vec3(0.84, 0.86, 0.89), rim * 0.65);
-          shaded = mix(shaded, vec3(0.74, 0.76, 0.80), edgeLine * 0.55);
-
-          gl_FragColor = vec4(shaded, 1.0);
-        }
-      `
-    });
-
-    const oceanSphere = new THREE.Mesh(new THREE.SphereGeometry(0.996, 72, 72), sphereMat);
-    globeGroup.add(oceanSphere);
-
-    // Reticolo geografico appena percettibile
-    function buildSubtleGraticule() {
-      const pts = [];
-      const r = 0.9982;
-      for (let lat = -60; lat <= 60; lat += 30) {
-        for (let lng = -180; lng < 180; lng += 3) {
-          pts.push(latLngToVec3(lat, lng, r), latLngToVec3(lat, lng + 3, r));
-        }
-      }
-      for (let lng = -180; lng < 180; lng += 30) {
-        for (let lat = -84; lat < 84; lat += 3) {
-          pts.push(latLngToVec3(lat, lng, r), latLngToVec3(lat + 3, lng, r));
-        }
-      }
-      const geo = new THREE.BufferGeometry().setFromPoints(pts);
-      const mat = new THREE.LineBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.04 });
-      return new THREE.LineSegments(geo, mat);
-    }
-    globeGroup.add(buildSubtleGraticule());
-
-    /* ================= 4. MATRICE PUNTINI ORDINATA + CONFINI FATTI DAI PUNTINI ================= */
-    let dotsShaderMat = null;
+    let globeShaderMat = null;
     let bordersEnabled = true;
 
-    function rasterizeAtlasWithD3(topology) {
-      const W = 2048;
-      const H = 1024;
+    function buildAtlasDataTexture(topology) {
+      const maxTex = renderer.capabilities.maxTextureSize || 2048;
+      const W = maxTex >= 4096 ? 4096 : 2048;
+      const H = W / 2;
+      const scaleW = W / 4096;
+
+      const off = document.createElement("canvas");
+      off.width = W;
+      off.height = H;
+      const ctx = off.getContext("2d");
+
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, W, H);
+
       const projection = geoEquirectangular()
         .translate([W / 2, H / 2])
         .scale(W / (2 * Math.PI));
+      const path = geoPath(projection, ctx);
 
-      // Canvas 1: Terre emerse (d3-geo gestisce automaticamente antimeridiano e poli: zero puntini in mare)
-      const landCanvas = document.createElement("canvas");
-      landCanvas.width = W;
-      landCanvas.height = H;
-      const lCtx = landCanvas.getContext("2d", { willReadFrequently: true });
-      lCtx.fillStyle = "#000000";
-      lCtx.fillRect(0, 0, W, H);
-      lCtx.fillStyle = "#ffffff";
-      const landPath = geoPath(projection, lCtx);
-      lCtx.beginPath();
-      landPath(topojson.feature(topology, topology.objects.land));
-      lCtx.fill();
+      // Composizione additiva sui 3 canali RGB:
+      // R = terre emerse | G = confini fini (LOD 720) | B = confini medi (LOD 360)
+      ctx.globalCompositeOperation = "lighter";
 
-      const landData = lCtx.getImageData(0, 0, W, H).data;
+      ctx.fillStyle = "#ff0000";
+      ctx.beginPath();
+      path(topojson.feature(topology, topology.objects.land));
+      ctx.fill();
 
-      // Controllo di sicurezza anti-inversione (le terre coprono ~29% della proiezione)
-      let whiteCount = 0;
-      for (let i = 0; i < landData.length; i += 64) {
-        if (landData[i] > 128) whiteCount++;
-      }
-      const inverted = whiteCount > (landData.length / 64) * 0.65;
+      const countryBorders = topojson.mesh(topology, topology.objects.countries, (a, b) => a !== b);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
 
-      // Canvas 2: Solo confini interni tra Stati (non le coste)
-      const borderCanvas = document.createElement("canvas");
-      borderCanvas.width = W;
-      borderCanvas.height = H;
-      const bCtx = borderCanvas.getContext("2d", { willReadFrequently: true });
-      bCtx.fillStyle = "#000000";
-      bCtx.fillRect(0, 0, W, H);
-      bCtx.strokeStyle = "#ffffff";
-      bCtx.lineWidth = 2.6;
-      bCtx.lineCap = "round";
-      bCtx.lineJoin = "round";
-      const borderPath = geoPath(projection, bCtx);
-      bCtx.beginPath();
-      borderPath(topojson.mesh(topology, topology.objects.countries, (a, b) => a !== b));
-      bCtx.stroke();
+      ctx.strokeStyle = "#00ff00";
+      ctx.lineWidth = Math.max(1.8, 3.6 * scaleW);
+      ctx.beginPath();
+      path(countryBorders);
+      ctx.stroke();
 
-      const borderData = bCtx.getImageData(0, 0, W, H).data;
+      ctx.strokeStyle = "#0000ff";
+      ctx.lineWidth = Math.max(3.2, 6.4 * scaleW);
+      ctx.beginPath();
+      path(countryBorders);
+      ctx.stroke();
 
-      return { W, H, landData, borderData, inverted };
+      const tex = new THREE.CanvasTexture(off);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.generateMipmaps = false;
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+      return tex;
     }
 
-    function buildDotMatrixMesh(atlas) {
-      const { W, H, landData, borderData, inverted } = atlas;
-      const positions = [];
-      const borderFlags = [];
-
-      // Matrice regolare per paralleli con spaziatura costante su tutta la sfera
-      const dLat = 0.72;
-      const radius = 1.0012;
-
-      for (let lat = -85; lat <= 85; lat += dLat) {
-        const latRad = THREE.MathUtils.degToRad(lat);
-        const cosLat = Math.max(0.08, Math.cos(latRad));
-        const cols = Math.max(8, Math.round((360 / dLat) * cosLat));
-        const dLng = 360 / cols;
-
-        const py = Math.min(H - 1, Math.max(0, Math.floor(((90 - lat) / 180) * H)));
-
-        for (let c = 0; c < cols; c++) {
-          const lng = -180 + (c + 0.5) * dLng;
-          const px = Math.min(W - 1, Math.max(0, Math.floor(((lng + 180) / 360) * W)));
-          const idx = (py * W + px) * 4;
-
-          const isLand = inverted ? landData[idx] < 128 : landData[idx] > 128;
-          if (!isLand) continue;
-
-          const v = latLngToVec3(lat, lng, radius);
-          positions.push(v.x, v.y, v.z);
-
-          // 0 = interno continente, 1 = puntino sul confine nazionale
-          const isBorder = borderData[idx] > 38 ? 1.0 : 0.0;
-          borderFlags.push(isBorder);
-        }
-      }
-
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-      geo.setAttribute("aBorder", new THREE.Float32BufferAttribute(borderFlags, 1));
-
-      dotsShaderMat = new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
+    function createGlobeMesh(atlasTex) {
+      globeShaderMat = new THREE.ShaderMaterial({
+        extensions: { derivatives: true },
         uniforms: {
-          uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
-          uZoomClose: { value: 0.0 },
+          uAtlas: { value: atlasTex },
+          uLod: { value: 0.0 },
           uBorderStrength: { value: 0.0 }
         },
         vertexShader: `
-          attribute float aBorder;
-          varying float vBorder;
-          varying float vDepthFade;
-          uniform float uPixelRatio;
-          uniform float uZoomClose;
-          uniform float uBorderStrength;
-
+          varying vec3 vObjPos;
+          varying vec3 vNormalView;
+          varying vec3 vViewPos;
           void main() {
-            vBorder = aBorder;
-            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-            float dist = -mvPosition.z;
-
-            // Puntini fitti e nitidi: crescono solo con misura allo zoom senza mai sbavare
-            float baseScale = mix(8.6, 5.4, uZoomClose);
-            float borderBoost = 1.0 + aBorder * uBorderStrength * 0.24;
-            gl_PointSize = clamp((baseScale * borderBoost * uPixelRatio) / dist, 1.8, 7.2);
-
-            // Leggera attenuazione sul bordo estremo della sfera
-            vec3 normalView = normalize(normalMatrix * normalize(position));
-            vec3 viewDir = normalize(-mvPosition.xyz);
-            vDepthFade = smoothstep(-0.04, 0.24, dot(normalView, viewDir));
-
-            gl_Position = projectionMatrix * mvPosition;
+            vObjPos = position;
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vNormalView = normalize(normalMatrix * normal);
+            vViewPos = -mvPos.xyz;
+            gl_Position = projectionMatrix * mvPos;
           }
         `,
         fragmentShader: `
-          varying float vBorder;
-          varying float vDepthFade;
+          uniform sampler2D uAtlas;
+          uniform float uLod;
           uniform float uBorderStrength;
 
+          varying vec3 vObjPos;
+          varying vec3 vNormalView;
+          varying vec3 vViewPos;
+
+          const float PI = 3.141592653589793;
+
+          vec2 evalDotLayer(float lat, float lng, float rows, float useFineBorder) {
+            float latNorm = clamp(lat / PI + 0.5, 0.0005, 0.9995);
+            float rowIdx = floor(latNorm * rows);
+            float cellLat = ((rowIdx + 0.5) / rows - 0.5) * PI;
+            float cosLat = max(0.08, cos(cellLat));
+
+            float cols = max(8.0, floor(rows * 2.0 * cosLat + 0.5));
+            float lngNorm = fract(lng / (2.0 * PI) + 0.5);
+            float colIdx = floor(lngNorm * cols);
+
+            vec2 cellUV = vec2((colIdx + 0.5) / cols, (rowIdx + 0.5) / rows);
+            vec3 atlas = texture2D(uAtlas, cellUV).rgb;
+            float land = smoothstep(0.35, 0.65, atlas.r);
+            if (land < 0.01) return vec2(0.0, 0.0);
+
+            float dy = fract(latNorm * rows) - 0.5;
+            float dx = (fract(lngNorm * cols) - 0.5) * (2.0 * cosLat * rows / cols);
+            float d = length(vec2(dx, dy));
+
+            float borderVal = mix(atlas.b, atlas.g, useFineBorder);
+            borderVal = smoothstep(0.16, 0.52, borderVal);
+
+            // Anti-aliasing continuo senza artefatti sui bordi delle celle
+            float pxStep = clamp(fwidth(latNorm * rows), 0.018, 0.34);
+            float dotRad = mix(0.275, 0.345, borderVal * uBorderStrength);
+            float circle = smoothstep(dotRad + pxStep * 0.72, dotRad - pxStep * 0.72, d);
+
+            return vec2(circle * land, borderVal);
+          }
+
           void main() {
-            float d = length(gl_PointCoord - vec2(0.5));
-            float circle = smoothstep(0.5, 0.34, d);
-            if (circle < 0.02) discard;
+            vec3 p = normalize(vObjPos);
+            float lat = asin(clamp(p.y, -1.0, 1.0));
+            float lng = atan(-p.z, p.x);
 
-            // Quando lo zoom rivela i confini, l'interno dei continenti schiarisce leggermente
-            // mentre i puntini di confine diventano grafite scura: confini 100% fatti di puntini
-            vec3 landCol = mix(vec3(0.42, 0.44, 0.47), vec3(0.60, 0.62, 0.66), uBorderStrength);
-            vec3 borderCol = vec3(0.08, 0.09, 0.11);
-            vec3 col = mix(landCol, borderCol, vBorder * uBorderStrength);
+            vec3 N = normalize(vNormalView);
+            vec3 V = normalize(vViewPos);
+            float ndotv = clamp(dot(N, V), 0.0, 1.0);
 
-            float alpha = circle * mix(0.86, 0.98, vBorder * uBorderStrength) * vDepthFade;
-            gl_FragColor = vec4(col, alpha);
+            // 1. Base sfera con volume editoriale netto e contorno definito sul fondo chiaro
+            vec3 lightDir = normalize(vec3(-0.38, 0.52, 0.76));
+            float diff = clamp(dot(N, lightDir) * 0.5 + 0.5, 0.0, 1.0);
+            float rim = pow(1.0 - ndotv, 2.35);
+            float outline = smoothstep(0.16, 0.015, ndotv);
+
+            vec3 oceanCol = mix(vec3(0.925, 0.932, 0.942), vec3(0.996, 0.996, 0.994), diff);
+            oceanCol = mix(oceanCol, vec3(0.79, 0.81, 0.84), rim * 0.72);
+            oceanCol = mix(oceanCol, vec3(0.56, 0.59, 0.63), outline * 0.70);
+
+            // 2. Reticolo geografico leggerissimo (ogni 30°)
+            float latDeg = lat * (180.0 / PI);
+            float lngDeg = lng * (180.0 / PI);
+            float gLat = abs(fract(latDeg / 30.0 + 0.5) - 0.5);
+            float gLng = abs(fract(lngDeg / 30.0 + 0.5) - 0.5);
+            float fwLat = max(fwidth(latDeg / 30.0), 0.002);
+            float fwLng = max(fwidth(lngDeg / 30.0), 0.002);
+            float grat = max(
+              1.0 - smoothstep(0.0, fwLat * 1.15, gLat),
+              (1.0 - smoothstep(0.0, fwLng * 1.15, gLng)) * smoothstep(82.0, 72.0, abs(latDeg))
+            );
+            oceanCol = mix(oceanCol, vec3(0.68, 0.70, 0.73), grat * 0.18 * smoothstep(0.05, 0.25, ndotv));
+
+            // 3. Matrice puntini multi-scala (LOD continuo 180 → 360 → 720 righe)
+            float dotAlpha = 0.0;
+            float borderMix = 0.0;
+
+            if (uLod <= 1.0) {
+              float t = smoothstep(0.18, 0.82, uLod);
+              vec2 l0 = evalDotLayer(lat, lng, 180.0, 0.0);
+              vec2 l1 = evalDotLayer(lat, lng, 360.0, 0.0);
+              dotAlpha = mix(l0.x, l1.x, t);
+              borderMix = mix(l0.y, l1.y, t);
+            } else {
+              float t = smoothstep(1.18, 1.82, uLod);
+              vec2 l1 = evalDotLayer(lat, lng, 360.0, 0.0);
+              vec2 l2 = evalDotLayer(lat, lng, 720.0, 1.0);
+              dotAlpha = mix(l1.x, l2.x, t);
+              borderMix = mix(l1.y, l2.y, t);
+            }
+
+            // 4. Contrasto netto: continenti in ardesia, confini in grafite scura allo zoom
+            float bs = uBorderStrength;
+            vec3 landDotCol = mix(vec3(0.30, 0.32, 0.36), vec3(0.49, 0.52, 0.57), bs * 0.85);
+            vec3 borderDotCol = vec3(0.06, 0.07, 0.09);
+            vec3 dotCol = mix(landDotCol, borderDotCol, borderMix * bs);
+
+            float limbFade = smoothstep(0.02, 0.20, ndotv);
+            float finalDot = clamp(dotAlpha * mix(0.90, 1.0, borderMix * bs) * limbFade, 0.0, 1.0);
+
+            vec3 finalCol = mix(oceanCol, dotCol, finalDot);
+            gl_FragColor = vec4(finalCol, 1.0);
           }
         `
       });
 
-      return new THREE.Points(geo, dotsShaderMat);
+      return new THREE.Mesh(new THREE.SphereGeometry(1.0, 96, 96), globeShaderMat);
     }
 
     async function loadAtlas() {
@@ -986,8 +1006,8 @@
         let res = await fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json");
         if (!res.ok) res = await fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json");
         const topology = await res.json();
-        const atlas = rasterizeAtlasWithD3(topology);
-        globeGroup.add(buildDotMatrixMesh(atlas));
+        const tex = buildAtlasDataTexture(topology);
+        globeGroup.add(createGlobeMesh(tex));
       } catch (err) {
         console.error("Errore caricamento atlante:", err);
       } finally {
@@ -996,7 +1016,7 @@
       }
     }
 
-    /* ================= 5. VOLO FLUIDO VERSO UNA COORDINATA ================= */
+    /* ================= 4. VOLO FLUIDO VERSO UNA COORDINATA ================= */
     let flyState = null;
 
     function flyToLatLng(lat, lng, targetDist = 1.92) {
@@ -1008,7 +1028,7 @@
         startDist: startPos.length(),
         endDist: targetDist,
         startTime: performance.now(),
-        duration: reducedMotion ? 10 : 820
+        duration: reducedMotion ? 10 : 800
       };
     }
 
@@ -1023,7 +1043,7 @@
       if (t >= 1) flyState = null;
     }
 
-    /* ================= 6. MICRO-PIN HTML + CARD ANCORATA ================= */
+    /* ================= 5. MICRO-PIN CON PING + CARD ANCORATA ================= */
     const tripChipsEl = document.getElementById("trip-chips");
     const counterEl = document.getElementById("pin-counter");
     const cardEl = document.getElementById("pin-card");
@@ -1032,15 +1052,19 @@
     let selectedClusterId = -1;
     let selectedPhotoIndex = 0;
 
-    const pinElements = CLUSTERS.map((cluster) => {
+    const pinElements = CLUSTERS.map((cluster, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "map-pin";
       btn.style.setProperty("--pin-color", cluster.coloreHex);
       btn.setAttribute("aria-label", cluster.citta || cluster.viaggio);
       const qtyHtml = cluster.photos.length > 1 ? `<span class="pin-qty">· ${cluster.photos.length}</span>` : "";
+      const phaseOffset = -((idx * 0.45) % 2.4).toFixed(2);
       btn.innerHTML = `
-        <span class="map-pin-dot"></span>
+        <span class="map-pin-dot">
+          <span class="pin-ping" style="animation-delay:${phaseOffset}s;"></span>
+          <span class="pin-ping is-delay" style="animation-delay:${(Number(phaseOffset) + 0.24).toFixed(2)}s;"></span>
+        </span>
         <span class="map-pin-label">${cluster.citta || cluster.viaggio}${qtyHtml}</span>
       `;
       btn.addEventListener("click", (e) => {
@@ -1053,7 +1077,7 @@
       return {
         cluster,
         el: btn,
-        worldPos: latLngToVec3(cluster.lat, cluster.lng, 1.006),
+        worldPos: latLngToVec3(cluster.lat, cluster.lng, 1.004),
         normal: latLngToVec3(cluster.lat, cluster.lng, 1).normalize(),
         visible: true,
         screenX: -9999,
@@ -1065,7 +1089,7 @@
     function renderTripChips() {
       const visibleClusters = CLUSTERS.filter((c) => filteredClusterIds.includes(c.id));
       const totalPhotos = visibleClusters.reduce((s, c) => s + c.photos.length, 0);
-      counterEl.textContent = `${visibleClusters.length} ${visibleClusters.length === 1 ? "luogo" : "luoghi"} · ${totalPhotos} ${totalPhotos === 1 ? "foto" : "foto"}`;
+      counterEl.textContent = `${visibleClusters.length} ${visibleClusters.length === 1 ? "luogo" : "luoghi"} · ${totalPhotos} foto`;
 
       if (!visibleClusters.length) {
         tripChipsEl.innerHTML = `<span class="hud-chip" style="cursor:default;opacity:0.75;">Nessun luogo trovato</span>`;
@@ -1099,6 +1123,7 @@
 
       const mediaEl = document.getElementById("pca-media");
       const imgEl = document.getElementById("pca-img");
+      mediaEl.classList.toggle("has-multi", total > 1);
       if (photo.img) {
         imgEl.src = photo.img;
         imgEl.alt = photo.caption || cluster.viaggio;
@@ -1145,34 +1170,38 @@
 
       pinElements.forEach((p) => p.el.classList.toggle("is-selected", p.cluster.id === clusterId));
       updateCardContent();
+      cardEl.classList.remove("is-occluded");
       cardEl.classList.add("is-open");
       renderTripChips();
 
       if (shouldFly) {
-        flyToLatLng(cluster.lat, cluster.lng, Math.min(camera.position.length(), 1.92));
+        flyToLatLng(cluster.lat, cluster.lng, Math.min(camera.position.length(), 1.88));
       }
     }
 
     function closeCard() {
       selectedClusterId = -1;
-      cardEl.classList.remove("is-open");
+      cardEl.classList.remove("is-open", "is-occluded");
       pinElements.forEach((p) => p.el.classList.remove("is-selected"));
       renderTripChips();
     }
 
-    document.getElementById("pca-close").addEventListener("click", closeCard);
-    document.getElementById("pca-photo-prev").addEventListener("click", () => {
-      const cluster = CLUSTERS.find((c) => c.id === selectedClusterId);
-      if (!cluster) return;
-      selectedPhotoIndex = (selectedPhotoIndex - 1 + cluster.photos.length) % cluster.photos.length;
-      updateCardContent();
+    document.getElementById("pca-close").addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeCard();
     });
-    document.getElementById("pca-photo-next").addEventListener("click", () => {
+
+    function stepPhoto(delta) {
       const cluster = CLUSTERS.find((c) => c.id === selectedClusterId);
-      if (!cluster) return;
-      selectedPhotoIndex = (selectedPhotoIndex + 1) % cluster.photos.length;
+      if (!cluster || cluster.photos.length < 2) return;
+      selectedPhotoIndex = (selectedPhotoIndex + delta + cluster.photos.length) % cluster.photos.length;
       updateCardContent();
-    });
+    }
+
+    document.getElementById("pca-photo-prev").addEventListener("click", (e) => { e.stopPropagation(); stepPhoto(-1); });
+    document.getElementById("pca-photo-next").addEventListener("click", (e) => { e.stopPropagation(); stepPhoto(1); });
+    document.getElementById("pca-img").addEventListener("click", () => stepPhoto(1));
+
     document.getElementById("pca-prev-cluster").addEventListener("click", () => {
       if (filteredClusterIds.length < 2) return;
       const idx = filteredClusterIds.indexOf(selectedClusterId);
@@ -1186,7 +1215,6 @@
       selectCluster(next, true);
     });
 
-    // Click su sfondo vuoto del globo chiude la card aperta
     let downPt = { x: 0, y: 0 };
     canvas.addEventListener("pointerdown", (e) => { downPt = { x: e.clientX, y: e.clientY }; });
     canvas.addEventListener("pointerup", (e) => {
@@ -1198,7 +1226,7 @@
       if (e.key === "Escape" && selectedClusterId >= 0) closeCard();
     });
 
-    /* ================= 7. CONTROLLI HUD & RICERCA ================= */
+    /* ================= 6. CONTROLLI HUD & RICERCA ================= */
     document.getElementById("btn-reset").addEventListener("click", () => {
       closeCard();
       flyToLatLng(47, 9, DEFAULT_DIST);
@@ -1251,8 +1279,21 @@
       }
     }
 
-    /* ================= 8. PROIEZIONE 2D PIN + POSIZIONAMENTO CARD ANCORATA ================= */
+    /* ================= 7. PROIEZIONE 2D PIN, CARD & HALO DINAMICO ================= */
     const projVec = new THREE.Vector3();
+    const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(FOV * 0.5));
+
+    function updateGlobeHalo(dist) {
+      const h = stage.clientHeight;
+      if (!h) return;
+      // Raggio reale della sfera proiettata in pixel (geometria prospettica esatta)
+      const sinAlpha = 1 / Math.max(1.02, dist);
+      const tanAlpha = sinAlpha / Math.sqrt(1 - sinAlpha * sinAlpha);
+      const radiusPx = (tanAlpha / tanHalfFov) * (h * 0.5);
+      const haloSize = Math.round(radiusPx * 2.38);
+      haloEl.style.width = `${haloSize}px`;
+      haloEl.style.height = `${haloSize}px`;
+    }
 
     function projectPinsAndCard() {
       const w = stage.clientWidth;
@@ -1290,16 +1331,15 @@
         p.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
       });
 
-      // Ancora la card fotografica accanto al pin selezionato (su desktop)
       if (selectedClusterId >= 0 && !isMobile) {
         const activePin = pinElements.find((p) => p.cluster.id === selectedClusterId);
-        if (!activePin || !activePin.frontVisible) {
-          cardEl.style.opacity = "0";
-          cardEl.style.pointerEvents = "none";
-        } else {
+        const hidden = !activePin || !activePin.frontVisible;
+        cardEl.classList.toggle("is-occluded", hidden);
+
+        if (!hidden) {
           const cardW = cardEl.offsetWidth || 280;
           const cardH = cardEl.offsetHeight || 290;
-          const gap = 18;
+          const gap = 20;
 
           let cx = activePin.screenX + gap;
           if (cx + cardW > w - 16) {
@@ -1310,14 +1350,12 @@
           let cy = activePin.screenY - cardH * 0.42;
           cy = Math.max(64, Math.min(h - cardH - 64, cy));
 
-          cardEl.style.opacity = "1";
-          cardEl.style.pointerEvents = "auto";
           cardEl.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
         }
       }
     }
 
-    /* ================= 9. RENDER LOOP 60FPS ================= */
+    /* ================= 8. RENDER LOOP 60FPS ================= */
     function animate() {
       requestAnimationFrame(animate);
       if (document.hidden) return;
@@ -1326,20 +1364,24 @@
 
       const dist = camera.position.length();
       const zoomNorm = THREE.MathUtils.clamp((dist - MIN_DIST) / (MAX_DIST - MIN_DIST), 0, 1);
-      const zoomClose = 1 - zoomNorm;
 
-      // Rotazione sempre fluida e proporzionale allo zoom
-      controls.rotateSpeed = 0.07 + Math.pow(zoomNorm, 1.55) * 0.58;
-      controls.zoomSpeed = 0.55 + zoomNorm * 0.4;
+      controls.rotateSpeed = 0.065 + Math.pow(zoomNorm, 1.55) * 0.56;
+      controls.zoomSpeed = 0.52 + zoomNorm * 0.4;
       controls.update();
 
-      // Aggiorna shader puntini + dissolvenza confini nazionali fatti dai puntini stessi
-      if (dotsShaderMat) {
-        dotsShaderMat.uniforms.uZoomClose.value = zoomClose;
+      updateGlobeHalo(dist);
+
+      if (globeShaderMat) {
+        // LOD continuo basato sull'altitudine reale sopra la superficie:
+        // dist 3.1 -> LOD 0 (180 righe) | dist 2.0 -> LOD 1 (360 righe) | dist 1.45 -> LOD 2 (720 righe)
+        const alt = Math.max(0.22, dist - 1.0);
+        const lod = THREE.MathUtils.clamp(Math.log2(2.15 / alt), 0.0, 2.0);
+        globeShaderMat.uniforms.uLod.value = lod;
+
         const borderFactor = bordersEnabled
-          ? THREE.MathUtils.clamp((2.85 - dist) / (2.85 - 1.55), 0, 1)
-          : 0;
-        dotsShaderMat.uniforms.uBorderStrength.value = borderFactor;
+          ? THREE.MathUtils.smoothstep(lod, 0.25, 1.05)
+          : 0.0;
+        globeShaderMat.uniforms.uBorderStrength.value = borderFactor;
       }
 
       renderer.render(scene, camera);
@@ -1353,14 +1395,10 @@
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
-      if (dotsShaderMat) {
-        dotsShaderMat.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 2);
-      }
     }
 
     window.addEventListener("resize", handleResize);
 
-    // Avvio
     renderTripChips();
     loadAtlas();
     animate();
