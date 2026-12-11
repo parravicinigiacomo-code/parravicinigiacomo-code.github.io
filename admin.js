@@ -80,8 +80,8 @@
 
     mode: "progetto",
     color: "grigio",
-    gallery: [],     // { url, caption, isCover, lat, lng, needsUpload, base64, filename }
-    downloads: [],   // { titolo, url, peso, data, needsUpload, base64, filename }
+    gallery: [],
+    downloads: [],
     dragIndex: -1,
 
     pvMode: "band",
@@ -181,7 +181,6 @@
     let owner = cleanRepoPart(saved.owner || localStorage.getItem("gh_owner") || "parravicinigiacomo-code");
     let repo = cleanRepoPart(saved.repo || localStorage.getItem("gh_repo") || "parravicinigiacomo-code.github.io");
 
-    // Se nel vecchio localStorage era salvato "utente/repo" nel campo repo, separa automaticamente
     if (repo.includes("/")) {
       const parts = repo.split("/").filter(Boolean);
       if (parts.length >= 2) {
@@ -259,7 +258,7 @@
 
     let res;
     try {
-      res = await fetch(url, { ...options, headers });
+      res = await fetch(url, { ...options, headers, cache: "no-store" });
     } catch (netErr) {
       throw new Error(`Errore rete/CORS verso GitHub (${cfg.owner}/${cfg.repo}): ${netErr.message}`);
     }
@@ -301,7 +300,6 @@
   }
 
   function serializeArchivioJS() {
-    // Uso di var per garantire compatibilità sia con accesso diretto che con window.*
     return (
       `// Database generato da GIPARC Studio Admin\n` +
       `var SITE_CONFIG = ${JSON.stringify(state.siteConfig, null, 2)};\n\n` +
@@ -319,12 +317,10 @@
 
   /* ================= 5. POPOLAMENTO CONTROLLI INIZIALI ================= */
   function buildSelectsAndSwatches() {
-    // Font selects (Post + In Evidenza)
     const fontOptions = FONT_STYLES.map(f => `<option value="${f.id}">${f.label}</option>`).join("");
     $("p-font").innerHTML = fontOptions;
     $("s-feat-font").innerHTML = `<option value="">Default (Inter Heavy)</option>${fontOptions}`;
 
-    // Animazioni da KineticCatalog (condiviso con animations.js)
     const groups = window.KineticCatalog ? KineticCatalog.GROUPS : [{ group: "Base", items: [{ id: "none", label: "Nessuna" }] }];
     $("p-anim").innerHTML = groups.map(g => `
       <optgroup label="${esc(g.group)}">
@@ -335,7 +331,6 @@
     const modes = window.KineticCatalog ? KineticCatalog.MODES : [{ id: "auto", label: "Automatico" }];
     $("p-anim-mode").innerHTML = modes.map(m => `<option value="${m.id}">${esc(m.label)}</option>`).join("");
 
-    // Palette swatch Post
     $("p-color-grid").innerHTML = KANAL_COLORS.map(c => `
       <button type="button" class="swatch-btn" data-color="${c.id}" title="${c.label}" style="background:${c.hex};"></button>
     `).join("");
@@ -347,7 +342,6 @@
       });
     });
 
-    // Palette swatch In Evidenza (tutti i 14 colori Kanal)
     $("s-feat-color-grid").innerHTML = KANAL_COLORS.map(c => `
       <button type="button" class="swatch-btn" data-color="${c.id}" title="${c.label}" style="background:${c.hex};"></button>
     `).join("");
@@ -359,7 +353,6 @@
       });
     });
 
-    // Evidenziatori RTE
     const hlColors = KANAL_COLORS.filter(c => c.id !== "bianco");
     $("rte-hl-palette").innerHTML = hlColors.map(c => `
       <button type="button" class="rte-hl-dot" data-hl="${c.id}" title="Evidenzia ${c.label}" style="background:${c.hex};"></button>
@@ -535,7 +528,6 @@
       `;
     }
 
-    // Scheda completa Post
     const showCover = Boolean(item.copertina) && item.layout !== "compact";
     const galleryFitClass = item.stileGalleria === "contain" ? "fit-contain" : "";
     return `
