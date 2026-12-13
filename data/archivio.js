@@ -140,13 +140,14 @@ var SITE_CONFIG = {
         "type": "text",
         "value": "Render al 99%..."
       }
-    ]
+    ],
+    "defaultMood": "auto"
   },
   "portfolioAttivo": false,
   "cantiere": {
-    "global": false,
+    "global": true,
     "title": "Sito in cantiere.",
-    "message": "Sto aggiornando l'archivio, riorganizzando i progetti e preparando nuovi contenuti. Torna a trovarmi tra poco.",
+    "message": "Sto aggiornando l'archivio, riorganizzando i progetti e preparando nuovi contenuti.",
     "eta": "",
     "sections": {
       "archivio": "active",
