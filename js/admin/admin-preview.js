@@ -1,7 +1,7 @@
 /* ==========================================================================
    GIP-ARC — MOTORE ANTEPRIMA LIVE SCALATA (js/admin/admin-preview.js)
    Contesto leggero (Marquee + fasce adiacenti) · Slider 60fps senza scatti ·
-   Tassonomia a 4 categorie, sottotipi dinamici e metadati per categoria
+   Anteprime dedicate per Editor Post, Sito/Portfolio e CV separato
    ========================================================================== */
 
 (function (global) {
@@ -175,6 +175,88 @@
     return rows.join("");
   }
 
+  function buildSingleBandHTML(item, idAttr = "") {
+    const { esc, resolveTaxonomy } = getCore();
+    const tax = resolveTaxonomy(item);
+    const bgClass = `bg-${item.colore || "grigio"}`;
+    const effectiveAnim = item.animazione || "none";
+    const isCss = global.KineticCatalog ? global.KineticCatalog.isCssAnim(effectiveAnim) : true;
+    const cssClass = effectiveAnim !== "none" && isCss ? `anim-${effectiveAnim}` : "";
+    const dataAttrs = effectiveAnim !== "none"
+      ? `data-anim="${esc(effectiveAnim)}" data-anim-mode="${esc(item.ritmoAnimazione || "auto")}"`
+      : "";
+    const vars = `style="--band-h:${item.altezzaFascia || 440}px;--title-scale:${item.scalaTitolo || 1};--cover-w:${item.dimCopertina || 220}px;"`;
+    const ratioClass = `ratio-${item.formatoCopertina || "auto"}`;
+    const isFullBleed = item.layout === "fullbleed" && Boolean(item.copertina);
+    const contrastClass = item.contrastoFoto === "dark" ? "ink-dark" : "ink-light";
+    const noTr = item.nonTradurreTitolo ? " notranslate" : "";
+
+    const ticket = `
+      <div class="ticket">
+        <div class="ticket-date notranslate">${esc(item.data)}</div>
+        <div class="ticket-tags">
+          <span class="tag-box">${esc(tax.categoria)}</span>
+          ${tax.sottotipo ? `<span class="tag-box">${esc(tax.sottotipo)}</span>` : ""}
+          ${item.tema ? `<span class="tag-box">${esc(item.tema)}</span>` : ""}
+        </div>
+      </div>
+    `;
+
+    const buildTitle = (tag, base) => {
+      const fc = `t-${item.stileTitolo || "italic-light"}`;
+      if (effectiveAnim === "marquee-title") {
+        const chunk = `<span>${esc(item.titolo)}</span><span>·</span>`;
+        return `<${tag} class="${base} ${fc}${noTr}"><span class="title-marquee-track">${chunk}${chunk}${chunk}${chunk}</span></${tag}>`;
+      }
+      return `<${tag} class="${base} ${fc}${noTr}">${esc(item.titolo)}</${tag}>`;
+    };
+
+    const kineticBg = effectiveAnim === "kinetic-bg"
+      ? `<div class="kinetic-bg-wrap" aria-hidden="true"><div class="kinetic-bg-track">${`<span>${esc(item.titolo)}</span>`.repeat(10)}</div></div>`
+      : "";
+
+    const idPart = idAttr ? `id="${idAttr}"` : "";
+
+    if (isFullBleed) {
+      return `
+        <section ${idPart} class="band band-hero band-fullbleed ${contrastClass} ${cssClass}" ${dataAttrs} ${vars}>
+          <img class="band-bg-photo" src="${item.copertina}" alt="">
+          <div class="band-bg-scrim"></div>
+          ${kineticBg}
+          ${ticket}
+          <div class="band-hero-center">
+            ${buildTitle("h2", "band-title")}
+            ${item.sottotitolo ? `<p class="band-subtitle">${esc(item.sottotitolo)}</p>` : ""}
+          </div>
+          <div></div>
+        </section>
+      `;
+    }
+
+    if (item.layout === "compact") {
+      return `
+        <section ${idPart} class="band band-compact ${bgClass} ${cssClass}" ${dataAttrs} ${vars}>
+          ${kineticBg}
+          ${ticket}
+          ${buildTitle("h2", "compact-title")}
+        </section>
+      `;
+    }
+
+    return `
+      <section ${idPart} class="band band-hero ${bgClass} ${cssClass}" ${dataAttrs} ${vars}>
+        ${kineticBg}
+        ${ticket}
+        <div class="band-hero-center">
+          ${item.copertina ? `<img class="hero-thumb ${ratioClass}" src="${item.copertina}" alt="">` : ""}
+          ${buildTitle("h2", "band-title")}
+          ${item.sottotitolo ? `<p class="band-subtitle">${esc(item.sottotitolo)}</p>` : ""}
+        </div>
+        <div></div>
+      </section>
+    `;
+  }
+
   function buildBandMarkup(item, isDetail) {
     const { state, esc, formatDownloadTitle, inferDownloadFormat, resolveTaxonomy } = getCore();
     const tax = resolveTaxonomy(item);
@@ -223,48 +305,10 @@
       const prevItem = curIdx > 0 ? pub[curIdx - 1] : null;
       const nextItem = curIdx >= 0 ? (pub[curIdx + 1] || null) : (pub[0] || null);
 
-      let activeBandHTML = "";
-      if (isFullBleed) {
-        activeBandHTML = `
-          <section id="pv-active-band" class="band band-hero band-fullbleed ${contrastClass} ${cssClass}" ${dataAttrs} ${vars}>
-            <img class="band-bg-photo" src="${item.copertina}" alt="">
-            <div class="band-bg-scrim"></div>
-            ${kineticBg}
-            ${ticket}
-            <div class="band-hero-center">
-              ${buildTitle("h2", "band-title")}
-              ${item.sottotitolo ? `<p class="band-subtitle">${esc(item.sottotitolo)}</p>` : ""}
-            </div>
-            <div></div>
-          </section>
-        `;
-      } else if (item.layout === "compact") {
-        activeBandHTML = `
-          <section id="pv-active-band" class="band band-compact ${bgClass} ${cssClass}" ${dataAttrs} ${vars}>
-            ${kineticBg}
-            ${ticket}
-            ${buildTitle("h2", "compact-title")}
-          </section>
-        `;
-      } else {
-        activeBandHTML = `
-          <section id="pv-active-band" class="band band-hero ${bgClass} ${cssClass}" ${dataAttrs} ${vars}>
-            ${kineticBg}
-            ${ticket}
-            <div class="band-hero-center">
-              ${item.copertina ? `<img class="hero-thumb ${ratioClass}" src="${item.copertina}" alt="">` : ""}
-              ${buildTitle("h2", "band-title")}
-              ${item.sottotitolo ? `<p class="band-subtitle">${esc(item.sottotitolo)}</p>` : ""}
-            </div>
-            <div></div>
-          </section>
-        `;
-      }
-
       return `
         ${buildContextMarquee(item)}
         ${buildGhostBand(prevItem, "Fascia sopra")}
-        ${activeBandHTML}
+        ${buildSingleBandHTML(item, "pv-active-band")}
         ${buildGhostBand(nextItem, "Fascia sotto")}
       `;
     }
@@ -418,7 +462,44 @@
     else previewDebounce = setTimeout(run, 45);
   }
 
-  /* ================= ANTEPRIMA HOME & CV (CON NAVBAR, EYEBROW & FOOTER) ================= */
+  /* ================= HELPER TOPBAR & FOOTER PER ANTEPRIME SITO / CV ================= */
+  function buildFakeChrome(cfg, activeRoute) {
+    const { esc, DEFAULT_NAV_LABELS } = getCore();
+    const nav = { ...DEFAULT_NAV_LABELS, ...(cfg.navLabels || {}) };
+    const brandSvg = (global.GIPARC_BRAND && global.GIPARC_BRAND.svg) || "";
+
+    const fakeTopbar = `
+      <header class="topbar" style="position:relative;">
+        <span class="brand" style="opacity:${activeRoute === "home" ? "0" : "1"};">${brandSvg}</span>
+        <nav class="nav-links">
+          <a class="${activeRoute === "home" ? "active" : ""}">${esc(nav.archivio)}</a>
+          <a>${esc(nav.progetti)}</a>
+          <a>${esc(nav.viaggi)}</a>
+          <a>${esc(nav.making)}</a>
+          <a>${esc(nav.coding)}</a>
+          <a>${esc(nav.wip)}</a>
+          <a class="${activeRoute === "portfolio" ? "active" : ""}">${esc(nav.portfolio)}</a>
+        </nav>
+        <div class="topbar-right">
+          <span class="lang-btn">IT</span>
+          <span class="btn-black">${esc(nav.cv)}</span>
+        </div>
+      </header>
+    `;
+
+    const defaultFooterLeft = `© 2026 ${cfg.nome}${cfg.citta ? " — " + cfg.citta : ""}`;
+    const defaultFooterRight = cfg.email || "GIP-ARC — Archive & Playground";
+    const fakeFooter = `
+      <footer>
+        <span>${esc(cfg.footerLeft || defaultFooterLeft)}</span>
+        <span>${esc(cfg.footerRight || defaultFooterRight)}</span>
+      </footer>
+    `;
+
+    return { fakeTopbar, fakeFooter, brandSvg };
+  }
+
+  /* ================= ANTEPRIMA TAB 3: HOME & PORTFOLIO ================= */
   function patchSiteSliderVars() {
     const { state, $ } = getCore();
     $("val-feat-height").textContent = `${$("s-feat-height").value}px`;
@@ -438,11 +519,10 @@
   }
 
   function renderSitePreview() {
-    const { state, $, esc, collectSiteConfigFromForm, resolveTaxonomy, DEFAULT_NAV_LABELS } = getCore();
+    const { state, $, esc, collectSiteConfigFromForm, resolveTaxonomy } = getCore();
     $("val-feat-height").textContent = `${$("s-feat-height").value}px`;
     const cfg = collectSiteConfigFromForm();
-    const nav = { ...DEFAULT_NAV_LABELS, ...(cfg.navLabels || {}) };
-    const brandSvg = (global.GIPARC_BRAND && global.GIPARC_BRAND.svg) || "";
+    const { fakeTopbar, fakeFooter, brandSvg } = buildFakeChrome(cfg, state.spvMode);
 
     const stage = $("site-preview-stage");
     const shell = $("site-preview-shell");
@@ -450,36 +530,10 @@
     if (!stage || !shell || !vp) return;
     const prevScroll = stage.scrollTop;
 
-    const fakeTopbar = `
-      <header class="topbar" style="position:relative;">
-        <span class="brand" style="opacity:${state.spvMode === "home" ? "0" : "1"};">${brandSvg}</span>
-        <nav class="nav-links">
-          <a class="${state.spvMode === "home" ? "active" : ""}">${esc(nav.archivio)}</a>
-          <a>${esc(nav.progetti)}</a>
-          <a>${esc(nav.viaggi)}</a>
-          <a>${esc(nav.making)}</a>
-          <a>${esc(nav.coding)}</a>
-          <a>${esc(nav.wip)}</a>
-          <a>${esc(nav.portfolio)}</a>
-        </nav>
-        <div class="topbar-right">
-          <span class="lang-btn">IT</span>
-          <span class="btn-black">${esc(nav.cv)}</span>
-        </div>
-      </header>
-    `;
+    const publicItems = state.archivio.filter(x => !x.bozza);
 
-    const defaultFooterLeft = `© 2026 ${cfg.nome}${cfg.citta ? " — " + cfg.citta : ""}`;
-    const defaultFooterRight = cfg.email || "GIP-ARC — Archive & Playground";
-    const fakeFooter = `
-      <footer>
-        <span>${esc(cfg.footerLeft || defaultFooterLeft)}</span>
-        <span>${esc(cfg.footerRight || defaultFooterRight)}</span>
-      </footer>
-    `;
-
-    if (state.spvMode === "cv") {
-      if (!cfg.cvAttivo) {
+    if (state.spvMode === "portfolio") {
+      if (!cfg.portfolioAttivo) {
         vp.innerHTML = `
           ${fakeTopbar}
           <section class="wip-stage">
@@ -487,49 +541,40 @@
               <span class="wip-dot"><span class="ka-ping-ring"></span><span class="ka-ping-ring delay"></span></span>
               Work in Progress
             </span>
-            <h1 class="wip-title">CV / Info in aggiornamento.</h1>
-            <p class="wip-text">Questa sezione è attualmente in fase di impaginazione. Nel frattempo puoi esplorare l'archivio completo di progetti, sperimentazioni e viaggi.</p>
+            <h1 class="wip-title">Portfolio in allestimento.</h1>
+            <p class="wip-text">La selezione curata dei progetti principali è in fase di impaginazione. Nel frattempo puoi esplorare l'archivio completo.</p>
             <div class="wip-actions"><span class="btn-black">← Torna all'Archivio</span></div>
           </section>
           ${fakeFooter}
         `;
       } else {
-        const secs = state.cvData.sezioni || [];
+        const ids = Array.isArray(cfg.portfolioIds) ? cfg.portfolioIds : [];
+        const selected = ids.length
+          ? ids.map(id => publicItems.find(x => x.id === id)).filter(Boolean)
+          : publicItems.filter(x => x.inPortfolio === true);
+
         vp.innerHTML = `
           ${fakeTopbar}
-          <section class="detail-hero bg-grigio no-cover">
+          <section class="detail-hero bg-bianco no-cover">
             <div class="detail-hero-top">
-              <div class="ticket"><div class="ticket-date">Aggiornato ${esc($("cv-pdf-data").value)}</div><div class="ticket-tags"><span class="tag-box">Curriculum</span><span class="tag-box">Info</span></div></div>
-              <span class="btn-black">← Indice</span>
+              <div class="ticket">
+                <div class="ticket-date">${selected.length} selezionati</div>
+                <div class="ticket-tags"><span class="tag-box">Portfolio</span></div>
+              </div>
+              <span class="btn-black">← Archivio</span>
             </div>
-            <div class="band-hero-center" style="margin:16px auto 24px;"><h1 class="band-title t-heavy-caps">CV / INFO</h1></div>
+            <div class="band-hero-center" style="margin:16px auto 24px;"><h1 class="band-title t-heavy-caps">PORTFOLIO</h1></div>
             <div></div>
           </section>
-          <article class="detail-container">
-            <p class="detail-abstract">${esc($("cv-intro").value)}</p>
-            <div class="detail-grid">
-              <div>
-                ${secs.map(s => `
-                  <div style="margin-bottom:32px;">
-                    <h3 class="section-heading">${esc(s.titolo_it || s.titolo || "")}</h3>
-                    <div class="dashboard">
-                      ${(s.righe || []).map(r => `<div class="dash-row"><span class="dash-label">${esc(r.sinistra)}</span><span class="dash-val">${esc(r.destra_it || r.destra)}</span></div>`).join("")}
-                    </div>
-                  </div>
-                `).join("")}
-              </div>
-              <div class="dl-card bg-giallo">
-                <div class="dl-meta"><span>${esc($("cv-pdf-data").value)}</span><span>${esc($("cv-pdf-peso").value)}</span><span class="dl-format"><b>PDF</b></span></div>
-                <div class="dl-title">Curriculum Vitae — ${esc(cfg.nome)}</div>
-                <span class="dl-btn">Download CV.pdf ↓</span>
-              </div>
-            </div>
-          </article>
+          <main>
+            ${selected.length
+              ? selected.map(it => buildSingleBandHTML(it)).join("")
+              : `<div class="empty-state">Nessun progetto selezionato per il Portfolio.</div>`}
+          </main>
           ${fakeFooter}
         `;
       }
     } else {
-      const publicItems = state.archivio.filter(x => !x.bozza);
       const featItem = publicItems.find(x => x.id === cfg.featuredId);
       const eyebrow = cfg.heroEyebrow || `BY ${cfg.nome.toUpperCase()} — ARCHIVE & PLAYGROUND`;
 
@@ -604,6 +649,74 @@
     });
   }
 
+  /* ================= ANTEPRIMA TAB 4: CV SEPARATO ================= */
+  function renderCvPreview() {
+    const { state, $, esc, collectSiteConfigFromForm } = getCore();
+    const cfg = collectSiteConfigFromForm();
+    const { fakeTopbar, fakeFooter } = buildFakeChrome(cfg, "cv");
+
+    const stage = $("cv-preview-stage");
+    const shell = $("cv-preview-shell");
+    const vp = $("cv-preview-viewport");
+    if (!stage || !shell || !vp) return;
+    const prevScroll = stage.scrollTop;
+
+    if (!cfg.cvAttivo) {
+      vp.innerHTML = `
+        ${fakeTopbar}
+        <section class="wip-stage">
+          <span class="wip-badge">
+            <span class="wip-dot"><span class="ka-ping-ring"></span><span class="ka-ping-ring delay"></span></span>
+            Work in Progress
+          </span>
+          <h1 class="wip-title">CV / Info in aggiornamento.</h1>
+          <p class="wip-text">Questa sezione è attualmente in fase di impaginazione. Nel frattempo puoi esplorare l'archivio completo di progetti, sperimentazioni e viaggi.</p>
+          <div class="wip-actions"><span class="btn-black">← Torna all'Archivio</span></div>
+        </section>
+        ${fakeFooter}
+      `;
+    } else {
+      const secs = state.cvData.sezioni || [];
+      vp.innerHTML = `
+        ${fakeTopbar}
+        <section class="detail-hero bg-grigio no-cover">
+          <div class="detail-hero-top">
+            <div class="ticket"><div class="ticket-date">Aggiornato ${esc($("cv-pdf-data").value)}</div><div class="ticket-tags"><span class="tag-box">Curriculum</span><span class="tag-box">Info</span></div></div>
+            <span class="btn-black">← Indice</span>
+          </div>
+          <div class="band-hero-center" style="margin:16px auto 24px;"><h1 class="band-title t-heavy-caps">CV / INFO</h1></div>
+          <div></div>
+        </section>
+        <article class="detail-container">
+          <p class="detail-abstract">${esc($("cv-intro").value)}</p>
+          <div class="detail-grid">
+            <div>
+              ${secs.map(s => `
+                <div style="margin-bottom:32px;">
+                  <h3 class="section-heading">${esc(s.titolo_it || s.titolo || "")}</h3>
+                  <div class="dashboard">
+                    ${(s.righe || []).map(r => `<div class="dash-row"><span class="dash-label">${esc(r.sinistra)}</span><span class="dash-val">${esc(r.destra_it || r.destra)}</span></div>`).join("")}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+            <div class="dl-card bg-giallo">
+              <div class="dl-meta"><span>${esc($("cv-pdf-data").value)}</span><span>${esc($("cv-pdf-peso").value)}</span><span class="dl-format"><b>PDF</b></span></div>
+              <div class="dl-title">Curriculum Vitae — ${esc(cfg.nome)}</div>
+              <span class="dl-btn">Download CV.pdf ↓</span>
+            </div>
+          </div>
+        </article>
+        ${fakeFooter}
+      `;
+    }
+
+    requestAnimationFrame(() => {
+      updateViewportScale(stage, shell, vp, state.cpvDevice, $("cpv-zoom-badge"));
+      stage.scrollTop = prevScroll;
+    });
+  }
+
   global.AdminPreview = {
     updateViewportScale,
     updateConditionalPanels,
@@ -611,6 +724,7 @@
     patchPostSliderVars,
     renderPostPreview,
     patchSiteSliderVars,
-    renderSitePreview
+    renderSitePreview,
+    renderCvPreview
   };
 })(window);
