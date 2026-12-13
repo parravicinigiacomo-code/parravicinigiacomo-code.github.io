@@ -144,7 +144,7 @@ var SITE_CONFIG = {
   },
   "portfolioAttivo": false,
   "cantiere": {
-    "global": true,
+    "global": false,
     "title": "Sito in cantiere.",
     "message": "Sto aggiornando l'archivio, riorganizzando i progetti e preparando nuovi contenuti. Torna a trovarmi tra poco.",
     "eta": "",
