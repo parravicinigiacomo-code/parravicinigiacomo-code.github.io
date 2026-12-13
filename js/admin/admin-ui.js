@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — ADMIN UI, SUB-TABS, TASSONOMIA, MEDIA, POSTS, SITO & CV, PUBLISH
+   GIP-ARC — ADMIN UI: 5 TAB, TASSONOMIA, PORTFOLIO, MEDIA, POSTS, SITO & CV
    File: js/admin/admin-ui.js
    ========================================================================== */
 
@@ -9,6 +9,7 @@
   const Core = window.AdminCore;
   const Preview = window.AdminPreview;
   const Editor = window.AdminEditor;
+  const Taxonomy = window.AdminTaxonomy;
   const { state, $, esc, showToast } = Core;
 
   const MODE_TO_CAT = {
@@ -57,6 +58,16 @@
     } else {
       sel.value = "";
     }
+  }
+
+  function syncEditorTaxonomyFromConfig() {
+    const curCat = Core.normalizeCatKey($("p-categoria")?.value) || "progetti";
+    const curSub = ($("p-sottotipo")?.value || "").trim();
+    populateCategorySelect(curCat);
+    populateSubtypesSelect(curCat, curSub);
+    renderPostsList();
+    Preview.renderPostPreview(true);
+    Preview.renderSitePreview();
   }
 
   function buildSelectsAndSwatches() {
@@ -434,6 +445,7 @@
     state.isEditingExisting = false;
     $("p-id").value = "";
     $("p-bozza").checked = false;
+    if ($("p-in-portfolio")) $("p-in-portfolio").checked = false;
     $("p-titolo").value = "";
     $("p-no-translate").checked = false;
     $("p-sottotitolo").value = "";
@@ -442,7 +454,6 @@
     $("p-stato").value = "Completato";
     $("p-tema").value = "";
 
-    // Reset metadati dinamici
     [
       "p-luogo", "p-strumenti", "p-committente", "p-collaboratori",
       "p-attrezzatura", "p-durata", "p-materiali", "p-macchine",
@@ -486,9 +497,13 @@
   function loadPostIntoEditor(item) {
     state.isEditingExisting = true;
     const tax = Core.resolveTaxonomy(item);
+    const portfolioIds = Array.isArray(state.siteConfig.portfolioIds) ? state.siteConfig.portfolioIds : [];
 
     $("p-id").value = item.id || "";
     $("p-bozza").checked = Boolean(item.bozza);
+    if ($("p-in-portfolio")) {
+      $("p-in-portfolio").checked = Boolean(item.inPortfolio || portfolioIds.includes(item.id));
+    }
     $("p-titolo").value = item.titolo || "";
     $("p-no-translate").checked = Boolean(item.nonTradurreTitolo);
     $("p-sottotitolo").value = item.sottotitolo || "";
@@ -500,7 +515,6 @@
     populateSubtypesSelect(tax.catKey, tax.sottotipo);
     $("p-tema").value = item.tema || "";
 
-    // Metadati dinamici (con fallback leggero da item.strumenti per post legacy)
     $("p-luogo").value = item.luogo || "";
     $("p-strumenti").value = item.strumenti || "";
     $("p-committente").value = item.committente || "";
@@ -572,6 +586,21 @@
     switchTab("editor");
   }
 
+  function syncPortfolioIdsForPost(postId, inPortfolio) {
+    if (!Array.isArray(state.siteConfig.portfolioIds)) {
+      state.siteConfig.portfolioIds = state.archivio
+        .filter(x => x.inPortfolio)
+        .map(x => x.id);
+    }
+    const list = state.siteConfig.portfolioIds;
+    const exists = list.includes(postId);
+    if (inPortfolio && !exists) {
+      list.push(postId);
+    } else if (!inPortfolio && exists) {
+      state.siteConfig.portfolioIds = list.filter(id => id !== postId);
+    }
+  }
+
   async function publishPost() {
     const title = $("p-titolo").value.trim();
     if (!title) {
@@ -618,6 +647,8 @@
       const idx = state.archivio.findIndex(x => x.id === postId);
       if (idx >= 0) state.archivio[idx] = postObj;
       else state.archivio.unshift(postObj);
+
+      syncPortfolioIdsForPost(postId, postObj.inPortfolio);
 
       showToast("Salvataggio data/archivio.js...");
       await Core.ghPutFile(
@@ -692,6 +723,8 @@
       renderPostsList();
       renderPinsList();
       populateFeaturedSelect();
+      renderPortfolioManagerUI();
+      if (Taxonomy) Taxonomy.syncTagDatalist();
       renderGalleryUI();
       renderDownloadsUI();
       showToast(postObj.bozza ? "Bozza salvata su GitHub!" : "Post pubblicato su GitHub!", "ok");
@@ -709,6 +742,7 @@
     $("count-posts").textContent = String(state.archivio.length);
     const q = ($("posts-search").value || "").trim().toLowerCase();
     const status = $("posts-filter-status").value;
+    const pfIds = Array.isArray(state.siteConfig.portfolioIds) ? state.siteConfig.portfolioIds : [];
 
     const list = state.archivio.filter(item => {
       if (status === "published" && item.bozza) return false;
@@ -732,6 +766,7 @@
       const realIdx = state.archivio.indexOf(item);
       const tax = Core.resolveTaxonomy(item);
       const statoNorm = Core.normalizeStato(item.stato);
+      const inPf = Boolean(item.inPortfolio || pfIds.includes(item.id));
       const metaParts = [item.data, tax.categoria, tax.sottotipo, item.tema].filter(Boolean);
       if (statoNorm !== "Completato") metaParts.push(statoNorm);
       if (item.animazione && item.animazione !== "none") metaParts.push(`anim: ${item.animazione}`);
@@ -744,6 +779,7 @@
             <div class="post-row-title">
               <span>${esc(item.titolo)}</span>
               ${item.bozza ? `<span class="draft-tag">Bozza</span>` : ""}
+              ${inPf ? `<span class="draft-tag" style="background:#e9f6ee;color:#145c36;border-color:#9bd2b3;">Portfolio</span>` : ""}
             </div>
             <div class="post-row-meta">
               ${metaParts.map(esc).join(" · ")}
@@ -790,6 +826,9 @@
         const it = state.archivio.find(x => x.id === id);
         if (!it || !confirm(`Eliminare definitivamente "${it.titolo}" da data/archivio.js?`)) return;
         state.archivio = state.archivio.filter(x => x.id !== id);
+        if (Array.isArray(state.siteConfig.portfolioIds)) {
+          state.siteConfig.portfolioIds = state.siteConfig.portfolioIds.filter(pid => pid !== id);
+        }
         const hadPins = state.viaggiPins.some(p => (p.linkArchivio || "").includes(id));
         if (hadPins) state.viaggiPins = state.viaggiPins.filter(p => !(p.linkArchivio || "").includes(id));
 
@@ -801,6 +840,7 @@
           renderPostsList();
           renderPinsList();
           populateFeaturedSelect();
+          renderPortfolioManagerUI();
           showToast("Post eliminato", "ok");
         } catch (err) {
           showToast(err.message, "error");
@@ -809,9 +849,10 @@
     });
   }
 
-  /* ================= 6. TAB 3: SITO, NAVBAR, FOOTER & CV ================= */
+  /* ================= 6. TAB 3: SITO, PORTFOLIO & TASSONOMIA ================= */
   function populateFeaturedSelect() {
     const sel = $("s-feat-id");
+    if (!sel) return;
     const cur = sel.value || state.siteConfig.featuredId || "";
     sel.innerHTML = `<option value="">Nessuno (Nascondi blocco)</option>` +
       state.archivio
@@ -819,6 +860,103 @@
         .map(x => `<option value="${esc(x.id)}">${esc(x.titolo)} (${esc(x.data)})</option>`)
         .join("");
     sel.value = cur;
+  }
+
+  function ensurePortfolioIds() {
+    if (!Array.isArray(state.siteConfig.portfolioIds)) {
+      state.siteConfig.portfolioIds = state.archivio
+        .filter(x => x.inPortfolio && !x.bozza)
+        .map(x => x.id);
+    }
+    const validIds = new Set(state.archivio.filter(x => !x.bozza).map(x => x.id));
+    state.siteConfig.portfolioIds = state.siteConfig.portfolioIds.filter(id => validIds.has(id));
+  }
+
+  function renderPortfolioManagerUI() {
+    const wrap = $("portfolio-manager-list");
+    if (!wrap) return;
+    ensurePortfolioIds();
+
+    const selectedIds = state.siteConfig.portfolioIds;
+    const publicItems = state.archivio.filter(x => !x.bozza);
+    const available = publicItems.filter(x => !selectedIds.includes(x.id));
+
+    const rowsHTML = selectedIds.length
+      ? selectedIds.map((id, idx) => {
+          const it = publicItems.find(x => x.id === id);
+          if (!it) return "";
+          const tax = Core.resolveTaxonomy(it);
+          return `
+            <div style="display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:center;padding:8px 10px;border:1px solid #e0e0dc;border-radius:10px;background:#fafaf8;">
+              <div style="min-width:0;">
+                <div style="font-size:0.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(it.titolo)}</div>
+                <div class="adm-card-sub">${esc(it.data)} · ${esc(tax.categoria)}${tax.sottotipo ? " · " + esc(tax.sottotipo) : ""}</div>
+              </div>
+              <button type="button" class="adm-btn is-sm" data-pf-up="${idx}" ${idx === 0 ? "disabled" : ""} title="Sposta su">↑</button>
+              <button type="button" class="adm-btn is-sm" data-pf-dn="${idx}" ${idx === selectedIds.length - 1 ? "disabled" : ""} title="Sposta giù">↓</button>
+              <button type="button" class="adm-btn is-sm is-danger" data-pf-del="${idx}" title="Rimuovi dal Portfolio">✕</button>
+            </div>
+          `;
+        }).join("")
+      : `<div style="font-size:0.78rem;color:var(--muted);padding:6px 0;">Nessun progetto selezionato nel Portfolio.</div>`;
+
+    const addBarHTML = available.length ? `
+      <div style="display:flex;gap:6px;margin-top:4px;">
+        <select class="adm-select" id="pf-add-select" style="font-size:0.8rem;padding:6px 9px;">
+          ${available.map(it => `<option value="${esc(it.id)}">${esc(it.titolo)} (${esc(it.data)})</option>`).join("")}
+        </select>
+        <button type="button" class="adm-btn is-sm" id="pf-add-btn">+ Aggiungi</button>
+      </div>
+    ` : "";
+
+    wrap.innerHTML = `${rowsHTML}${addBarHTML}`;
+
+    wrap.querySelectorAll("[data-pf-up]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.pfUp);
+        if (i <= 0) return;
+        [selectedIds[i - 1], selectedIds[i]] = [selectedIds[i], selectedIds[i - 1]];
+        renderPortfolioManagerUI();
+        Preview.renderSitePreview();
+      });
+    });
+
+    wrap.querySelectorAll("[data-pf-dn]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.pfDn);
+        if (i >= selectedIds.length - 1) return;
+        [selectedIds[i], selectedIds[i + 1]] = [selectedIds[i + 1], selectedIds[i]];
+        renderPortfolioManagerUI();
+        Preview.renderSitePreview();
+      });
+    });
+
+    wrap.querySelectorAll("[data-pf-del]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.pfDel);
+        const [removedId] = selectedIds.splice(i, 1);
+        const post = state.archivio.find(x => x.id === removedId);
+        if (post) post.inPortfolio = false;
+        renderPortfolioManagerUI();
+        renderPostsList();
+        Preview.renderSitePreview();
+      });
+    });
+
+    const addBtn = $("pf-add-btn");
+    const addSel = $("pf-add-select");
+    if (addBtn && addSel) {
+      addBtn.addEventListener("click", () => {
+        const id = addSel.value;
+        if (!id || selectedIds.includes(id)) return;
+        selectedIds.push(id);
+        const post = state.archivio.find(x => x.id === id);
+        if (post) post.inPortfolio = true;
+        renderPortfolioManagerUI();
+        renderPostsList();
+        Preview.renderSitePreview();
+      });
+    }
   }
 
   function loadSiteForm() {
@@ -856,6 +994,14 @@
     state.siteFeatColor = cfg.featuredColor || "celeste";
     syncColorSwatches("s-feat-color-grid", "s-feat-color-label", state.siteFeatColor);
 
+    if ($("s-portfolio-attivo")) $("s-portfolio-attivo").checked = cfg.portfolioAttivo === true;
+    renderPortfolioManagerUI();
+
+    if (Taxonomy) {
+      Taxonomy.init("taxonomy-manager-mount", syncEditorTaxonomyFromConfig);
+    }
+
+    // Tab 4: CV separato
     $("s-cv-attivo").checked = cfg.cvAttivo === true;
     $("cv-intro").value = cv.intro_it || cv.intro || "";
     $("cv-pdf-url").value = cv.pdfUrl || "";
@@ -865,8 +1011,10 @@
     if (!Array.isArray(state.cvData.sezioni)) state.cvData.sezioni = [];
     renderCvSectionsUI();
     Preview.renderSitePreview();
+    Preview.renderCvPreview();
   }
 
+  /* ================= 7. TAB 4: CV SEPARATO ================= */
   function renderCvSectionsUI() {
     const wrap = $("cv-sections-list");
     const secs = state.cvData.sezioni || [];
@@ -890,28 +1038,28 @@
     wrap.querySelectorAll("[data-cv-sec-title]").forEach(inp => {
       inp.addEventListener("input", () => {
         state.cvData.sezioni[Number(inp.dataset.cvSecTitle)].titolo_it = inp.value;
-        Preview.renderSitePreview();
+        Preview.renderCvPreview();
       });
     });
     wrap.querySelectorAll("[data-cv-sec-del]").forEach(btn => {
       btn.addEventListener("click", () => {
         state.cvData.sezioni.splice(Number(btn.dataset.cvSecDel), 1);
         renderCvSectionsUI();
-        Preview.renderSitePreview();
+        Preview.renderCvPreview();
       });
     });
     wrap.querySelectorAll("[data-cv-r-l]").forEach(inp => {
       inp.addEventListener("input", () => {
         const [s, r] = inp.dataset.cvRL.split(":").map(Number);
         state.cvData.sezioni[s].righe[r].sinistra = inp.value;
-        Preview.renderSitePreview();
+        Preview.renderCvPreview();
       });
     });
     wrap.querySelectorAll("[data-cv-r-r]").forEach(inp => {
       inp.addEventListener("input", () => {
         const [s, r] = inp.dataset.cvRR.split(":").map(Number);
         state.cvData.sezioni[s].righe[r].destra_it = inp.value;
-        Preview.renderSitePreview();
+        Preview.renderCvPreview();
       });
     });
     wrap.querySelectorAll("[data-cv-r-del]").forEach(btn => {
@@ -919,7 +1067,7 @@
         const [s, r] = btn.dataset.cvRDel.split(":").map(Number);
         state.cvData.sezioni[s].righe.splice(r, 1);
         renderCvSectionsUI();
-        Preview.renderSitePreview();
+        Preview.renderCvPreview();
       });
     });
     wrap.querySelectorAll("[data-cv-r-add]").forEach(btn => {
@@ -928,12 +1076,14 @@
         state.cvData.sezioni[s].righe = state.cvData.sezioni[s].righe || [];
         state.cvData.sezioni[s].righe.push({ sinistra: "", destra_it: "" });
         renderCvSectionsUI();
+        Preview.renderCvPreview();
       });
     });
   }
 
-  async function saveSiteAndCv() {
-    const btn = $("btn-save-site");
+  async function saveDatabaseFromTab(btnId, idleLabel, commitMsg, okMsg) {
+    const btn = $(btnId);
+    if (!btn) return;
     btn.disabled = true;
     btn.textContent = "Salvataggio...";
     try {
@@ -946,18 +1096,18 @@
       await Core.ghPutFile(
         Core.DATA_PATHS.archivio,
         Core.utf8ToBase64(Core.serializeArchivioJS()),
-        "Aggiorna impostazioni Sito, Navbar, Footer, In Evidenza e CV"
+        commitMsg
       );
-      showToast("Impostazioni Sito & CV salvate su GitHub!", "ok");
+      showToast(okMsg, "ok");
     } catch (err) {
       showToast(err.message || "Errore salvataggio", "error");
     } finally {
       btn.disabled = false;
-      btn.textContent = "Salva Sito & CV su GitHub";
+      btn.textContent = idleLabel;
     }
   }
 
-  /* ================= 7. TAB 4: PIN MAPPAMONDO ================= */
+  /* ================= 8. TAB 5: PIN MAPPAMONDO ================= */
   function renderPinsList() {
     $("count-pins").textContent = String(state.viaggiPins.length);
     const wrap = $("pins-list");
@@ -997,7 +1147,7 @@
     });
   }
 
-  /* ================= 8. NAVIGAZIONE TAB & BINDING EVENTI ================= */
+  /* ================= 9. NAVIGAZIONE TAB & BINDING EVENTI ================= */
   function switchTab(tabId) {
     document.querySelectorAll(".admin-tab").forEach(b => b.classList.toggle("is-active", b.dataset.tab === tabId));
     document.querySelectorAll(".admin-view").forEach(v => v.classList.toggle("is-active", v.id === `view-${tabId}`));
@@ -1005,8 +1155,10 @@
     if (tabId === "posts") renderPostsList();
     if (tabId === "site") {
       populateFeaturedSelect();
+      renderPortfolioManagerUI();
       Preview.renderSitePreview();
     }
+    if (tabId === "cv") Preview.renderCvPreview();
     if (tabId === "pins") renderPinsList();
   }
 
@@ -1027,14 +1179,12 @@
       btn.addEventListener("click", () => setLayoutChoice(btn.dataset.layout, true));
     });
 
-    // Auto-compila Anno dalla Data (MM.AAAA)
     $("p-data").addEventListener("input", (e) => {
       const yr = Core.extractYearFromDate(e.target.value);
       if (yr) $("p-anno").value = yr;
       Preview.renderPostPreview();
     });
 
-    // Cambio Categoria -> aggiorna Sottotipi dinamici, campi metadati e Mappamondo
     $("p-categoria").addEventListener("change", (e) => {
       const catKey = Core.normalizeCatKey(e.target.value) || "progetti";
       populateSubtypesSelect(catKey);
@@ -1052,12 +1202,10 @@
     $("p-sottotipo").addEventListener("change", () => Preview.renderPostPreview(true));
     $("p-globe-enabled").addEventListener("change", () => Preview.updateConditionalPanels());
 
-    // Slider 60fps fluidi senza ricostruire la preview
     ["p-altezza", "p-scala", "p-dim-cover"].forEach(id => {
       $(id).addEventListener("input", () => Preview.patchPostSliderVars());
     });
 
-    // Campi che aggiornano la scheda articolo (auto-switch a Scheda Post)
     ["p-abstract", "p-gallery-fit", "p-demo-url", "p-codice"].forEach(id => {
       const el = $(id);
       if (!el) return;
@@ -1071,7 +1219,6 @@
       });
     });
 
-    // Campi generali live (inclusi tutti i metadati dinamici per categoria)
     const postLiveIds = [
       "p-titolo", "p-no-translate", "p-sottotitolo", "p-anno", "p-stato", "p-tema",
       "p-luogo", "p-strumenti", "p-committente", "p-collaboratori",
@@ -1105,7 +1252,7 @@
     });
     $("btn-replay-anim").addEventListener("click", () => Preview.renderPostPreview(true));
 
-    // Switch anteprima Sito & CV
+    // Switch anteprima Sito & Portfolio
     $("spv-mode-switch").querySelectorAll("[data-spv-mode]").forEach(btn => {
       btn.addEventListener("click", () => {
         state.spvMode = btn.dataset.spvMode;
@@ -1121,13 +1268,22 @@
       });
     });
 
+    // Switch anteprima CV separato
+    $("cpv-device-switch").querySelectorAll("[data-cpv-device]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.cpvDevice = btn.dataset.cpvDevice;
+        $("cpv-device-switch").querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("is-active", b === btn));
+        Preview.renderCvPreview();
+      });
+    });
+
     $("s-feat-height").addEventListener("input", () => Preview.patchSiteSliderVars());
 
     [
       "s-nome", "s-citta", "s-email", "s-hero-eyebrow", "s-footer-left", "s-footer-right", "s-intro",
       "s-nav-archivio", "s-nav-progetti", "s-nav-viaggi", "s-nav-making", "s-nav-coding", "s-nav-wip", "s-nav-portfolio", "s-nav-cv",
       "s-feat-id", "s-feat-label", "s-feat-layout", "s-feat-font", "s-feat-ratio", "s-feat-abstract",
-      "s-cv-attivo", "cv-intro", "cv-pdf-url", "cv-pdf-data", "cv-pdf-peso"
+      "s-portfolio-attivo"
     ].forEach(id => {
       const el = $(id);
       if (!el) return;
@@ -1135,12 +1291,36 @@
       el.addEventListener("change", () => Preview.renderSitePreview());
     });
 
+    ["s-cv-attivo", "cv-intro", "cv-pdf-url", "cv-pdf-data", "cv-pdf-peso"].forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener("input", () => Preview.renderCvPreview());
+      el.addEventListener("change", () => Preview.renderCvPreview());
+    });
+
     $("btn-add-cv-sec").addEventListener("click", () => {
       state.cvData.sezioni.push({ titolo_it: "Nuova sezione", righe: [{ sinistra: "2026", destra_it: "" }] });
       renderCvSectionsUI();
-      Preview.renderSitePreview();
+      Preview.renderCvPreview();
     });
-    $("btn-save-site").addEventListener("click", saveSiteAndCv);
+
+    $("btn-save-site").addEventListener("click", () => {
+      saveDatabaseFromTab(
+        "btn-save-site",
+        "Salva Sito su GitHub",
+        "Aggiorna impostazioni Sito, Navbar, Portfolio e Tassonomia",
+        "Impostazioni Sito, Portfolio & Tassonomia salvate su GitHub!"
+      );
+    });
+
+    $("btn-save-cv").addEventListener("click", () => {
+      saveDatabaseFromTab(
+        "btn-save-cv",
+        "Salva CV su GitHub",
+        "Aggiorna sezione CV / Info",
+        "Impostazioni CV salvate su GitHub!"
+      );
+    });
 
     // Media & Galleria
     const dz = $("img-dropzone");
@@ -1276,13 +1456,17 @@
         if ($("view-site").classList.contains("is-active")) {
           Preview.updateViewportScale($("site-preview-stage"), $("site-preview-shell"), $("site-preview-viewport"), state.spvDevice, $("spv-zoom-badge"));
         }
+        if ($("view-cv").classList.contains("is-active")) {
+          Preview.updateViewportScale($("cv-preview-stage"), $("cv-preview-shell"), $("cv-preview-viewport"), state.cpvDevice, $("cpv-zoom-badge"));
+        }
       });
       ro.observe($("preview-stage"));
       ro.observe($("site-preview-stage"));
+      ro.observe($("cv-preview-stage"));
     }
   }
 
-  /* ================= 9. AVVIO ================= */
+  /* ================= 10. AVVIO ================= */
   buildSelectsAndSwatches();
   Editor.init(() => {
     Preview.setPostPreviewMode("detail", false);
