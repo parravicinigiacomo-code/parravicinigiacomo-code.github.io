@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — ADMIN UI: 5 TAB, TASSONOMIA, PORTFOLIO, MEDIA, POSTS, SITO & CV
+   GIP-ARC — ADMIN UI: 5 TAB, CANTIERE, NOTIFICHE, TASSONOMIA, PORTFOLIO & CV
    File: js/admin/admin-ui.js
    ========================================================================== */
 
@@ -10,6 +10,7 @@
   const Preview = window.AdminPreview;
   const Editor = window.AdminEditor;
   const Taxonomy = window.AdminTaxonomy;
+  const Notify = window.AdminNotify;
   const { state, $, esc, showToast } = Core;
 
   const MODE_TO_CAT = {
@@ -25,6 +26,18 @@
     making: "making",
     coding: "coding"
   };
+
+  const FALLBACK_CANTIERE_SECTIONS = [
+    { key: "archivio",   label: "Archivio (Home)" },
+    { key: "progetti",   label: "Progetti" },
+    { key: "viaggi",     label: "Viaggi" },
+    { key: "making",     label: "Making" },
+    { key: "coding",     label: "Coding" },
+    { key: "wip",        label: "WIP" },
+    { key: "portfolio",  label: "Portfolio" },
+    { key: "cv",         label: "CV / Info" },
+    { key: "mappamondo", label: "Mappamondo 3D" }
+  ];
 
   /* ================= 1. POPOLAMENTO CONTROLLI & TASSONOMIA ================= */
   function populateCategorySelect(selectedKey) {
@@ -138,6 +151,19 @@
       Preview.setPostPreviewMode("band", false);
       Preview.renderPostPreview(true);
     }
+  }
+
+  function setSitePreviewMode(nextMode, rerender = true) {
+    if (state.spvMode !== nextMode) {
+      state.spvMode = nextMode;
+      const sw = $("spv-mode-switch");
+      if (sw) {
+        sw.querySelectorAll("[data-spv-mode]").forEach(b => {
+          b.classList.toggle("is-active", b.dataset.spvMode === nextMode);
+        });
+      }
+    }
+    if (rerender) Preview.renderSitePreview();
   }
 
   function switchEditorSubtab(subId) {
@@ -651,9 +677,10 @@
       syncPortfolioIdsForPost(postId, postObj.inPortfolio);
 
       showToast("Salvataggio data/archivio.js...");
+      const archivioContent = Core.serializeArchivioJS();
       await Core.ghPutFile(
         Core.DATA_PATHS.archivio,
-        Core.utf8ToBase64(Core.serializeArchivioJS()),
+        Core.utf8ToBase64(archivioContent),
         `Pubblica/aggiorna ${title}${postObj.bozza ? " (bozza)" : ""}`
       );
 
@@ -727,7 +754,16 @@
       if (Taxonomy) Taxonomy.syncTagDatalist();
       renderGalleryUI();
       renderDownloadsUI();
-      showToast(postObj.bozza ? "Bozza salvata su GitHub!" : "Post pubblicato su GitHub!", "ok");
+      showToast(postObj.bozza ? "Bozza salvata su GitHub!" : "Post pubblicato su GitHub! Verifica live avviata...", "ok");
+
+      if (Notify) {
+        Notify.watchDeploy({
+          filePath: Core.DATA_PATHS.archivio,
+          expectedContent: archivioContent,
+          label: postObj.bozza ? `${title} (bozza)` : title,
+          hashRoute: postObj.bozza ? "#archivio" : `#item/${postId}`
+        });
+      }
     } catch (err) {
       console.error(err);
       showToast(err.message || "Errore durante la pubblicazione", "error");
@@ -812,8 +848,17 @@
         state.archivio.splice(target, 0, moved);
         renderPostsList();
         try {
-          await Core.ghPutFile(Core.DATA_PATHS.archivio, Core.utf8ToBase64(Core.serializeArchivioJS()), "Riordina elementi archivio");
+          const archivioContent = Core.serializeArchivioJS();
+          await Core.ghPutFile(Core.DATA_PATHS.archivio, Core.utf8ToBase64(archivioContent), "Riordina elementi archivio");
           showToast("Ordine salvato su GitHub", "ok");
+          if (Notify) {
+            Notify.watchDeploy({
+              filePath: Core.DATA_PATHS.archivio,
+              expectedContent: archivioContent,
+              label: "Nuovo ordine archivio",
+              hashRoute: "#archivio"
+            });
+          }
         } catch (err) {
           showToast(err.message, "error");
         }
@@ -833,7 +878,8 @@
         if (hadPins) state.viaggiPins = state.viaggiPins.filter(p => !(p.linkArchivio || "").includes(id));
 
         try {
-          await Core.ghPutFile(Core.DATA_PATHS.archivio, Core.utf8ToBase64(Core.serializeArchivioJS()), `Elimina post ${it.titolo}`);
+          const archivioContent = Core.serializeArchivioJS();
+          await Core.ghPutFile(Core.DATA_PATHS.archivio, Core.utf8ToBase64(archivioContent), `Elimina post ${it.titolo}`);
           if (hadPins) {
             await Core.ghPutFile(Core.DATA_PATHS.viaggi, Core.utf8ToBase64(Core.serializeViaggiJS()), `Rimuovi pin per ${it.titolo}`);
           }
@@ -842,6 +888,14 @@
           populateFeaturedSelect();
           renderPortfolioManagerUI();
           showToast("Post eliminato", "ok");
+          if (Notify) {
+            Notify.watchDeploy({
+              filePath: Core.DATA_PATHS.archivio,
+              expectedContent: archivioContent,
+              label: `Eliminato: ${it.titolo}`,
+              hashRoute: "#archivio"
+            });
+          }
         } catch (err) {
           showToast(err.message, "error");
         }
@@ -849,7 +903,67 @@
     });
   }
 
-  /* ================= 6. TAB 3: SITO, PORTFOLIO & TASSONOMIA ================= */
+  /* ================= 6. TAB 3: SITO, CANTIERE, PORTFOLIO & TASSONOMIA ================= */
+  function syncCantiereMasterUI() {
+    const isOn = Boolean($("s-cantiere-global")?.checked);
+    const box = $("cantiere-master-box");
+    const status = $("cantiere-master-status");
+    const btn = $("btn-toggle-cantiere-global");
+
+    if (box) box.classList.toggle("is-active", isOn);
+    if (status) {
+      status.textContent = isOn
+        ? "Cantiere globale ATTIVO (sito chiuso ai visitatori)"
+        : "Sito pubblico online";
+    }
+    if (btn) {
+      btn.classList.toggle("is-reopen", isOn);
+      btn.textContent = isOn ? "Riapri sito pubblico" : "Metti sito in Cantiere";
+    }
+  }
+
+  function renderCantiereSectionsUI() {
+    const wrap = $("cantiere-sections-list");
+    if (!wrap) return;
+    const cCfg = Core.getCantiereConfig();
+    const defs = (window.GiparcCantiere && window.GiparcCantiere.DEFAULT_SECTIONS) || FALLBACK_CANTIERE_SECTIONS;
+
+    wrap.innerHTML = defs.map(sec => {
+      const val = (cCfg.sections && cCfg.sections[sec.key]) || "active";
+      const dotCls = val === "cantiere" ? "is-cantiere" : (val === "hidden" ? "is-hidden" : "");
+      return `
+        <div class="cantiere-sec-row">
+          <div class="cantiere-sec-info">
+            <span class="cantiere-sec-dot ${dotCls}" data-cantiere-dot="${esc(sec.key)}"></span>
+            <span>${esc(sec.label)}</span>
+          </div>
+          <select class="adm-select cantiere-sec-select" data-cantiere-sec="${esc(sec.key)}">
+            <option value="active" ${val === "active" ? "selected" : ""}>Attiva</option>
+            <option value="cantiere" ${val === "cantiere" ? "selected" : ""}>Cantiere</option>
+            <option value="hidden" ${val === "hidden" ? "selected" : ""}>Nascosta</option>
+          </select>
+        </div>
+      `;
+    }).join("");
+
+    wrap.querySelectorAll("[data-cantiere-sec]").forEach(sel => {
+      sel.addEventListener("change", () => {
+        const key = sel.dataset.cantiereSec;
+        const val = sel.value;
+        state.siteConfig.cantiere = Core.getCantiereConfig();
+        state.siteConfig.cantiere.sections[key] = val;
+
+        const dot = wrap.querySelector(`[data-cantiere-dot="${key}"]`);
+        if (dot) {
+          dot.classList.toggle("is-cantiere", val === "cantiere");
+          dot.classList.toggle("is-hidden", val === "hidden");
+        }
+        Preview.renderSitePreview();
+        Preview.renderCvPreview();
+      });
+    });
+  }
+
   function populateFeaturedSelect() {
     const sel = $("s-feat-id");
     if (!sel) return;
@@ -963,6 +1077,15 @@
     const cfg = state.siteConfig || {};
     const cv = state.cvData || {};
     const nav = { ...Core.DEFAULT_NAV_LABELS, ...(cfg.navLabels || {}) };
+    const cCfg = Core.getCantiereConfig();
+
+    // Sezione 0: Cantiere
+    if ($("s-cantiere-global")) $("s-cantiere-global").checked = cCfg.global === true;
+    if ($("s-cantiere-title")) $("s-cantiere-title").value = cCfg.title || "";
+    if ($("s-cantiere-eta")) $("s-cantiere-eta").value = cCfg.eta || "";
+    if ($("s-cantiere-message")) $("s-cantiere-message").value = cCfg.message || "";
+    syncCantiereMasterUI();
+    renderCantiereSectionsUI();
 
     $("s-nome").value = cfg.nome || "Giacomo Parravicini";
     $("s-citta").value = cfg.citta || "";
@@ -1081,7 +1204,7 @@
     });
   }
 
-  async function saveDatabaseFromTab(btnId, idleLabel, commitMsg, okMsg) {
+  async function saveDatabaseFromTab(btnId, idleLabel, commitMsg, okMsg, hashRoute = "#archivio") {
     const btn = $(btnId);
     if (!btn) return;
     btn.disabled = true;
@@ -1093,12 +1216,22 @@
       state.cvData.pdfData = $("cv-pdf-data").value.trim();
       state.cvData.pdfPeso = $("cv-pdf-peso").value.trim();
 
+      const archivioContent = Core.serializeArchivioJS();
       await Core.ghPutFile(
         Core.DATA_PATHS.archivio,
-        Core.utf8ToBase64(Core.serializeArchivioJS()),
+        Core.utf8ToBase64(archivioContent),
         commitMsg
       );
       showToast(okMsg, "ok");
+
+      if (Notify) {
+        Notify.watchDeploy({
+          filePath: Core.DATA_PATHS.archivio,
+          expectedContent: archivioContent,
+          label: commitMsg,
+          hashRoute
+        });
+      }
     } catch (err) {
       showToast(err.message || "Errore salvataggio", "error");
     } finally {
@@ -1137,9 +1270,17 @@
         if (!confirm("Rimuovere questo pin dal Mappamondo 3D?")) return;
         state.viaggiPins.splice(i, 1);
         try {
-          await Core.ghPutFile(Core.DATA_PATHS.viaggi, Core.utf8ToBase64(Core.serializeViaggiJS()), "Rimuovi pin dal mappamondo");
+          const viaggiContent = Core.serializeViaggiJS();
+          await Core.ghPutFile(Core.DATA_PATHS.viaggi, Core.utf8ToBase64(viaggiContent), "Rimuovi pin dal mappamondo");
           renderPinsList();
           showToast("Pin rimosso da data/viaggi.js", "ok");
+          if (Notify) {
+            Notify.watchDeploy({
+              filePath: Core.DATA_PATHS.viaggi,
+              expectedContent: viaggiContent,
+              label: "Aggiornamento Pin Mappamondo"
+            });
+          }
         } catch (err) {
           showToast(err.message, "error");
         }
@@ -1252,13 +1393,9 @@
     });
     $("btn-replay-anim").addEventListener("click", () => Preview.renderPostPreview(true));
 
-    // Switch anteprima Sito & Portfolio
+    // Switch anteprima Sito, Portfolio & Cantiere
     $("spv-mode-switch").querySelectorAll("[data-spv-mode]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.spvMode = btn.dataset.spvMode;
-        $("spv-mode-switch").querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("is-active", b === btn));
-        Preview.renderSitePreview();
-      });
+      btn.addEventListener("click", () => setSitePreviewMode(btn.dataset.spvMode, true));
     });
     $("spv-device-switch").querySelectorAll("[data-spv-device]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -1266,6 +1403,30 @@
         $("spv-device-switch").querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("is-active", b === btn));
         Preview.renderSitePreview();
       });
+    });
+
+    // Pulsante Rosso Cantiere Globale & testi Cantiere
+    const btnGlobalCantiere = $("btn-toggle-cantiere-global");
+    if (btnGlobalCantiere) {
+      btnGlobalCantiere.addEventListener("click", () => {
+        const chk = $("s-cantiere-global");
+        if (!chk) return;
+        chk.checked = !chk.checked;
+        syncCantiereMasterUI();
+        setSitePreviewMode("cantiere", true);
+        showToast(
+          chk.checked
+            ? "Cantiere globale pronto: clicca 'Salva Sito su GitHub' per attivarlo online"
+            : "Cantiere globale spento: clicca 'Salva Sito su GitHub' per riaprire il sito",
+          chk.checked ? "error" : "ok"
+        );
+      });
+    }
+
+    ["s-cantiere-title", "s-cantiere-eta", "s-cantiere-message"].forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener("input", () => setSitePreviewMode("cantiere", true));
     });
 
     // Switch anteprima CV separato
@@ -1308,8 +1469,9 @@
       saveDatabaseFromTab(
         "btn-save-site",
         "Salva Sito su GitHub",
-        "Aggiorna impostazioni Sito, Navbar, Portfolio e Tassonomia",
-        "Impostazioni Sito, Portfolio & Tassonomia salvate su GitHub!"
+        "Aggiorna impostazioni Sito, Cantiere, Portfolio e Tassonomia",
+        "Impostazioni Sito salvate su GitHub! Verifica live avviata...",
+        "#archivio"
       );
     });
 
@@ -1318,7 +1480,8 @@
         "btn-save-cv",
         "Salva CV su GitHub",
         "Aggiorna sezione CV / Info",
-        "Impostazioni CV salvate su GitHub!"
+        "Impostazioni CV salvate su GitHub! Verifica live avviata...",
+        "#cv"
       );
     });
 
@@ -1472,6 +1635,7 @@
     Preview.setPostPreviewMode("detail", false);
     Preview.renderPostPreview();
   });
+  if (Notify) Notify.init("btn-notify-toggle");
   bindAllEvents();
   Core.updateGhIndicator();
   resetPostForm(true);
