@@ -116,7 +116,8 @@ body.admin-body {
   flex-shrink: 0;
 }
 
-.gh-status-btn {
+.gh-status-btn,
+.notify-status-btn {
   height: 34px;
   padding: 0 11px;
   border: 1px solid #cccccc;
@@ -131,8 +132,11 @@ body.admin-body {
   align-items: center;
   gap: 7px;
   cursor: pointer;
+  white-space: nowrap;
 }
-.gh-status-btn:hover { border-color: var(--ink); }
+.gh-status-btn:hover,
+.notify-status-btn:hover { border-color: var(--ink); }
+
 .gh-dot {
   width: 8px;
   height: 8px;
@@ -140,6 +144,24 @@ body.admin-body {
   background: #cc4433;
 }
 .gh-dot.is-connected { background: var(--adm-ok); }
+
+.notify-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #b5b5b0;
+  flex-shrink: 0;
+}
+.notify-dot.is-on { background: var(--adm-ok); }
+.notify-dot.is-polling {
+  background: #d2a42b;
+  box-shadow: 0 0 0 3px rgba(210, 164, 43, 0.28);
+  animation: adm-notify-pulse 1.2s ease-in-out infinite;
+}
+@keyframes adm-notify-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.25); opacity: 0.65; }
+}
 
 /* ================= VIEWS & WORKSTATION 50/50 ================= */
 .admin-view { display: none; }
@@ -418,6 +440,117 @@ body.admin-body {
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+/* ================= PANNELLO CANTIERE (PULSANTE ROSSO + SINGOLE SEZIONI) ================= */
+.cantiere-master-box {
+  padding: 14px;
+  border-radius: 14px;
+  corner-shape: squircle;
+  border: 1.5px solid #e4c0be;
+  background: #fdf6f5;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: background 0.18s, border-color 0.18s;
+}
+.cantiere-master-box.is-active {
+  border-color: var(--adm-danger);
+  background: #fceceb;
+  box-shadow: 0 0 0 2px rgba(199, 65, 61, 0.12);
+}
+
+.cantiere-master-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cantiere-master-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+}
+
+.cantiere-master-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  corner-shape: squircle;
+  border: 1.5px solid var(--adm-danger);
+  background: var(--adm-danger);
+  color: #ffffff;
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s, transform 0.12s;
+}
+.cantiere-master-btn:hover { background: #a8322e; border-color: #a8322e; }
+.cantiere-master-btn.is-reopen {
+  background: var(--adm-ok);
+  border-color: var(--adm-ok);
+}
+.cantiere-master-btn.is-reopen:hover {
+  background: #14633a;
+  border-color: #14633a;
+}
+
+.cantiere-sec-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.cantiere-sec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #e0e0dc;
+  border-radius: 10px;
+  background: #fafaf8;
+}
+
+.cantiere-sec-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.cantiere-sec-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--adm-ok);
+}
+.cantiere-sec-dot.is-cantiere {
+  background: var(--c-giallo);
+  border: 1px solid var(--ink);
+}
+.cantiere-sec-dot.is-hidden {
+  background: var(--adm-danger);
+}
+
+.cantiere-sec-select {
+  width: auto !important;
+  padding: 4px 8px !important;
+  font-size: 0.74rem !important;
+  font-weight: 600;
 }
 
 /* Preset rapidi (solo in creazione nuovo post) */
@@ -1126,5 +1259,6 @@ body.admin-body {
   .ws-left { height: auto; border-right: none; border-bottom: 1px solid var(--adm-border); }
   .ws-right { height: 70vh; }
   .mode-grid { grid-template-columns: repeat(2, 1fr); }
+  .cantiere-sec-list { grid-template-columns: 1fr; }
   .rte-toolbar { top: 0; }
 }
