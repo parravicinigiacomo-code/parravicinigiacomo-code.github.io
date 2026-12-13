@@ -1,7 +1,7 @@
 /* ==========================================================================
    GIP-ARC — MOTORE ANTEPRIMA LIVE SCALATA (js/admin/admin-preview.js)
    Contesto leggero (Marquee + fasce adiacenti) · Slider 60fps senza scatti ·
-   Anteprime dedicate per Editor Post, Sito/Portfolio e CV separato
+   Anteprime dedicate per Editor Post, Sito/Portfolio/Cantiere e CV separato
    ========================================================================== */
 
 (function (global) {
@@ -467,22 +467,35 @@
     const { esc, DEFAULT_NAV_LABELS } = getCore();
     const nav = { ...DEFAULT_NAV_LABELS, ...(cfg.navLabels || {}) };
     const brandSvg = (global.GIPARC_BRAND && global.GIPARC_BRAND.svg) || "";
+    const secStates = (cfg.cantiere && cfg.cantiere.sections) || {};
+
+    const navItem = (key, isActive) => {
+      const st = secStates[key] || "active";
+      if (st === "hidden") return "";
+      const cls = [
+        isActive ? "active" : "",
+        st === "cantiere" ? "is-section-cantiere" : ""
+      ].filter(Boolean).join(" ");
+      return `<a class="${cls}">${esc(nav[key])}</a>`;
+    };
+
+    const cvHidden = secStates.cv === "hidden";
 
     const fakeTopbar = `
       <header class="topbar" style="position:relative;">
         <span class="brand" style="opacity:${activeRoute === "home" ? "0" : "1"};">${brandSvg}</span>
         <nav class="nav-links">
-          <a class="${activeRoute === "home" ? "active" : ""}">${esc(nav.archivio)}</a>
-          <a>${esc(nav.progetti)}</a>
-          <a>${esc(nav.viaggi)}</a>
-          <a>${esc(nav.making)}</a>
-          <a>${esc(nav.coding)}</a>
-          <a>${esc(nav.wip)}</a>
-          <a class="${activeRoute === "portfolio" ? "active" : ""}">${esc(nav.portfolio)}</a>
+          ${navItem("archivio", activeRoute === "home")}
+          ${navItem("progetti", false)}
+          ${navItem("viaggi", false)}
+          ${navItem("making", false)}
+          ${navItem("coding", false)}
+          ${navItem("wip", false)}
+          ${navItem("portfolio", activeRoute === "portfolio")}
         </nav>
         <div class="topbar-right">
           <span class="lang-btn">IT</span>
-          <span class="btn-black">${esc(nav.cv)}</span>
+          ${!cvHidden ? `<span class="btn-black">${esc(nav.cv)}</span>` : ""}
         </div>
       </header>
     `;
@@ -499,7 +512,7 @@
     return { fakeTopbar, fakeFooter, brandSvg };
   }
 
-  /* ================= ANTEPRIMA TAB 3: HOME & PORTFOLIO ================= */
+  /* ================= ANTEPRIMA TAB 3: HOME, PORTFOLIO & CANTIERE ================= */
   function patchSiteSliderVars() {
     const { state, $ } = getCore();
     $("val-feat-height").textContent = `${$("s-feat-height").value}px`;
@@ -518,6 +531,62 @@
     );
   }
 
+  function renderCantierePreviewHTML(cfg, brandSvg) {
+    const { esc } = getCore();
+    const cCfg = (global.GiparcCantiere && global.GiparcCantiere.getConfig)
+      ? global.GiparcCantiere.getConfig(cfg)
+      : (cfg.cantiere || {});
+    const validEmail = cfg.email && !/esempio\.com|example\.com/i.test(cfg.email) ? cfg.email : "";
+
+    const blockedKey = Object.keys(cCfg.sections || {}).find(k => cCfg.sections[k] !== "active") || "portfolio";
+    const sectionSampleHTML = global.GiparcCantiere
+      ? global.GiparcCantiere.buildSectionHTML(blockedKey, null, cfg)
+      : "";
+
+    return `
+      <div class="cantiere-global-overlay" style="position:relative;min-height:680px;">
+        <div class="cantiere-tape" aria-hidden="true"></div>
+        <div class="cantiere-global-inner">
+          <div class="cantiere-brand-bar">
+            <div class="cantiere-brand-slot notranslate">${brandSvg}</div>
+            <span class="cantiere-section-tag notranslate">${esc(cfg.nome || "Giacomo Parravicini")}</span>
+          </div>
+
+          <span class="cantiere-pill">
+            <span class="cantiere-dot" aria-hidden="true"></span>
+            ${cCfg.global ? "Cantiere globale ATTIVO" : "Anteprima (attualmente SPENTO)"}
+          </span>
+
+          <h1 class="cantiere-title">${esc(cCfg.title || "Sito in cantiere.")}</h1>
+          <p class="cantiere-text">${esc(cCfg.message || "")}</p>
+
+          <div class="cantiere-meter" aria-hidden="true">
+            <div class="cantiere-meter-bar"></div>
+          </div>
+
+          <div class="cantiere-meta-row">
+            <span>Stato: <strong>${cCfg.global ? "Chiuso ai visitatori" : "Sito aperto"}</strong></span>
+            ${cCfg.eta ? `<span>Ritorno stimato: <strong>${esc(cCfg.eta)}</strong></span>` : ""}
+          </div>
+
+          ${validEmail ? `
+            <div class="cantiere-actions">
+              <span class="btn-black">Contattami via mail ↗</span>
+            </div>
+          ` : ""}
+        </div>
+        <div class="cantiere-tape is-bottom" aria-hidden="true"></div>
+      </div>
+
+      ${sectionSampleHTML ? `
+        <div style="border-top:2px solid #111;background:#fff;padding:12px 24px;font-family:'IBM Plex Mono',monospace;font-size:0.74rem;text-transform:uppercase;letter-spacing:0.06em;color:#555;">
+          Anteprima card singola sezione (/${esc(blockedKey)})
+        </div>
+        ${sectionSampleHTML}
+      ` : ""}
+    `;
+  }
+
   function renderSitePreview() {
     const { state, $, esc, collectSiteConfigFromForm, resolveTaxonomy } = getCore();
     $("val-feat-height").textContent = `${$("s-feat-height").value}px`;
@@ -532,7 +601,9 @@
 
     const publicItems = state.archivio.filter(x => !x.bozza);
 
-    if (state.spvMode === "portfolio") {
+    if (state.spvMode === "cantiere") {
+      vp.innerHTML = renderCantierePreviewHTML(cfg, brandSvg);
+    } else if (state.spvMode === "portfolio") {
       if (!cfg.portfolioAttivo) {
         vp.innerHTML = `
           ${fakeTopbar}
