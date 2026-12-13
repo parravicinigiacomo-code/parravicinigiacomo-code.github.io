@@ -725,11 +725,7 @@
       if (window.KineticEngine) KineticEngine.init(app);
       if (window.GiparcGeko) {
         const heroSlot = document.getElementById("hero-logo-slot");
-        if (section === "archivio" && !searchQuery && heroSlot) {
-          window.GiparcGeko.mountHero(heroSlot, CONFIG);
-        } else {
-          window.GiparcGeko.destroy();
-        }
+        window.GiparcGeko.onRouteChange(section, section === "archivio" && !searchQuery ? heroSlot : null, CONFIG);
       }
     });
   }
@@ -785,7 +781,7 @@
   // ================= SCHEDA DETTAGLIO POST =================
   function renderDetailView(id) {
     if (window.KineticEngine) KineticEngine.destroy(app);
-    if (window.GiparcGeko) window.GiparcGeko.destroy();
+    if (window.GiparcGeko) window.GiparcGeko.onRouteChange("detail", null, CONFIG);
     const item = ALL_ITEMS.find(x => x.id === id);
     if (!item) { location.hash = "#archivio"; return; }
     setActiveNav("");
@@ -990,7 +986,7 @@
   // ================= SEZIONE PORTFOLIO DEDICATA =================
   function renderPortfolioView() {
     if (window.KineticEngine) KineticEngine.destroy(app);
-    if (window.GiparcGeko) window.GiparcGeko.destroy();
+    if (window.GiparcGeko) window.GiparcGeko.onRouteChange("portfolio", null, CONFIG);
     setActiveNav("portfolio");
 
     if (window.GiparcCantiere && window.GiparcCantiere.isSectionBlocked("portfolio", CONFIG)) {
@@ -1060,7 +1056,7 @@
   // ================= CV / INFO (STANDBY WIP DI DEFAULT) =================
   function renderCVView() {
     if (window.KineticEngine) KineticEngine.destroy(app);
-    if (window.GiparcGeko) window.GiparcGeko.destroy();
+    if (window.GiparcGeko) window.GiparcGeko.onRouteChange("cv", null, CONFIG);
     setActiveNav("cv");
     const validEmail = getValidEmail();
 
