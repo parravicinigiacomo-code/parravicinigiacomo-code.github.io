@@ -10,6 +10,8 @@
   const Preview = window.AdminPreview;
   const Editor = window.AdminEditor;
   const Taxonomy = window.AdminTaxonomy;
+  const AdminGeko = window.AdminGeko;
+  const AdminMedia = window.AdminMedia;
   const Notify = window.AdminNotify;
   const { state, $, esc, showToast } = Core;
 
@@ -241,11 +243,33 @@
   }
 
   async function handleImageFiles(fileList) {
-    const files = Array.from(fileList || []).filter(f => f.type.startsWith("image/"));
+    const files = Array.from(fileList || []).filter(f =>
+      f.type.startsWith("image/") || f.type.startsWith("video/") || (AdminMedia && AdminMedia.isVideo(f.name))
+    );
     if (!files.length) return;
-    showToast(`Ottimizzazione di ${files.length} foto in corso...`);
+    showToast(`Preparazione di ${files.length} elementi per la Galleria...`);
 
+    let added = 0;
     for (const file of files) {
+      const isVid = file.type.startsWith("video/") || (AdminMedia && AdminMedia.isVideo(file.name));
+      if (isVid) {
+        if (AdminMedia && !AdminMedia.checkFileWeight(file, `Video galleria "${file.name}"`)) continue;
+        const { dataUrl, base64 } = await AdminMedia.fileToBase64(file);
+        const safe = Core.safeFileName(file.name);
+        state.gallery.push({
+          url: dataUrl,
+          tipo: "video",
+          caption: "",
+          lat: null,
+          lng: null,
+          needsUpload: true,
+          base64,
+          filename: `${Math.random().toString(36).slice(2, 6)}-${safe}`
+        });
+        added++;
+        continue;
+      }
+
       let gps = null;
       try {
         if (window.exifr && window.exifr.gps) {
@@ -259,14 +283,15 @@
       const processed = await compressImageFile(file);
       state.gallery.push({
         url: processed.previewUrl,
+        tipo: "image",
         caption: "",
-        isCover: state.gallery.length === 0,
         lat: gps ? gps.lat : null,
         lng: gps ? gps.lng : null,
         needsUpload: true,
         base64: processed.base64,
         filename: processed.filename
       });
+      added++;
 
       if (gps && !$("p-lat").value.trim()) {
         $("p-lat").value = gps.lat.toFixed(5);
@@ -275,11 +300,16 @@
     }
 
     renderGalleryUI();
+    if (AdminMedia) AdminMedia.renderCoverUI();
     Preview.renderPostPreview(true);
-    showToast(`${files.length} foto pronte per la pubblicazione`, "ok");
+    if (added) showToast(`${added} elementi pronti in Galleria`, "ok");
   }
 
   function updateMediaSubtabBadge() {
+    if (AdminMedia) {
+      AdminMedia.updateMediaCounts();
+      return;
+    }
     const total = state.gallery.length + state.downloads.length;
     const badge = $("subtab-media-count");
     if (badge) badge.textContent = String(total);
@@ -290,26 +320,34 @@
     updateMediaSubtabBadge();
     const list = $("gallery-list");
     if (!state.gallery.length) {
-      list.innerHTML = `<div style="grid-column:1/-1;font-size:0.78rem;color:var(--muted);text-align:center;padding:8px 0;">Nessuna immagine caricata.</div>`;
+      list.innerHTML = `<div style="grid-column:1/-1;font-size:0.78rem;color:var(--muted);text-align:center;padding:8px 0;">Nessuna foto o video in Galleria.</div>`;
       return;
     }
 
-    list.innerHTML = state.gallery.map((g, idx) => `
-      <div class="adm-photo-card ${g.isCover ? "is-cover" : ""}" draggable="true" data-gidx="${idx}">
-        <div class="adm-photo-thumb">
-          <img src="${g.url}" alt="">
-          ${g.isCover ? `<span class="photo-badge-cover">Copertina</span>` : ""}
-          ${Number.isFinite(g.lat) ? `<span class="photo-badge-gps">GPS</span>` : ""}
-        </div>
-        <div class="adm-photo-body">
-          <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.76rem;" data-cap-idx="${idx}" value="${esc(g.caption)}" placeholder="Didascalia foto...">
-          <div class="adm-photo-actions">
-            <button type="button" class="adm-btn is-sm" data-set-cover="${idx}">${g.isCover ? "★ Cover" : "Usa Cover"}</button>
-            <button type="button" class="adm-btn is-sm is-danger" data-del-img="${idx}">✕</button>
+    const activeCoverUrl = state.cover && state.cover.url ? state.cover.url : "";
+
+    list.innerHTML = state.gallery.map((g, idx) => {
+      const isVid = AdminMedia ? AdminMedia.isVideo(g.url, g.tipo) : false;
+      const isSameAsCover = Boolean(activeCoverUrl && g.url === activeCoverUrl);
+      return `
+        <div class="adm-photo-card ${isSameAsCover ? "is-cover" : ""}" draggable="true" data-gidx="${idx}">
+          <div class="adm-photo-thumb">
+            ${isVid
+              ? `<video src="${esc(g.url)}" muted playsinline preload="metadata"></video><span class="photo-badge-cover">▶ VIDEO</span>`
+              : `<img src="${esc(g.url)}" alt="">`}
+            ${isSameAsCover ? `<span class="photo-badge-gps" style="left:6px;right:auto;bottom:6px;top:auto;">★ Cover</span>` : ""}
+            ${Number.isFinite(g.lat) ? `<span class="photo-badge-gps">GPS</span>` : ""}
+          </div>
+          <div class="adm-photo-body">
+            <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.76rem;" data-cap-idx="${idx}" value="${esc(g.caption)}" placeholder="Didascalia...">
+            <div class="adm-photo-actions">
+              <button type="button" class="adm-btn is-sm" data-set-cover="${idx}" title="Copia come Copertina indipendente">${isSameAsCover ? "★ Cover" : "Usa Cover"}</button>
+              <button type="button" class="adm-btn is-sm is-danger" data-del-img="${idx}">✕</button>
+            </div>
           </div>
         </div>
-      </div>
-    `).join("");
+      `;
+    }).join("");
 
     list.querySelectorAll("[data-cap-idx]").forEach(inp => {
       inp.addEventListener("input", (e) => {
@@ -321,8 +359,17 @@
     list.querySelectorAll("[data-set-cover]").forEach(btn => {
       btn.addEventListener("click", () => {
         const i = Number(btn.dataset.setCover);
-        state.gallery.forEach((g, idx) => { g.isCover = idx === i; });
+        const g = state.gallery[i];
+        if (!g) return;
+        const isVid = AdminMedia ? AdminMedia.isVideo(g.url, g.tipo) : false;
+        state.cover = {
+          url: g.url,
+          tipo: isVid ? "video" : "image",
+          needsUpload: false,
+          fromGalleryIndex: i
+        };
         renderGalleryUI();
+        if (AdminMedia) AdminMedia.renderCoverUI();
         Preview.renderPostPreview(true);
       });
     });
@@ -330,10 +377,9 @@
     list.querySelectorAll("[data-del-img]").forEach(btn => {
       btn.addEventListener("click", () => {
         const i = Number(btn.dataset.delImg);
-        const wasCover = state.gallery[i].isCover;
         state.gallery.splice(i, 1);
-        if (wasCover && state.gallery.length) state.gallery[0].isCover = true;
         renderGalleryUI();
+        if (AdminMedia) AdminMedia.renderCoverUI();
         Preview.renderPostPreview(true);
       });
     });
@@ -508,7 +554,11 @@
     $("p-lng").value = "";
 
     state.color = "grigio";
+    state.cover = null;
     state.gallery = [];
+    state.videos = [];
+    state.tavole = [];
+    state.books = [];
     state.downloads = [];
 
     setLayoutChoice("hero", false);
@@ -516,6 +566,7 @@
     syncEditingContextUI();
     renderGalleryUI();
     renderDownloadsUI();
+    if (AdminMedia) AdminMedia.renderAll();
     switchEditorSubtab("content");
     setMode("progetto", true);
   }
@@ -574,19 +625,46 @@
     state.color = item.colore || "grigio";
     syncColorSwatches("p-color-grid", "p-color-label", state.color);
 
+    // Copertina indipendente dalla Galleria
     const coverUrl = item.copertina || "";
+    state.cover = coverUrl
+      ? {
+          url: coverUrl,
+          tipo: item.copertinaTipo === "video" || (AdminMedia && AdminMedia.isVideo(coverUrl)) ? "video" : "image",
+          needsUpload: false
+        }
+      : null;
+
     const existingGal = Array.isArray(item.galleria) ? item.galleria : [];
-    state.gallery = existingGal.map((g, idx) => ({
+    state.gallery = existingGal.map((g) => ({
       url: g.url,
+      tipo: g.tipo === "video" || (AdminMedia && AdminMedia.isVideo(g.url)) ? "video" : "image",
       caption: g.caption || "",
-      isCover: coverUrl ? g.url === coverUrl : idx === 0,
       lat: Number.isFinite(g.lat) ? g.lat : null,
       lng: Number.isFinite(g.lng) ? g.lng : null,
       needsUpload: false
     }));
-    if (coverUrl && !state.gallery.some(g => g.url === coverUrl)) {
-      state.gallery.unshift({ url: coverUrl, caption: "", isCover: true, lat: null, lng: null, needsUpload: false });
-    }
+
+    state.videos = (Array.isArray(item.videos) ? item.videos : []).map(v => ({
+      url: v.url || v.src || "",
+      titolo: v.titolo || "",
+      didascalia: v.didascalia || "",
+      needsUpload: false
+    }));
+
+    state.tavole = (Array.isArray(item.tavole) ? item.tavole : []).map(t => ({
+      url: t.url || t.src || "",
+      titolo: t.titolo || "",
+      formato: t.formato || "",
+      didascalia: t.didascalia || "",
+      needsUpload: false
+    }));
+
+    state.books = (Array.isArray(item.books) ? item.books : []).map(b => ({
+      url: b.url || b.src || "",
+      titolo: b.titolo || "",
+      needsUpload: false
+    }));
 
     state.downloads = (item.downloads || []).map(d => ({
       titolo: d.titolo || "File",
@@ -607,6 +685,7 @@
     syncEditingContextUI(item.titolo);
     renderGalleryUI();
     renderDownloadsUI();
+    if (AdminMedia) AdminMedia.renderAll();
     switchEditorSubtab("content");
     setMode(detectedMode, false);
     switchTab("editor");
@@ -647,12 +726,17 @@
       for (let i = 0; i < state.gallery.length; i++) {
         const g = state.gallery[i];
         if (!g.needsUpload || !g.base64) continue;
-        const path = `img/posts/${postId}/${g.filename}`;
-        showToast(`Upload foto ${i + 1}/${state.gallery.length}...`);
-        await Core.ghPutFile(path, g.base64, `Foto ${g.filename} per ${title}`);
+        const folder = g.tipo === "video" ? "media/posts" : "img/posts";
+        const path = `${folder}/${postId}/${g.filename}`;
+        showToast(`Upload media galleria ${i + 1}/${state.gallery.length}...`);
+        await Core.ghPutFile(path, g.base64, `Media ${g.filename} per ${title}`);
         g.url = path;
         g.needsUpload = false;
         delete g.base64;
+      }
+
+      if (AdminMedia) {
+        await AdminMedia.uploadPendingMedia(postId, title, showToast);
       }
 
       for (let i = 0; i < state.downloads.length; i++) {
@@ -696,6 +780,7 @@
 
         const newPins = [];
         state.gallery.forEach((g) => {
+          if (g.tipo === "video") return;
           const lat = Number.isFinite(g.lat) ? g.lat : fallbackLat;
           const lng = Number.isFinite(g.lng) ? g.lng : fallbackLng;
           if (Number.isFinite(lat) && Number.isFinite(lng)) {
@@ -722,7 +807,7 @@
             lat: Number(fallbackLat.toFixed(5)),
             lng: Number(fallbackLng.toFixed(5)),
             colore: postObj.colore,
-            img: postObj.copertina || "",
+            img: postObj.copertinaTipo === "video" ? "" : (postObj.copertina || ""),
             linkArchivio
           });
         }
@@ -754,6 +839,7 @@
       if (Taxonomy) Taxonomy.syncTagDatalist();
       renderGalleryUI();
       renderDownloadsUI();
+      if (AdminMedia) AdminMedia.renderAll();
       showToast(postObj.bozza ? "Bozza salvata su GitHub!" : "Post pubblicato su GitHub! Verifica live avviata...", "ok");
 
       if (Notify) {
@@ -1122,6 +1208,10 @@
 
     if (Taxonomy) {
       Taxonomy.init("taxonomy-manager-mount", syncEditorTaxonomyFromConfig);
+    }
+
+    if (AdminGeko) {
+      AdminGeko.init("geko-manager-mount", () => Preview.renderSitePreview());
     }
 
     // Tab 4: CV separato
@@ -1502,9 +1592,11 @@
     $("btn-add-img-url").addEventListener("click", () => {
       const url = $("img-url-input").value.trim();
       if (!url) return;
-      state.gallery.push({ url, caption: "", isCover: state.gallery.length === 0, lat: null, lng: null, needsUpload: false });
+      const isVid = AdminMedia ? AdminMedia.isVideo(url) : false;
+      state.gallery.push({ url, tipo: isVid ? "video" : "image", caption: "", lat: null, lng: null, needsUpload: false });
       $("img-url-input").value = "";
       renderGalleryUI();
+      if (AdminMedia) AdminMedia.renderCoverUI();
       Preview.renderPostPreview(true);
     });
     $("btn-expand-gallery").addEventListener("click", () => {
@@ -1635,6 +1727,15 @@
     Preview.setPostPreviewMode("detail", false);
     Preview.renderPostPreview();
   });
+  if (AdminMedia) {
+    AdminMedia.init({
+      compressImageFile,
+      onChange: (immediate) => {
+        renderGalleryUI();
+        Preview.renderPostPreview(immediate);
+      }
+    });
+  }
   if (Notify) Notify.init("btn-notify-toggle");
   bindAllEvents();
   Core.updateGhIndicator();

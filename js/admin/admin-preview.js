@@ -47,7 +47,7 @@
   function updateConditionalPanels() {
     const { state, $, normalizeCatKey } = getCore();
     const layout = state.layout || $("p-layout")?.value || "hero";
-    const hasCover = state.gallery.length > 0;
+    const hasCover = Boolean(state.cover && state.cover.url);
     const anim = $("p-anim")?.value || "none";
 
     $("p-contrasto-wrap")?.classList.toggle("is-hidden", layout !== "fullbleed");
@@ -215,12 +215,20 @@
       ? `<div class="kinetic-bg-wrap" aria-hidden="true"><div class="kinetic-bg-track">${`<span>${esc(item.titolo)}</span>`.repeat(10)}</div></div>`
       : "";
 
+    const renderPreviewCover = (url, cls, tipo) => {
+      if (!url) return "";
+      if (global.GiparcMedia) {
+        return global.GiparcMedia.buildCoverMediaHTML(url, cls, item.titolo || "", tipo);
+      }
+      return `<img class="${cls}" src="${url}" alt="">`;
+    };
+
     const idPart = idAttr ? `id="${idAttr}"` : "";
 
     if (isFullBleed) {
       return `
         <section ${idPart} class="band band-hero band-fullbleed ${contrastClass} ${cssClass}" ${dataAttrs} ${vars}>
-          <img class="band-bg-photo" src="${item.copertina}" alt="">
+          ${renderPreviewCover(item.copertina, "band-bg-photo", item.copertinaTipo)}
           <div class="band-bg-scrim"></div>
           ${kineticBg}
           ${ticket}
@@ -248,7 +256,7 @@
         ${kineticBg}
         ${ticket}
         <div class="band-hero-center">
-          ${item.copertina ? `<img class="hero-thumb ${ratioClass}" src="${item.copertina}" alt="">` : ""}
+          ${item.copertina ? renderPreviewCover(item.copertina, `hero-thumb ${ratioClass}`, item.copertinaTipo) : ""}
           ${buildTitle("h2", "band-title")}
           ${item.sottotitolo ? `<p class="band-subtitle">${esc(item.sottotitolo)}</p>` : ""}
         </div>
@@ -274,6 +282,14 @@
     const isFullBleed = item.layout === "fullbleed" && Boolean(item.copertina);
     const contrastClass = item.contrastoFoto === "dark" ? "ink-dark" : "ink-light";
     const noTr = item.nonTradurreTitolo ? " notranslate" : "";
+
+    const renderPreviewCover = (url, cls, tipo) => {
+      if (!url) return "";
+      if (global.GiparcMedia) {
+        return global.GiparcMedia.buildCoverMediaHTML(url, cls, item.titolo || "", tipo);
+      }
+      return `<img class="${cls}" src="${url}" alt="">`;
+    };
 
     const ticket = `
       <div class="ticket">
@@ -315,16 +331,23 @@
 
     const showCover = Boolean(item.copertina) && item.layout !== "compact";
     const galleryFitClass = item.stileGalleria === "contain" ? "fit-contain" : "";
+    const videosHTML = global.GiparcMedia ? global.GiparcMedia.buildVideoRenderHTML(item.videos) : "";
+    const galleryHTML = global.GiparcMedia
+      ? global.GiparcMedia.buildGallerySectionHTML(item.galleria, item.titolo, galleryFitClass, true)
+      : "";
+    const tavoleHTML = global.GiparcMedia ? global.GiparcMedia.buildTavoleHTML(item.tavole, true) : "";
+    const booksHTML = global.GiparcMedia ? global.GiparcMedia.buildBooksHTML(item.books, true) : "";
+
     return `
       <section id="pv-active-band" class="detail-hero ${isFullBleed ? `band-fullbleed ${contrastClass}` : bgClass} ${!showCover ? "no-cover" : ""} ${cssClass}" ${dataAttrs} ${vars}>
-        ${isFullBleed ? `<img class="band-bg-photo" src="${item.copertina}" alt=""><div class="band-bg-scrim"></div>` : ""}
+        ${isFullBleed ? `${renderPreviewCover(item.copertina, "band-bg-photo", item.copertinaTipo)}<div class="band-bg-scrim"></div>` : ""}
         ${kineticBg}
         <div class="detail-hero-top">
           ${ticket}
           <span class="btn-black">← Indice</span>
         </div>
         <div class="band-hero-center">
-          ${showCover && !isFullBleed ? `<img class="hero-thumb ${ratioClass}" src="${item.copertina}" alt="">` : ""}
+          ${showCover && !isFullBleed ? renderPreviewCover(item.copertina, `hero-thumb ${ratioClass}`, item.copertinaTipo) : ""}
           ${buildTitle("h1", "band-title")}
           ${item.sottotitolo ? `<p class="band-subtitle">${esc(item.sottotitolo)}</p>` : ""}
         </div>
@@ -353,19 +376,10 @@
           </aside>
         </div>
 
-        ${item.galleria.length ? `
-          <section class="section-divider">
-            <h3 class="section-heading">Galleria (${item.galleria.length})</h3>
-            <div class="gallery-grid ${galleryFitClass}">
-              ${item.galleria.map(img => `
-                <figure class="gallery-item">
-                  <div class="gallery-img-wrap"><img src="${img.url}" alt=""></div>
-                  ${img.caption ? `<figcaption class="gallery-cap">${esc(img.caption)}</figcaption>` : ""}
-                </figure>
-              `).join("")}
-            </div>
-          </section>
-        ` : ""}
+        ${videosHTML}
+        ${galleryHTML}
+        ${tavoleHTML}
+        ${booksHTML}
 
         ${item.downloads.length ? `
           <section class="section-divider">
@@ -454,6 +468,7 @@
         updateViewportScale(stage, shell, vp, state.pvDevice, $("pv-zoom-badge"));
         stage.scrollTop = prevScroll;
         if (global.KineticEngine) global.KineticEngine.init(vp);
+        if (global.GiparcMedia) global.GiparcMedia.bindGalleryControls(vp);
       });
     };
 

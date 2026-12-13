@@ -112,7 +112,11 @@
     mode: "progetto",
     color: "grigio",
     layout: "hero",
+    cover: null,
     gallery: [],
+    videos: [],
+    tavole: [],
+    books: [],
     downloads: [],
     dragIndex: -1,
 
@@ -463,7 +467,7 @@
 
   /* ================= LETTURA DATI FORM ================= */
   function collectPostFromForm() {
-    const coverItem = state.gallery.find(g => g.isCover) || state.gallery[0] || null;
+    const coverObj = state.cover && state.cover.url ? state.cover : null;
     const rawHtml = global.AdminEditor ? global.AdminEditor.getHtml() : ($("p-editor")?.innerHTML || "").trim();
     const isEmptyHtml = !rawHtml || rawHtml === "<br>" || rawHtml === "<p><br></p>";
 
@@ -472,7 +476,7 @@
     const categoriaLabel = (cats.find(c => c.key === catKey)?.label) || "Progetti";
     const sottotipoVal = ($("p-sottotipo")?.value || "").trim();
 
-    return {
+    const post = {
       id: $("p-id").value.trim() || "preview-temp",
       bozza: $("p-bozza").checked,
       inPortfolio: Boolean($("p-in-portfolio")?.checked),
@@ -512,13 +516,16 @@
       formatoCopertina: $("p-ratio").value || "auto",
       stileGalleria: $("p-gallery-fit").value || "cover",
 
-      copertina: coverItem ? coverItem.url : "",
+      copertina: coverObj ? coverObj.url : "",
       didascaliaCopertina: $("p-cover-caption").value.trim(),
       abstract: $("p-abstract").value.trim(),
       testoHtml: isEmptyHtml ? "" : rawHtml,
 
       galleria: state.gallery.map(g => {
         const entry = { url: g.url, caption: g.caption || "" };
+        if (g.tipo === "video" || (global.GiparcMedia && global.GiparcMedia.isVideoUrl(g.url))) {
+          entry.tipo = "video";
+        }
         if (Number.isFinite(g.lat) && Number.isFinite(g.lng)) {
           entry.lat = Number(g.lat.toFixed(5));
           entry.lng = Number(g.lng.toFixed(5));
@@ -535,6 +542,32 @@
       demoUrl: catKey === "coding" || state.mode === "lab" ? ($("p-demo-url")?.value || "").trim() : "",
       codice: catKey === "coding" || state.mode === "lab" ? ($("p-codice")?.value || "") : ""
     };
+
+    if (coverObj && coverObj.tipo === "video") {
+      post.copertinaTipo = "video";
+    }
+    if (Array.isArray(state.videos) && state.videos.length) {
+      post.videos = state.videos.map(v => ({
+        url: v.url,
+        titolo: v.titolo || "",
+        didascalia: v.didascalia || ""
+      }));
+    }
+    if (Array.isArray(state.tavole) && state.tavole.length) {
+      post.tavole = state.tavole.map(t => ({
+        url: t.url,
+        titolo: t.titolo || "",
+        formato: t.formato || "",
+        didascalia: t.didascalia || ""
+      }));
+    }
+    if (Array.isArray(state.books) && state.books.length) {
+      post.books = state.books.map(b => ({
+        url: b.url,
+        titolo: b.titolo || ""
+      }));
+    }
+    return post;
   }
 
   function collectSiteConfigFromForm() {
@@ -588,7 +621,10 @@
       portfolioAttivo: Boolean($("s-portfolio-attivo")?.checked),
       portfolioIds: Array.isArray(state.siteConfig.portfolioIds) ? [...state.siteConfig.portfolioIds] : [],
       cvAttivo: Boolean($("s-cv-attivo")?.checked),
-      cantiere
+      cantiere,
+      geko: state.siteConfig.geko
+        ? JSON.parse(JSON.stringify(state.siteConfig.geko))
+        : (global.GiparcGeko ? global.GiparcGeko.getConfig(state.siteConfig) : undefined)
     };
   }
 

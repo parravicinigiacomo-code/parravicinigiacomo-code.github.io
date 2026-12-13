@@ -325,6 +325,7 @@
       stopMorphAnim();
       isLogoDocked = true;
       topbar.classList.remove("hero-logo-visible");
+      if (window.GiparcGeko) window.GiparcGeko.onScrollDock(true);
       return;
     }
 
@@ -337,11 +338,13 @@
       stopMorphAnim();
       isLogoDocked = nextDocked;
       applyStaticDockState(isLogoDocked);
+      if (window.GiparcGeko) window.GiparcGeko.onScrollDock(isLogoDocked);
       return;
     }
 
     if (nextDocked !== isLogoDocked) {
       isLogoDocked = nextDocked;
+      if (window.GiparcGeko) window.GiparcGeko.onScrollDock(isLogoDocked);
       runDiscreteMorph(isLogoDocked);
     }
   }
@@ -451,20 +454,28 @@
     return `<div class="kinetic-bg-wrap notranslate" aria-hidden="true"><div class="kinetic-bg-track">${rep}${rep}</div></div>`;
   }
 
+  function renderCoverEl(url, className, alt, tipoHint) {
+    if (!url) return "";
+    if (window.GiparcMedia) {
+      return window.GiparcMedia.buildCoverMediaHTML(url, className, alt, tipoHint);
+    }
+    return `<img class="${className}" src="${url}" alt="${escapeHtml(alt)}" loading="lazy">`;
+  }
+
   function renderBand(item, contextSection = "archivio") {
     const bgClass = `bg-${item.colore || "grigio"}`;
     const effectiveAnim = getEffectiveAnim(item, false);
     const { cssClass, dataAttrs } = buildAnimAttrs(effectiveAnim, item.ritmoAnimazione);
     const inlineVars = buildBandInlineVars(item);
     const ratioClass = `ratio-${item.formatoCopertina || "auto"}`;
-    const isFullBleed = item.layout === "fullbleed" && (item.copertina || (item.galleria && item.galleria[0]?.url));
+    const coverSrc = item.copertina || "";
+    const isFullBleed = item.layout === "fullbleed" && Boolean(coverSrc);
 
     if (isFullBleed) {
-      const bgImg = item.copertina || item.galleria[0].url;
       const contrastClass = item.contrastoFoto === "dark" ? "ink-dark" : "ink-light";
       return `
         <section class="band band-hero band-fullbleed ${contrastClass} ${cssClass}" ${dataAttrs} ${inlineVars} onclick="location.hash='#item/${item.id}'">
-          <img class="band-bg-photo" src="${bgImg}" alt="${escapeHtml(item.titolo)}" loading="lazy">
+          ${renderCoverEl(coverSrc, "band-bg-photo", item.titolo, item.copertinaTipo)}
           <div class="band-bg-scrim"></div>
           ${buildKineticBgHTML(item, effectiveAnim)}
           ${renderTicket(item, contextSection)}
@@ -492,7 +503,7 @@
         ${buildKineticBgHTML(item, effectiveAnim)}
         ${renderTicket(item, contextSection)}
         <div class="band-hero-center">
-          ${item.copertina ? `<img class="hero-thumb ${ratioClass}" src="${item.copertina}" alt="${escapeHtml(item.titolo)}" loading="lazy">` : ""}
+          ${coverSrc ? renderCoverEl(coverSrc, `hero-thumb ${ratioClass}`, item.titolo, item.copertinaTipo) : ""}
           ${buildTitleHTML(item, "h2", "band-title", effectiveAnim)}
           ${item.sottotitolo ? `<p class="band-subtitle">${escapeHtml(item.sottotitolo)}</p>` : ""}
         </div>
@@ -508,6 +519,7 @@
     if (!item) return "";
 
     const imgUrl = item.copertina || (item.galleria && item.galleria[0]?.url) || "";
+    const mediaTipo = item.copertina ? item.copertinaTipo : (item.galleria && item.galleria[0]?.tipo);
     const bgClass = `bg-${CONFIG.featuredColor || "bianco"}`;
     const label = CONFIG.featuredLabel || "In evidenza";
     const layout = CONFIG.featuredLayout || "split-left";
@@ -522,7 +534,7 @@
     if (layout === "fullbleed" && imgUrl) {
       return `
         <section class="featured-section feat-fullbleed" ${featStyle} onclick="location.hash='#item/${item.id}'">
-          <img class="band-bg-photo" src="${imgUrl}" alt="${escapeHtml(item.titolo)}">
+          ${renderCoverEl(imgUrl, "band-bg-photo", item.titolo, mediaTipo)}
           <div class="band-bg-scrim"></div>
           <div class="featured-grid">
             <div class="featured-content">
@@ -545,7 +557,7 @@
           ${imgUrl ? `
             <div class="featured-media">
               <div class="featured-media-frame ${coverRatioClass}">
-                <img src="${imgUrl}" alt="${escapeHtml(item.titolo)}">
+                ${renderCoverEl(imgUrl, "", item.titolo, mediaTipo)}
               </div>
               ${showCaption ? `<div class="featured-caption">${escapeHtml(item.didascaliaCopertina)}</div>` : ""}
             </div>
@@ -711,6 +723,14 @@
     requestAnimationFrame(() => {
       syncLogoDock(true);
       if (window.KineticEngine) KineticEngine.init(app);
+      if (window.GiparcGeko) {
+        const heroSlot = document.getElementById("hero-logo-slot");
+        if (section === "archivio" && !searchQuery && heroSlot) {
+          window.GiparcGeko.mountHero(heroSlot, CONFIG);
+        } else {
+          window.GiparcGeko.destroy();
+        }
+      }
     });
   }
 
@@ -765,6 +785,7 @@
   // ================= SCHEDA DETTAGLIO POST =================
   function renderDetailView(id) {
     if (window.KineticEngine) KineticEngine.destroy(app);
+    if (window.GiparcGeko) window.GiparcGeko.destroy();
     const item = ALL_ITEMS.find(x => x.id === id);
     if (!item) { location.hash = "#archivio"; return; }
     setActiveNav("");
@@ -785,24 +806,45 @@
       : (item.testo || []).map(p => `<p>${p}</p>`).join("");
     const hasArticle = hasMeaningfulArticle(rawArticleHTML);
 
-    currentGallery = item.galleria || [];
+    currentGallery = Array.isArray(item.galleria) ? item.galleria : [];
     const galleryFitClass = item.stileGalleria === "contain" ? "fit-contain" : "";
+    const videosList = Array.isArray(item.videos) ? item.videos : [];
+    const tavoleList = Array.isArray(item.tavole) ? item.tavole : [];
+    const booksList = Array.isArray(item.books) ? item.books : [];
 
-    const galleryHTML = currentGallery.length ? `
-      <section class="section-divider">
-        <h3 class="section-heading">Galleria (${currentGallery.length})</h3>
-        <div class="gallery-grid ${galleryFitClass}">
-          ${currentGallery.map((img, idx) => `
-            <figure class="gallery-item" onclick="openLightbox(${idx})">
-              <div class="gallery-img-wrap">
-                <img src="${img.url}" alt="${escapeHtml(img.caption || item.titolo)}" loading="lazy">
-              </div>
-              ${img.caption ? `<figcaption class="gallery-cap">${escapeHtml(img.caption)}</figcaption>` : ""}
-            </figure>
-          `).join("")}
-        </div>
-      </section>
-    ` : "";
+    if (window.GiparcMedia) {
+      window.GiparcMedia.setActiveTavole(tavoleList);
+    }
+
+    const videoRenderHTML = window.GiparcMedia
+      ? window.GiparcMedia.buildVideoRenderHTML(videosList)
+      : "";
+
+    const galleryHTML = window.GiparcMedia
+      ? window.GiparcMedia.buildGallerySectionHTML(currentGallery, item.titolo, galleryFitClass, false)
+      : (currentGallery.length ? `
+        <section class="section-divider">
+          <h3 class="section-heading">Galleria (${currentGallery.length})</h3>
+          <div class="gallery-grid ${galleryFitClass}">
+            ${currentGallery.map((img, idx) => `
+              <figure class="gallery-item" onclick="openLightbox(${idx})">
+                <div class="gallery-img-wrap">
+                  <img src="${img.url}" alt="${escapeHtml(img.caption || item.titolo)}" loading="lazy">
+                </div>
+                ${img.caption ? `<figcaption class="gallery-cap">${escapeHtml(img.caption)}</figcaption>` : ""}
+              </figure>
+            `).join("")}
+          </div>
+        </section>
+      ` : "");
+
+    const tavoleHTML = window.GiparcMedia
+      ? window.GiparcMedia.buildTavoleHTML(tavoleList, false)
+      : "";
+
+    const booksHTML = window.GiparcMedia
+      ? window.GiparcMedia.buildBooksHTML(booksList, false)
+      : "";
 
     const downloadsHTML = item.downloads && item.downloads.length ? `
       <section class="section-divider">
@@ -844,14 +886,14 @@
 
     app.innerHTML = `
       <section class="detail-hero ${isFullBleed ? `band-fullbleed ${contrastClass}` : bgClass} ${!showCover ? "no-cover" : ""} ${cssClass}" ${dataAttrs} ${buildBandInlineVars(item)}>
-        ${isFullBleed ? `<img class="band-bg-photo" src="${item.copertina}" alt="${escapeHtml(item.titolo)}"><div class="band-bg-scrim"></div>` : ""}
+        ${isFullBleed ? `${renderCoverEl(item.copertina, "band-bg-photo", item.titolo, item.copertinaTipo)}<div class="band-bg-scrim"></div>` : ""}
         ${buildKineticBgHTML(item, effectiveAnim)}
         <div class="detail-hero-top">
           ${renderTicket(item, "detail")}
           <a href="#archivio" class="btn-black">← Indice</a>
         </div>
         <div class="band-hero-center">
-          ${showCover && !isFullBleed ? `<img class="hero-thumb ${ratioClass}" src="${item.copertina}" alt="${escapeHtml(item.titolo)}">` : ""}
+          ${showCover && !isFullBleed ? renderCoverEl(item.copertina, `hero-thumb ${ratioClass}`, item.titolo, item.copertinaTipo) : ""}
           ${buildTitleHTML(item, "h1", "band-title", effectiveAnim)}
           ${item.sottotitolo ? `<p class="band-subtitle">${escapeHtml(item.sottotitolo)}</p>` : ""}
         </div>
@@ -899,7 +941,10 @@
           </aside>
         </div>
 
+        ${videoRenderHTML}
         ${galleryHTML}
+        ${tavoleHTML}
+        ${booksHTML}
         ${downloadsHTML}
         ${demoHTML}
         ${codeHTML}
@@ -932,6 +977,11 @@
       });
     }
 
+    if (window.GiparcMedia) {
+      window.GiparcMedia.bindGalleryControls(app);
+      window.GiparcMedia.mountBooks(app);
+    }
+
     window.scrollTo(0, 0);
     syncLogoDock(true);
     if (window.KineticEngine) KineticEngine.init(app);
@@ -940,6 +990,7 @@
   // ================= SEZIONE PORTFOLIO DEDICATA =================
   function renderPortfolioView() {
     if (window.KineticEngine) KineticEngine.destroy(app);
+    if (window.GiparcGeko) window.GiparcGeko.destroy();
     setActiveNav("portfolio");
 
     if (window.GiparcCantiere && window.GiparcCantiere.isSectionBlocked("portfolio", CONFIG)) {
@@ -1009,6 +1060,7 @@
   // ================= CV / INFO (STANDBY WIP DI DEFAULT) =================
   function renderCVView() {
     if (window.KineticEngine) KineticEngine.destroy(app);
+    if (window.GiparcGeko) window.GiparcGeko.destroy();
     setActiveNav("cv");
     const validEmail = getValidEmail();
 
@@ -1102,13 +1154,22 @@
     syncLogoDock(true);
   }
 
-  // ================= LIGHTBOX CON SUPPORTO TASTO INDIETRO / SWIPE =================
+  // ================= LIGHTBOX CON SUPPORTO VIDEO & TASTO INDIETRO =================
   const lb = document.getElementById("lightbox");
   const lbImg = document.getElementById("lb-img");
+  const lbVideo = document.getElementById("lb-video");
   const lbCap = document.getElementById("lb-cap");
 
+  function stopLightboxVideo() {
+    if (!lbVideo) return;
+    try { lbVideo.pause(); } catch (_) {}
+    lbVideo.removeAttribute("src");
+    lbVideo.load();
+  }
+
   function closeLightboxUI() {
-    lb.classList.remove("open");
+    stopLightboxVideo();
+    lb.classList.remove("open", "is-video");
     document.body.style.overflow = "";
     lbHistoryPushed = false;
   }
@@ -1136,7 +1197,17 @@
   function updateLightbox() {
     const item = currentGallery[currentLbIndex];
     if (!item) return;
-    lbImg.src = item.url;
+    const isVid = window.GiparcMedia && window.GiparcMedia.isVideoEntry(item);
+    stopLightboxVideo();
+    if (isVid && lbVideo) {
+      lb.classList.add("is-video");
+      lbImg.removeAttribute("src");
+      lbVideo.src = item.url || item.src || "";
+      lbVideo.play().catch(() => {});
+    } else {
+      lb.classList.remove("is-video");
+      lbImg.src = item.url || item.src || "";
+    }
     lbCap.textContent = `${currentLbIndex + 1} / ${currentGallery.length}${item.caption ? " — " + item.caption : ""}`;
   }
 
@@ -1171,6 +1242,7 @@
   // ================= ROUTER =================
   function router() {
     if (lb.classList.contains("open")) closeLightboxUI();
+    if (window.GiparcMedia) window.GiparcMedia.closeTavolaViewer();
     const hash = location.hash || "#archivio";
     if (hash.startsWith("#item/")) {
       renderDetailView(hash.replace("#item/", ""));

@@ -56,6 +56,8 @@
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/animations.css">
   <link rel="stylesheet" href="css/cantiere.css">
+  <link rel="stylesheet" href="css/geko.css">
+  <link rel="stylesheet" href="css/media-viewers.css">
 </head>
 <body>
   <h1 class="sr-only">GIP-ARC — Archivio di Architettura e Progetti di Giacomo Parravicini</h1>
@@ -111,19 +113,22 @@
     <span id="footer-right" class="notranslate">GIP-ARC — Archive &amp; Playground</span>
   </footer>
 
-  <!-- Lightbox per foto -->
-  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Galleria immagini">
+  <!-- Lightbox per foto & video -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Galleria media">
     <button class="lb-close" id="lb-close" aria-label="Chiudi">×</button>
     <button class="lb-prev" id="lb-prev" aria-label="Precedente">←</button>
     <img id="lb-img" src="" alt="">
+    <video id="lb-video" controls playsinline></video>
     <div class="lightbox-cap" id="lb-cap"></div>
     <button class="lb-next" id="lb-next" aria-label="Successiva">→</button>
   </div>
 
-  <!-- Database + Brand + Cantiere + Animazioni + Traduttore + Motore Sito -->
+  <!-- Database + Brand + Cantiere + Geko + Media Viewers + Animazioni + Traduttore + Motore Sito -->
   <script src="data/archivio.js"></script>
   <script src="js/brand.js"></script>
   <script src="js/cantiere.js"></script>
+  <script src="js/geko.js"></script>
+  <script src="js/media-viewers.js"></script>
   <script src="js/animations.js"></script>
   <script src="js/translate.js"></script>
   <script src="js/site.js"></script>

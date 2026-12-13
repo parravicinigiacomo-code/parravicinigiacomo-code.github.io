@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/animations.css">
   <link rel="stylesheet" href="css/cantiere.css">
+  <link rel="stylesheet" href="css/geko.css">
+  <link rel="stylesheet" href="css/media-viewers.css">
   <link rel="stylesheet" href="css/admin.css">
 </head>
 <body class="admin-body">
@@ -364,12 +366,48 @@
           </div>
         </div>
 
-        <!-- === SUBPANE 3: FOTO, DOWNLOAD & CODING === -->
+        <!-- === SUBPANE 3: COPERTINA, GALLERIA, VIDEO, TAVOLE, BOOK & DOWNLOAD === -->
         <div class="editor-subpane" id="subpane-media">
+          <div class="adm-media-toolbar">
+            <div>
+              <strong style="font-size:0.84rem;">Area Media &amp; Allegati</strong>
+              <div class="adm-card-sub">Ogni blocco è indipendente: le sezioni vuote restano nascoste sul sito</div>
+            </div>
+            <button type="button" class="adm-btn is-sm" id="btn-wide-media-workspace">⤢ Espandi area media</button>
+          </div>
+
+          <!-- 5.1 COPERTINA INDIPENDENTE (FOTO O VIDEO LOOP) -->
+          <div class="adm-card">
+            <div class="adm-card-head">
+              <div class="adm-card-title">Copertina (Indipendente)</div>
+              <button type="button" class="adm-btn is-sm" id="btn-pick-cover-gallery">Scegli da Galleria</button>
+            </div>
+
+            <div id="cover-slot-preview"></div>
+            <div class="adm-cover-picker is-hidden" id="cover-gallery-picker"></div>
+
+            <div class="dropzone" id="cover-dropzone">
+              <div class="dropzone-title">Trascina qui foto o video copertina (non entra in Galleria)</div>
+              <div class="dropzone-sub">Immagini ottimizzate oppure video MP4/WebM in loop silenzioso automatico</div>
+              <input type="file" id="cover-file-input" accept="image/*,video/*" class="is-hidden">
+            </div>
+
+            <div style="display:flex;gap:8px;">
+              <input type="text" class="adm-input" id="cover-url-input" name="giparc_cover_url_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Oppure incolla URL immagine o video copertina...">
+              <button type="button" class="adm-btn" id="btn-add-cover-url">Imposta</button>
+            </div>
+
+            <div class="field">
+              <label for="p-cover-caption">Didascalia copertina (lascia vuoto se non serve)</label>
+              <input type="text" class="adm-input" id="p-cover-caption" name="giparc_cover_caption_field_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Nessuna didascalia forzata se vuoto">
+            </div>
+          </div>
+
+          <!-- 5.2 & 5.3 GALLERIA FOTO + VIDEO -->
           <div class="adm-card">
             <div class="adm-card-head">
               <div class="adm-card-title">
-                Foto &amp; Galleria
+                Galleria (Foto &amp; Video)
                 <span class="tab-pill-count" id="gallery-count-pill">0</span>
               </div>
               <div style="display:flex;gap:6px;align-items:center;">
@@ -398,24 +436,91 @@
             </div>
 
             <div class="dropzone" id="img-dropzone">
-              <div class="dropzone-title">Trascina qui le foto oppure clicca per selezionarle</div>
-              <div class="dropzone-sub">Ottimizzazione automatica · Legge GPS EXIF nei viaggi</div>
-              <input type="file" id="img-file-input" accept="image/*" multiple class="is-hidden">
+              <div class="dropzone-title">Trascina qui foto o clip video per la Galleria</div>
+              <div class="dropzone-sub">Trascina le card per riordinarle · Legge GPS EXIF nei viaggi · 3 livelli di densità sul sito</div>
+              <input type="file" id="img-file-input" accept="image/*,video/*" multiple class="is-hidden">
             </div>
 
             <div style="display:flex;gap:8px;">
-              <input type="text" class="adm-input" id="img-url-input" name="giparc_img_url_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Oppure incolla URL immagine esterna...">
+              <input type="text" class="adm-input" id="img-url-input" name="giparc_img_url_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Oppure incolla URL immagine o video (es. Cloudflare R2)...">
               <button type="button" class="adm-btn" id="btn-add-img-url">+ Aggiungi</button>
             </div>
 
             <div class="gallery-collapse-wrap" id="gallery-collapse-wrap">
               <div class="adm-gallery-grid" id="gallery-list"></div>
             </div>
+          </div>
 
-            <div class="field">
-              <label for="p-cover-caption">Didascalia copertina (lascia vuoto se non serve)</label>
-              <input type="text" class="adm-input" id="p-cover-caption" name="giparc_cover_caption_field_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Nessuna didascalia forzata se vuoto">
+          <!-- 5.2 VIDEO RENDER / ANIMAZIONI DEDICATE -->
+          <div class="adm-card">
+            <div class="adm-card-head">
+              <div class="adm-card-title">
+                Video Render &amp; Animazioni
+                <span class="tab-pill-count" id="videos-count-pill">0</span>
+              </div>
+              <span class="adm-card-sub">Blocco orizzontale 16:9</span>
             </div>
+
+            <div class="dropzone" id="video-dropzone">
+              <div class="dropzone-title">Trascina qui video render (MP4 / WebM)</div>
+              <div class="dropzone-sub">File &gt; 15 MB mostrano avviso peso · Per video pesanti usa URL esterno</div>
+              <input type="file" id="video-file-input" accept="video/*" multiple class="is-hidden">
+            </div>
+
+            <div style="display:flex;gap:8px;">
+              <input type="text" class="adm-input" id="video-url-input" name="giparc_video_url_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Oppure incolla URL diretto video render (.mp4 / .webm)...">
+              <button type="button" class="adm-btn" id="btn-add-video-url">+ Aggiungi</button>
+            </div>
+
+            <div id="videos-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+
+          <!-- 5.4 TAVOLE TECNICHE (A3–A0 CON ZOOM & PAN) -->
+          <div class="adm-card">
+            <div class="adm-card-head">
+              <div class="adm-card-title">
+                Tavole (A3–A0 · Zoom &amp; Pan)
+                <span class="tab-pill-count" id="tavole-count-pill">0</span>
+              </div>
+              <span class="adm-card-sub">Hi-res JPG/PNG o PDF rasterizzati</span>
+            </div>
+
+            <div class="dropzone" id="tavole-dropzone">
+              <div class="dropzone-title">Trascina qui Tavole (immagini hi-res o PDF)</div>
+              <div class="dropzone-sub">I PDF vengono convertiti nel browser in tavole nitide pronte per Zoom &amp; Pan fullscreen</div>
+              <input type="file" id="tavole-file-input" accept="image/*,application/pdf" multiple class="is-hidden">
+            </div>
+
+            <div style="display:flex;gap:8px;">
+              <input type="text" class="adm-input" id="tavola-url-input" name="giparc_tavola_url_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Oppure incolla URL immagine tavola ad alta risoluzione...">
+              <button type="button" class="adm-btn" id="btn-add-tavola-url">+ Aggiungi</button>
+            </div>
+
+            <div id="tavole-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+
+          <!-- 5.5 BOOK SFOGLIABILE (PDF.JS — FORMATI MISTI, 100+ PAGINE) -->
+          <div class="adm-card">
+            <div class="adm-card-head">
+              <div class="adm-card-title">
+                Book Sfogliabile (PDF)
+                <span class="tab-pill-count" id="books-count-pill">0</span>
+              </div>
+              <span class="adm-card-sub">Lettore pdf.js · A3 / A4 / Formati misti</span>
+            </div>
+
+            <div class="dropzone" id="book-dropzone">
+              <div class="dropzone-title">Trascina qui il PDF del Book / Dossier</div>
+              <div class="dropzone-sub">Render pagina per pagina on-demand (anche 100+ pagine e formati misti) · Per PDF &gt; 24 MB usa URL esterno</div>
+              <input type="file" id="book-file-input" accept="application/pdf" multiple class="is-hidden">
+            </div>
+
+            <div style="display:flex;gap:8px;">
+              <input type="text" class="adm-input" id="book-url-input" name="giparc_book_url_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Oppure incolla URL diretto PDF (es. Cloudflare R2 / repo)...">
+              <button type="button" class="adm-btn" id="btn-add-book-url">+ Aggiungi</button>
+            </div>
+
+            <div id="books-list" style="display:flex;flex-direction:column;gap:8px;"></div>
           </div>
 
           <div class="adm-card" id="panel-downloads">
@@ -739,6 +844,15 @@
           </div>
           <div id="taxonomy-manager-mount"></div>
         </div>
+
+        <!-- 6. Identità Geko & Fumetti Easter Egg -->
+        <div class="adm-card">
+          <div class="adm-card-head">
+            <div class="adm-card-title">6. Identità Geko &amp; Fumetti</div>
+            <span class="adm-card-sub">Easter Egg Archivio</span>
+          </div>
+          <div id="geko-manager-mount"></div>
+        </div>
       </div>
 
       <!-- COLONNA DESTRA: ANTEPRIMA HOME / PORTFOLIO / CANTIERE SCALATA 1440px -->
@@ -897,17 +1011,21 @@
 
   <div class="admin-toast" id="admin-toast"></div>
 
-  <!-- Libreria EXIF + Database + Brand + Cantiere + Animazioni + Moduli Admin -->
+  <!-- Libreria EXIF + Database + Brand + Cantiere + Geko + Media + Animazioni + Moduli Admin -->
   <script src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
   <script src="data/archivio.js"></script>
   <script src="data/viaggi.js"></script>
   <script src="js/brand.js"></script>
   <script src="js/cantiere.js"></script>
+  <script src="js/geko.js"></script>
+  <script src="js/media-viewers.js"></script>
   <script src="js/animations.js"></script>
   <script src="js/admin/admin-core.js"></script>
   <script src="js/admin/admin-editor.js"></script>
   <script src="js/admin/admin-preview.js"></script>
   <script src="js/admin/admin-taxonomy.js"></script>
+  <script src="js/admin/admin-geko.js"></script>
+  <script src="js/admin/admin-media.js"></script>
   <script src="js/admin/admin-notify.js"></script>
   <script src="js/admin/admin-ui.js"></script>
 </body>

@@ -1,0 +1,835 @@
+/* ==========================================================================
+   GIP-ARC — SISTEMA MEDIA EVOLUTO (VIDEO, GALLERIA 3 LIVELLI, TAVOLE, BOOK)
+   File: css/media-viewers.css
+   ========================================================================== */
+
+/* ================= COPERTINA VIDEO ================= */
+video.band-bg-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  pointer-events: none;
+}
+
+video.hero-thumb {
+  width: var(--cover-w, 220px);
+  max-width: 100%;
+  border-radius: 16px;
+  object-fit: cover;
+  display: block;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
+}
+
+.featured-media-frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ================= GALLERIA: BARRA 3 LIVELLI DI DENSITÀ ================= */
+.section-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.section-head-row .section-heading {
+  margin-bottom: 0;
+}
+
+.gallery-density-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: #f4f4f2;
+  border: 1px solid #e0e0dc;
+  border-radius: 10px;
+  padding: 3px;
+}
+
+.gallery-density-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: #555555;
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.gallery-density-btn:hover {
+  color: var(--ink);
+}
+
+.gallery-density-btn.is-active {
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.gallery-density-btn svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+/* 3 Livelli di densità della galleria */
+.gallery-grid {
+  touch-action: pan-y;
+  transition: gap 0.2s ease;
+}
+
+/* Livello 1 — Dettaglio / Editoriale */
+.gallery-grid.density-1 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px;
+}
+
+.gallery-grid.density-1 .gallery-cap {
+  font-size: 0.84rem;
+  padding: 10px 4px 4px;
+}
+
+/* Livello 2 — Griglia Media */
+.gallery-grid.density-2 {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+/* Livello 3 — Panoramica (Mosaico stile galleria telefono, senza didascalie) */
+.gallery-grid.density-3 {
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  gap: 6px;
+}
+
+.gallery-grid.density-3 .gallery-img-wrap {
+  border-radius: 8px;
+  border-color: rgba(15, 15, 15, 0.08);
+}
+
+.gallery-grid.density-3 .gallery-img-wrap img,
+.gallery-grid.density-3 .gallery-img-wrap video {
+  aspect-ratio: 1 / 1;
+}
+
+.gallery-grid.density-3 .gallery-cap {
+  display: none;
+}
+
+/* Elemento video dentro la Galleria */
+.gallery-img-wrap {
+  position: relative;
+}
+
+.gallery-img-wrap video {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  display: block;
+  background: #111111;
+}
+
+.gallery-grid.fit-contain .gallery-img-wrap video {
+  object-fit: contain;
+  background: #141414;
+}
+
+.gallery-video-badge {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(15, 15, 15, 0.84);
+  color: #ffffff;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+
+.gallery-grid.density-3 .gallery-video-badge {
+  left: 6px;
+  bottom: 6px;
+  padding: 3px 6px;
+  font-size: 0.58rem;
+}
+
+/* Lightbox con supporto video */
+.lightbox video {
+  max-width: 92vw;
+  max-height: 80vh;
+  border-radius: 12px;
+  background: #000000;
+  display: none;
+}
+
+.lightbox.is-video img {
+  display: none;
+}
+
+.lightbox.is-video video {
+  display: block;
+}
+
+/* ================= SEZIONE VIDEO RENDER / ANIMAZIONI ================= */
+.video-render-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.video-render-card {
+  border: 1px solid #e2e2e2;
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  background: #0f0f0f;
+}
+
+.video-render-stage {
+  position: relative;
+  width: 100%;
+  background: #0b0b0b;
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.video-render-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  background: #0b0b0b;
+}
+
+.video-render-meta {
+  background: #ffffff;
+  color: var(--ink);
+  padding: 14px 20px;
+  border-top: 1px solid #e6e6e6;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.video-render-title {
+  font-weight: 700;
+  font-size: 0.96rem;
+  letter-spacing: -0.015em;
+}
+
+.video-render-cap {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+/* ================= SEZIONE TAVOLE (A3–A0 IMPILATE IN GRANDE) ================= */
+.tavole-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.tavola-card {
+  border: 1px solid #dfdfdb;
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  background: #fafaf8;
+  transition: border-color 0.16s ease, box-shadow 0.2s ease;
+}
+
+.tavola-card:hover {
+  border-color: var(--ink);
+  box-shadow: 0 12px 32px rgba(15, 15, 15, 0.08);
+}
+
+.tavola-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  background: #ffffff;
+  border-bottom: 1px solid #e8e8e4;
+  flex-wrap: wrap;
+}
+
+.tavola-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tavola-index {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 7px;
+  border: 1px solid var(--ink);
+  border-radius: 5px;
+  background: #ffffff;
+}
+
+.tavola-title {
+  font-weight: 700;
+  font-size: 0.94rem;
+  letter-spacing: -0.01em;
+}
+
+.tavola-format-badge {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #f0f0ec;
+  color: #333333;
+  text-transform: uppercase;
+}
+
+.tavola-zoom-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--ink);
+  background: #ffffff;
+  color: var(--ink);
+  border-radius: 9px;
+  padding: 6px 11px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.tavola-zoom-cta:hover {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.tavola-frame {
+  position: relative;
+  width: 100%;
+  background: #f3f3ef;
+  cursor: zoom-in;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tavola-frame img {
+  width: 100%;
+  height: auto;
+  max-height: 82vh;
+  object-fit: contain;
+  display: block;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+}
+
+.tavola-caption {
+  padding: 11px 18px 14px;
+  background: #ffffff;
+  border-top: 1px solid #ecece8;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+/* ================= FULLSCREEN ZOOM & PAN VIEWER PER TAVOLE ================= */
+.tavola-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background: rgba(11, 11, 11, 0.96);
+  display: none;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tavola-viewer.is-open {
+  display: flex;
+}
+
+.tv-topbar {
+  height: 56px;
+  flex-shrink: 0;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: rgba(16, 16, 16, 0.92);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  z-index: 5;
+}
+
+.tv-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 0.86rem;
+}
+
+.tv-counter {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.74rem;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  white-space: nowrap;
+}
+
+.tv-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tv-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.tv-btn {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  border-radius: 8px;
+  height: 34px;
+  padding: 0 10px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.tv-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.tv-btn.is-close {
+  background: #ffffff;
+  color: #0f0f0f;
+  border-color: #ffffff;
+  width: 34px;
+  padding: 0;
+  font-size: 1.05rem;
+}
+
+.tv-zoom-readout {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.74rem;
+  color: #d4d4d4;
+  min-width: 48px;
+  text-align: center;
+}
+
+.tv-stage {
+  position: relative;
+  flex: 1 1 auto;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tv-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.tv-canvas-img {
+  max-width: none;
+  max-height: none;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+  border-radius: 4px;
+  background: #ffffff;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+}
+
+.tv-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(18, 18, 18, 0.85);
+  color: #ffffff;
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, transform 0.14s ease;
+}
+
+.tv-nav-btn:hover {
+  background: #ffffff;
+  color: #0f0f0f;
+}
+
+.tv-nav-prev { left: 18px; }
+.tv-nav-next { right: 18px; }
+
+.tv-hint {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(15, 15, 15, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #cccccc;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ================= SEZIONE BOOK SFOGLIABILE (PDF.JS — FORMATI MISTI) ================= */
+.books-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.book-reader {
+  border: 1.5px solid #dfdfdb;
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  background: #171717;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+}
+
+.book-reader.is-fullscreen-fallback,
+.book-reader:fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  border-radius: 0;
+  border: none;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.book-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  background: #111111;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  flex-wrap: wrap;
+}
+
+.book-head-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.book-pill {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--c-giallo);
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.book-title {
+  font-weight: 700;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.book-page-format {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  color: #aaaaaa;
+  white-space: nowrap;
+}
+
+.book-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.book-ctrl-btn {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.book-ctrl-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.book-ctrl-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.book-ctrl-btn.is-active {
+  background: #ffffff;
+  color: #0f0f0f;
+  border-color: #ffffff;
+}
+
+.book-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(360px, 68vh, 720px);
+  background: #1c1c1c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  padding: 20px 64px;
+  touch-action: pan-y pinch-zoom;
+}
+
+.book-reader.is-fullscreen-fallback .book-stage,
+.book-reader:fullscreen .book-stage {
+  flex: 1 1 auto;
+  height: auto;
+}
+
+.book-reader.is-zoomed .book-stage {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 20px;
+}
+
+.book-canvas-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  margin: auto;
+}
+
+.book-canvas {
+  display: block;
+  background: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+  max-width: 100%;
+  max-height: 100%;
+  transition: opacity 0.16s ease;
+}
+
+.book-reader.is-zoomed .book-canvas {
+  max-width: none;
+  max-height: none;
+}
+
+.book-side-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(17, 17, 17, 0.85);
+  color: #ffffff;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.book-side-arrow:hover:not(:disabled) {
+  background: #ffffff;
+  color: #0f0f0f;
+}
+
+.book-side-arrow:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.book-prev { left: 12px; }
+.book-next { right: 12px; }
+
+.book-status-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background: rgba(24, 24, 24, 0.9);
+  color: #e2e2e2;
+  font-size: 0.86rem;
+  z-index: 3;
+}
+
+.book-status-overlay.is-hidden {
+  display: none;
+}
+
+.book-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  background: #111111;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.book-scrubber {
+  flex: 1 1 auto;
+  accent-color: var(--c-giallo);
+  cursor: pointer;
+}
+
+.book-page-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.74rem;
+  color: #dddddd;
+  white-space: nowrap;
+}
+
+.book-page-input {
+  width: 50px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 3px 6px;
+  text-align: center;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.74rem;
+}
+
+/* ================= MOBILE 390px ================= */
+@media (max-width: 780px) {
+  .gallery-grid.density-1 {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .gallery-grid.density-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .gallery-grid.density-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .gallery-density-btn span {
+    display: none;
+  }
+  .tavola-frame {
+    padding: 8px;
+  }
+  .tv-topbar {
+    padding: 0 10px;
+  }
+  .tv-zoom-readout,
+  .tv-hint {
+    display: none;
+  }
+  .tv-nav-btn {
+    width: 38px;
+    height: 38px;
+  }
+  .tv-nav-prev { left: 8px; }
+  .tv-nav-next { right: 8px; }
+  .book-stage {
+    height: 54vh;
+    min-height: 290px;
+    padding: 12px 12px;
+  }
+  .book-side-arrow {
+    width: 34px;
+    height: 34px;
+    font-size: 0.95rem;
+  }
+  .book-prev { left: 6px; }
+  .book-next { right: 6px; }
+  .book-page-format {
+    display: none;
+  }
+}

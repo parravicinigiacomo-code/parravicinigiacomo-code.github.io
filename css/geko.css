@@ -1,0 +1,355 @@
+/* ==========================================================================
+   GIP-ARC — IDENTITÀ GEKO, ANIMAZIONE "SOTTO LA LETTERA" & FUMETTO PENSIERO
+   File: css/geko.css
+   ========================================================================== */
+
+.archive-hero {
+  overflow-x: clip;
+}
+
+.archive-hero-logo-slot {
+  position: relative;
+  overflow: visible;
+}
+
+.archive-hero-logo-slot .hero-brand-link {
+  position: relative;
+  z-index: 3;
+}
+
+/* Layer di ancoraggio sul lato destro della lettera C di GIP-ARC */
+.geko-hero-stage {
+  position: absolute;
+  inset: -26px -118px -28px 0;
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
+}
+
+/* Quando il geco è uscito e prende il sole (o sta per essere cliccato),
+   sale sopra al bordo destro della hero per ricevere il doppio clic */
+.geko-hero-stage.is-exposed {
+  z-index: 5;
+}
+
+/* Clip morbido sulla sinistra del canale di uscita così sembra sbucare da sotto la C */
+.geko-rock-portal {
+  position: absolute;
+  left: 82%;
+  top: -18px;
+  right: 0;
+  bottom: -18px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Layer fullscreen quando il geco è in modalità Easter Egg roaming */
+.geko-roam-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 420;
+  overflow: hidden;
+}
+
+/* Contenitore dell'attore Geko */
+.geko-actor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 68px;
+  height: 92px;
+  margin-left: -34px;
+  margin-top: -46px;
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform, opacity;
+  transform-origin: 50% 50%;
+  touch-action: manipulation;
+}
+
+.geko-actor.is-tucked {
+  pointer-events: none;
+}
+
+.geko-actor-inner {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: filter 0.2s ease;
+}
+
+.geko-actor:hover .geko-actor-inner {
+  filter: drop-shadow(0 4px 8px rgba(15, 15, 15, 0.16));
+}
+
+/* SVG Geko: nero puro con leggero halo bianco per restare nitido anche sulle fasce scure */
+.geko-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 0 1.4px rgba(255, 255, 255, 0.92));
+}
+
+.geko-svg .geko-fill {
+  fill: #0f0f0f;
+}
+
+.geko-svg .geko-eye {
+  fill: #ffffff;
+}
+
+.geko-svg .geko-pupil {
+  fill: #0f0f0f;
+}
+
+/* Respiro sottile mentre prende il sole */
+.geko-actor.is-basking .geko-torso-group {
+  animation: gekoBreathe 3.4s ease-in-out infinite;
+  transform-origin: 50px 58px;
+}
+
+@keyframes gekoBreathe {
+  0%, 100% { transform: scale(1, 1); }
+  50%      { transform: scale(1.032, 0.985); }
+}
+
+/* Piccolo hint discreto al primo hover quando prende il sole */
+.geko-dblclick-hint {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 4px);
+  transform: translateX(-50%) translateY(4px);
+  background: #0f0f0f;
+  color: #ffffff;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  padding: 3px 7px;
+  border-radius: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.geko-actor.is-basking:hover .geko-dblclick-hint {
+  opacity: 0.88;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ================= FUMETTO DI PENSIERO (EDITORIALE GIP-ARC) ================= */
+.geko-thought {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 430;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, calc(-100% - 14px)) scale(0.86);
+  transform-origin: 50% 100%;
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  max-width: 230px;
+}
+
+.geko-thought.is-visible {
+  opacity: 1;
+  transform: translate(-50%, calc(-100% - 18px)) scale(1);
+}
+
+.geko-thought-cloud {
+  position: relative;
+  background: #ffffff;
+  color: #0f0f0f;
+  border: 1.5px solid #0f0f0f;
+  border-radius: 16px;
+  padding: 8px 13px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+  box-shadow: 0 8px 22px rgba(15, 15, 15, 0.12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.geko-thought-cloud.is-emoji {
+  font-size: 1.28rem;
+  padding: 6px 12px;
+  line-height: 1.1;
+}
+
+.geko-thought-cloud.is-vector {
+  padding: 8px 12px;
+}
+
+/* Pallini crescenti tipici del fumetto di pensiero */
+.geko-thought-dots {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin-top: 3px;
+}
+
+.geko-thought-dot {
+  background: #ffffff;
+  border: 1.5px solid #0f0f0f;
+  border-radius: 50%;
+  display: block;
+}
+
+.geko-thought-dot.d1 {
+  width: 8px;
+  height: 8px;
+  animation: gekoDotPop 0.32s ease both;
+}
+
+.geko-thought-dot.d2 {
+  width: 5px;
+  height: 5px;
+  margin-left: -6px;
+  animation: gekoDotPop 0.22s ease both;
+}
+
+@keyframes gekoDotPop {
+  from { transform: scale(0.3); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+
+/* Piccoli vettori animati nel fumetto */
+.geko-vec-svg {
+  width: 28px;
+  height: 28px;
+  display: block;
+  color: #0f0f0f;
+}
+
+.geko-vec-sun .sun-rays {
+  transform-origin: 16px 16px;
+  animation: gekoSpinSlow 9s linear infinite;
+}
+
+.geko-vec-ruler .ruler-body {
+  transform-origin: 16px 16px;
+  animation: gekoTilt 2.2s ease-in-out infinite;
+}
+
+.geko-vec-bulb .bulb-rays {
+  animation: gekoPulse 1.6s ease-in-out infinite;
+}
+
+.geko-vec-coffee .steam-line {
+  animation: gekoSteam 1.8s ease-in-out infinite;
+}
+.geko-vec-coffee .steam-line.s2 {
+  animation-delay: 0.45s;
+}
+
+.geko-vec-cube .cube-wire {
+  transform-origin: 16px 16px;
+  animation: gekoFloat 2.4s ease-in-out infinite;
+}
+
+.geko-vec-spark .spark-star {
+  transform-origin: 16px 16px;
+  animation: gekoPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes gekoSpinSlow {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes gekoTilt {
+  0%, 100% { transform: rotate(-9deg); }
+  50%      { transform: rotate(9deg); }
+}
+
+@keyframes gekoPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.45; transform: scale(0.88); }
+}
+
+@keyframes gekoSteam {
+  0%, 100% { transform: translateY(1.5px); opacity: 0.35; }
+  50%      { transform: translateY(-2px); opacity: 1; }
+}
+
+@keyframes gekoFloat {
+  0%, 100% { transform: translateY(1.5px) rotate(-4deg); }
+  50%      { transform: translateY(-2px) rotate(4deg); }
+}
+
+/* Badge discreto in basso a destra quando il geco è libero in giro (per richiamarlo subito) */
+.geko-recall-pill {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 435;
+  background: rgba(15, 15, 15, 0.92);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.geko-recall-pill:hover {
+  transform: translateY(-1px);
+  background: #0f0f0f;
+}
+
+/* Mobile 390px: proporzioni calibrate accanto al logo hero senza overflow */
+@media (max-width: 780px) {
+  .archive-hero-logo-slot {
+    max-width: min(255px, calc(100% - 62px));
+  }
+  .geko-hero-stage {
+    inset: -14px -54px -14px 0;
+  }
+  .geko-actor {
+    width: 46px;
+    height: 62px;
+    margin-left: -23px;
+    margin-top: -31px;
+  }
+  .geko-thought {
+    max-width: 175px;
+  }
+  .geko-thought-cloud {
+    font-size: 0.72rem;
+    padding: 6px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .geko-actor.is-basking .geko-torso-group,
+  .geko-vec-sun .sun-rays,
+  .geko-vec-ruler .ruler-body,
+  .geko-vec-bulb .bulb-rays,
+  .geko-vec-coffee .steam-line,
+  .geko-vec-cube .cube-wire,
+  .geko-vec-spark .spark-star {
+    animation: none !important;
+  }
+}
