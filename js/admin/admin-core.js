@@ -123,6 +123,7 @@
     pvDevice: "desktop",
     spvMode: "home",
     spvDevice: "desktop",
+    cpvDevice: "desktop",
 
     siteFeatColor: "celeste"
   };
@@ -460,6 +461,7 @@
     return {
       id: $("p-id").value.trim() || "preview-temp",
       bozza: $("p-bozza").checked,
+      inPortfolio: Boolean($("p-in-portfolio")?.checked),
       titolo: $("p-titolo").value.trim() || "Titolo progetto",
       nonTradurreTitolo: $("p-no-translate").checked,
       sottotitolo: $("p-sottotitolo").value.trim(),
@@ -552,7 +554,9 @@
       featuredCoverRatio: $("s-feat-ratio").value || "",
       featuredHeight: Number($("s-feat-height").value) || 390,
       featuredShowAbstract: $("s-feat-abstract").checked,
-      cvAttivo: $("s-cv-attivo").checked
+      portfolioAttivo: Boolean($("s-portfolio-attivo")?.checked),
+      portfolioIds: Array.isArray(state.siteConfig.portfolioIds) ? [...state.siteConfig.portfolioIds] : [],
+      cvAttivo: Boolean($("s-cv-attivo")?.checked)
     };
   }
 
