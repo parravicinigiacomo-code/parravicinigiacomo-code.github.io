@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — ADMIN CORE: STATO, CATALOGHI, TASSONOMIA, HELPER & GITHUB API
+   GIP-ARC — ADMIN CORE: STATO, CATALOGHI, TASSONOMIA, CANTIERE & GITHUB API
    File: js/admin/admin-core.js
    ========================================================================== */
 
@@ -278,6 +278,20 @@
     };
   }
 
+  function getCantiereConfig() {
+    if (global.GiparcCantiere && global.GiparcCantiere.getConfig) {
+      return global.GiparcCantiere.getConfig(state.siteConfig);
+    }
+    const raw = (state.siteConfig && state.siteConfig.cantiere) || {};
+    return {
+      global: raw.global === true,
+      title: String(raw.title || "").trim() || "Sito in cantiere.",
+      message: String(raw.message || "").trim() || "Sto aggiornando l'archivio e preparando nuovi contenuti.",
+      eta: String(raw.eta || "").trim(),
+      sections: { ...(raw.sections || {}) }
+    };
+  }
+
   let toastTimer = 0;
   function showToast(msg, type = "") {
     const el = $("admin-toast");
@@ -535,6 +549,23 @@
       cv: $("s-nav-cv").value.trim() || DEFAULT_NAV_LABELS.cv
     };
 
+    const baseCantiere = getCantiereConfig();
+    const sections = { ...baseCantiere.sections };
+    document.querySelectorAll("[data-cantiere-sec]").forEach(sel => {
+      const k = sel.dataset.cantiereSec;
+      if (k && ["active", "cantiere", "hidden"].includes(sel.value)) {
+        sections[k] = sel.value;
+      }
+    });
+
+    const cantiere = {
+      global: Boolean($("s-cantiere-global")?.checked),
+      title: ($("s-cantiere-title")?.value || "").trim() || baseCantiere.title,
+      message: ($("s-cantiere-message")?.value || "").trim() || baseCantiere.message,
+      eta: ($("s-cantiere-eta")?.value || "").trim(),
+      sections
+    };
+
     const nome = $("s-nome").value.trim() || "Giacomo Parravicini";
     return {
       ...state.siteConfig,
@@ -556,7 +587,8 @@
       featuredShowAbstract: $("s-feat-abstract").checked,
       portfolioAttivo: Boolean($("s-portfolio-attivo")?.checked),
       portfolioIds: Array.isArray(state.siteConfig.portfolioIds) ? [...state.siteConfig.portfolioIds] : [],
-      cvAttivo: Boolean($("s-cv-attivo")?.checked)
+      cvAttivo: Boolean($("s-cv-attivo")?.checked),
+      cantiere
     };
   }
 
@@ -585,6 +617,7 @@
     getCategoriesConfig,
     getSubtypesForCat,
     resolveTaxonomy,
+    getCantiereConfig,
     showToast,
     loadGhConfig,
     saveGhConfig,
