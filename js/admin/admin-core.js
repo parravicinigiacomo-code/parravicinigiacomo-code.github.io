@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — ADMIN CORE: STATO, CATALOGHI, HELPER & GITHUB API
+   GIP-ARC — ADMIN CORE: STATO, CATALOGHI, TASSONOMIA, HELPER & GITHUB API
    File: js/admin/admin-core.js
    ========================================================================== */
 
@@ -60,12 +60,37 @@
     "Abbandonato"
   ];
 
+  const DEFAULT_CATEGORIES = [
+    {
+      key: "progetti",
+      label: "Progetti",
+      subtypes: ["Universitario", "Personale", "Professionale", "Concorso"]
+    },
+    {
+      key: "viaggi",
+      label: "Viaggi",
+      subtypes: ["Architettura", "Culturale", "Outdoor", "Universitario", "Vacanza", "Professionale"]
+    },
+    {
+      key: "making",
+      label: "Making",
+      subtypes: ["Laser CNC", "Stampa 3D", "Elettronica", "Modellistica", "Meccanica", "Bricolage", "Prototipazione"]
+    },
+    {
+      key: "coding",
+      label: "Coding",
+      subtypes: ["App Mobile", "Software", "Web", "Automazione", "Plugin CAD", "Interfacce", "AI e Dati"]
+    }
+  ];
+
   const DEFAULT_NAV_LABELS = {
     archivio: "Archivio",
     progetti: "Progetti",
     viaggi: "Viaggi",
-    lab: "Lab & Codice",
-    wip: "Quaderno / WIP",
+    making: "Making",
+    coding: "Coding",
+    wip: "WIP",
+    portfolio: "Portfolio",
     cv: "CV / Info"
   };
 
@@ -179,6 +204,77 @@
     if (s.includes("abbandon")) return "Abbandonato";
     if (s.includes("wip") || s.includes("corso") || s.includes("progress")) return "Work in Progress";
     return "Completato";
+  }
+
+  /* ================= TASSONOMIA & RETROCOMPATIBILITÀ ================= */
+  function normalizeCatKey(raw) {
+    const s = String(raw || "").trim().toLowerCase();
+    if (s.startsWith("prog")) return "progetti";
+    if (s.startsWith("viag")) return "viaggi";
+    if (s.startsWith("mak")) return "making";
+    if (s.startsWith("cod")) return "coding";
+    return "";
+  }
+
+  function getCategoriesConfig() {
+    const custom = state.siteConfig && Array.isArray(state.siteConfig.categories)
+      ? state.siteConfig.categories
+      : null;
+    if (!custom || !custom.length) {
+      return JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+    }
+    return DEFAULT_CATEGORIES.map(def => {
+      const found = custom.find(c => normalizeCatKey(c.key || c.label) === def.key);
+      if (!found) return { ...def, subtypes: [...def.subtypes] };
+      const subs = Array.isArray(found.subtypes) && found.subtypes.length
+        ? [...new Set(found.subtypes.map(x => String(x || "").trim()).filter(Boolean))]
+        : [...def.subtypes];
+      return {
+        key: def.key,
+        label: String(found.label || def.label).trim() || def.label,
+        subtypes: subs
+      };
+    });
+  }
+
+  function getSubtypesForCat(catKey) {
+    const k = normalizeCatKey(catKey) || "progetti";
+    const cats = getCategoriesConfig();
+    const found = cats.find(c => c.key === k);
+    return found ? found.subtypes : [];
+  }
+
+  function resolveTaxonomy(item) {
+    if (!item) return { catKey: "progetti", categoria: "Progetti", sottotipo: "" };
+    const cats = getCategoriesConfig();
+    const labelOf = (k) => (cats.find(c => c.key === k)?.label) || "Progetti";
+
+    const explicitKey = normalizeCatKey(item.categoria);
+    if (explicitKey) {
+      return {
+        catKey: explicitKey,
+        categoria: labelOf(explicitKey),
+        sottotipo: String(item.sottotipo || "").trim()
+      };
+    }
+
+    const legacy = String(item.tipo || "").trim().toLowerCase();
+    if (legacy === "progetto uni") return { catKey: "progetti", categoria: labelOf("progetti"), sottotipo: "Universitario" };
+    if (legacy === "personale") return { catKey: "progetti", categoria: labelOf("progetti"), sottotipo: "Personale" };
+    if (legacy === "viaggio") return { catKey: "viaggi", categoria: labelOf("viaggi"), sottotipo: "" };
+    if (legacy === "making") return { catKey: "making", categoria: labelOf("making"), sottotipo: "" };
+    if (legacy.includes("codice") || legacy.includes("app") || legacy === "coding") {
+      return { catKey: "coding", categoria: labelOf("coding"), sottotipo: "Software" };
+    }
+    if (legacy.includes("wip") || legacy.includes("idea")) {
+      return { catKey: "progetti", categoria: labelOf("progetti"), sottotipo: "Personale" };
+    }
+
+    return {
+      catKey: "progetti",
+      categoria: labelOf("progetti"),
+      sottotipo: String(item.sottotipo || item.tipo || "").trim()
+    };
   }
 
   let toastTimer = 0;
@@ -356,6 +452,11 @@
     const rawHtml = global.AdminEditor ? global.AdminEditor.getHtml() : ($("p-editor")?.innerHTML || "").trim();
     const isEmptyHtml = !rawHtml || rawHtml === "<br>" || rawHtml === "<p><br></p>";
 
+    const catKey = normalizeCatKey($("p-categoria")?.value) || "progetti";
+    const cats = getCategoriesConfig();
+    const categoriaLabel = (cats.find(c => c.key === catKey)?.label) || "Progetti";
+    const sottotipoVal = ($("p-sottotipo")?.value || "").trim();
+
     return {
       id: $("p-id").value.trim() || "preview-temp",
       bozza: $("p-bozza").checked,
@@ -365,10 +466,21 @@
       data: $("p-data").value.trim() || todayMMYYYY().mmYYYY,
       anno: $("p-anno").value.trim() || extractYearFromDate($("p-data").value) || todayMMYYYY().year,
       stato: $("p-stato").value || "Completato",
-      tipo: $("p-tipo").value,
+      categoria: categoriaLabel,
+      sottotipo: sottotipoVal,
+      tipo: sottotipoVal || categoriaLabel,
       tema: $("p-tema").value.trim(),
-      luogo: $("p-luogo").value.trim(),
-      strumenti: $("p-strumenti").value.trim(),
+      luogo: ($("p-luogo")?.value || "").trim(),
+      strumenti: ($("p-strumenti")?.value || "").trim(),
+      committente: ($("p-committente")?.value || "").trim(),
+      collaboratori: ($("p-collaboratori")?.value || "").trim(),
+      attrezzatura: ($("p-attrezzatura")?.value || "").trim(),
+      durata: ($("p-durata")?.value || "").trim(),
+      materiali: ($("p-materiali")?.value || "").trim(),
+      macchine: ($("p-macchine")?.value || "").trim(),
+      stack: ($("p-stack")?.value || "").trim(),
+      piattaforma: ($("p-piattaforma")?.value || "").trim(),
+      repoUrl: ($("p-repo-url")?.value || "").trim(),
 
       layout: state.layout || $("p-layout").value || "hero",
       contrastoFoto: $("p-contrasto").value,
@@ -404,8 +516,8 @@
         peso: d.peso,
         data: d.data
       })),
-      demoUrl: state.mode === "lab" ? $("p-demo-url").value.trim() : "",
-      codice: state.mode === "lab" ? $("p-codice").value : ""
+      demoUrl: catKey === "coding" || state.mode === "lab" ? ($("p-demo-url")?.value || "").trim() : "",
+      codice: catKey === "coding" || state.mode === "lab" ? ($("p-codice")?.value || "") : ""
     };
   }
 
@@ -414,8 +526,10 @@
       archivio: $("s-nav-archivio").value.trim() || DEFAULT_NAV_LABELS.archivio,
       progetti: $("s-nav-progetti").value.trim() || DEFAULT_NAV_LABELS.progetti,
       viaggi: $("s-nav-viaggi").value.trim() || DEFAULT_NAV_LABELS.viaggi,
-      lab: $("s-nav-lab").value.trim() || DEFAULT_NAV_LABELS.lab,
+      making: $("s-nav-making")?.value.trim() || DEFAULT_NAV_LABELS.making,
+      coding: $("s-nav-coding")?.value.trim() || DEFAULT_NAV_LABELS.coding,
       wip: $("s-nav-wip").value.trim() || DEFAULT_NAV_LABELS.wip,
+      portfolio: $("s-nav-portfolio")?.value.trim() || DEFAULT_NAV_LABELS.portfolio,
       cv: $("s-nav-cv").value.trim() || DEFAULT_NAV_LABELS.cv
     };
 
@@ -448,6 +562,7 @@
     FONT_STYLES,
     QUALITY_PRESETS,
     STATO_OPTIONS,
+    DEFAULT_CATEGORIES,
     DEFAULT_NAV_LABELS,
     state,
     $,
@@ -462,6 +577,10 @@
     todayMMYYYY,
     extractYearFromDate,
     normalizeStato,
+    normalizeCatKey,
+    getCategoriesConfig,
+    getSubtypesForCat,
+    resolveTaxonomy,
     showToast,
     loadGhConfig,
     saveGhConfig,
