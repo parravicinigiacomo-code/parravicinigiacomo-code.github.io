@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — ADMIN UI, SUB-TABS, MEDIA, POSTS, SITO & CV, PUBLISH
+   GIP-ARC — ADMIN UI, SUB-TABS, TASSONOMIA, MEDIA, POSTS, SITO & CV, PUBLISH
    File: js/admin/admin-ui.js
    ========================================================================== */
 
@@ -11,11 +11,61 @@
   const Editor = window.AdminEditor;
   const { state, $, esc, showToast } = Core;
 
-  /* ================= 1. POPOLAMENTO CONTROLLI ================= */
+  const MODE_TO_CAT = {
+    progetto: "progetti",
+    viaggio: "viaggi",
+    making: "making",
+    coding: "coding"
+  };
+
+  const CAT_TO_MODE = {
+    progetti: "progetto",
+    viaggi: "viaggio",
+    making: "making",
+    coding: "coding"
+  };
+
+  /* ================= 1. POPOLAMENTO CONTROLLI & TASSONOMIA ================= */
+  function populateCategorySelect(selectedKey) {
+    const sel = $("p-categoria");
+    if (!sel) return;
+    const cats = Core.getCategoriesConfig();
+    sel.innerHTML = cats.map(c => `<option value="${esc(c.key)}">${esc(c.label)}</option>`).join("");
+    const validKey = Core.normalizeCatKey(selectedKey) || "progetti";
+    sel.value = validKey;
+  }
+
+  function populateSubtypesSelect(catKey, desiredValue = "") {
+    const sel = $("p-sottotipo");
+    if (!sel) return;
+    const subs = Core.getSubtypesForCat(catKey);
+    const cleanDesired = String(desiredValue || "").trim();
+
+    const options = [`<option value="">— Nessuno —</option>`];
+    subs.forEach(st => {
+      options.push(`<option value="${esc(st)}">${esc(st)}</option>`);
+    });
+    if (cleanDesired && !subs.includes(cleanDesired)) {
+      options.push(`<option value="${esc(cleanDesired)}">${esc(cleanDesired)}</option>`);
+    }
+
+    sel.innerHTML = options.join("");
+    if (cleanDesired) {
+      sel.value = cleanDesired;
+    } else if (subs.length) {
+      sel.value = subs[0];
+    } else {
+      sel.value = "";
+    }
+  }
+
   function buildSelectsAndSwatches() {
     if (window.GIPARC_BRAND) {
       window.GIPARC_BRAND.mount("admin-brand-logo");
     }
+
+    populateCategorySelect("progetti");
+    populateSubtypesSelect("progetti");
 
     const fontOptions = Core.FONT_STYLES.map(f => `<option value="${f.id}">${f.label}</option>`).join("");
     $("p-font").innerHTML = fontOptions;
@@ -358,26 +408,17 @@
   }
 
   /* ================= 4. MODALITÀ, FORM & PUBBLICAZIONE ================= */
-  function setMode(mode, applyDefaultType = false) {
-    state.mode = mode;
+  function setMode(mode, applyDefaultCat = false) {
+    const safeMode = MODE_TO_CAT[mode] ? mode : "progetto";
+    state.mode = safeMode;
     $("mode-grid").querySelectorAll(".mode-btn").forEach(b => {
-      b.classList.toggle("is-active", b.dataset.mode === mode);
+      b.classList.toggle("is-active", b.dataset.mode === safeMode);
     });
-    if (applyDefaultType) {
-      if (mode === "viaggio") {
-        $("p-tipo").value = "Viaggio";
-        $("p-globe-enabled").checked = true;
-      } else if (mode === "progetto") {
-        $("p-tipo").value = "Progetto Uni";
-        $("p-globe-enabled").checked = false;
-      } else if (mode === "lab") {
-        $("p-tipo").value = "Codice / App";
-        $("p-globe-enabled").checked = false;
-      } else if (mode === "wip") {
-        $("p-tipo").value = "Idea / WIP";
-        $("p-stato").value = "Work in Progress";
-        $("p-globe-enabled").checked = false;
-      }
+    if (applyDefaultCat) {
+      const catKey = MODE_TO_CAT[safeMode];
+      $("p-categoria").value = catKey;
+      populateSubtypesSelect(catKey);
+      $("p-globe-enabled").checked = catKey === "viaggi";
     }
     Preview.updateConditionalPanels();
     Preview.renderPostPreview(true);
@@ -400,8 +441,16 @@
     $("p-anno").value = year;
     $("p-stato").value = "Completato";
     $("p-tema").value = "";
-    $("p-luogo").value = "";
-    $("p-strumenti").value = "";
+
+    // Reset metadati dinamici
+    [
+      "p-luogo", "p-strumenti", "p-committente", "p-collaboratori",
+      "p-attrezzatura", "p-durata", "p-materiali", "p-macchine",
+      "p-stack", "p-piattaforma", "p-repo-url"
+    ].forEach(id => {
+      if ($(id)) $(id).value = "";
+    });
+
     $("p-contrasto").value = "light";
     $("p-font").value = "italic-light";
     $("p-anim").value = "none";
@@ -436,6 +485,8 @@
 
   function loadPostIntoEditor(item) {
     state.isEditingExisting = true;
+    const tax = Core.resolveTaxonomy(item);
+
     $("p-id").value = item.id || "";
     $("p-bozza").checked = Boolean(item.bozza);
     $("p-titolo").value = item.titolo || "";
@@ -444,10 +495,23 @@
     $("p-data").value = item.data || Core.todayMMYYYY().mmYYYY;
     $("p-anno").value = item.anno || Core.extractYearFromDate(item.data) || Core.todayMMYYYY().year;
     $("p-stato").value = Core.normalizeStato(item.stato);
-    $("p-tipo").value = item.tipo || "Progetto Uni";
+
+    populateCategorySelect(tax.catKey);
+    populateSubtypesSelect(tax.catKey, tax.sottotipo);
     $("p-tema").value = item.tema || "";
+
+    // Metadati dinamici (con fallback leggero da item.strumenti per post legacy)
     $("p-luogo").value = item.luogo || "";
     $("p-strumenti").value = item.strumenti || "";
+    $("p-committente").value = item.committente || "";
+    $("p-collaboratori").value = item.collaboratori || "";
+    $("p-attrezzatura").value = item.attrezzatura || (tax.catKey === "viaggi" ? (item.strumenti || "") : "");
+    $("p-durata").value = item.durata || "";
+    $("p-materiali").value = item.materiali || "";
+    $("p-macchine").value = item.macchine || "";
+    $("p-stack").value = item.stack || (tax.catKey === "coding" ? (item.strumenti || "") : "");
+    $("p-piattaforma").value = item.piattaforma || "";
+    $("p-repo-url").value = item.repoUrl || "";
 
     setLayoutChoice(item.layout || "hero", false);
     $("p-contrasto").value = item.contrastoFoto || "light";
@@ -496,12 +560,9 @@
     const existingPin = state.viaggiPins.find(p => (p.linkArchivio || "").includes(item.id));
     $("p-lat").value = existingPin ? String(existingPin.lat) : "";
     $("p-lng").value = existingPin ? String(existingPin.lng) : "";
-    $("p-globe-enabled").checked = Boolean(existingPin || item.tipo === "Viaggio");
+    $("p-globe-enabled").checked = Boolean(existingPin || tax.catKey === "viaggi");
 
-    const detectedMode =
-      item.tipo === "Viaggio" ? "viaggio" :
-      (["Codice / App", "Making"].includes(item.tipo) || item.demoUrl || item.codice) ? "lab" :
-      item.tipo === "Idea / WIP" ? "wip" : "progetto";
+    const detectedMode = CAT_TO_MODE[tax.catKey] || "progetto";
 
     syncEditingContextUI(item.titolo);
     renderGalleryUI();
@@ -653,7 +714,8 @@
       if (status === "published" && item.bozza) return false;
       if (status === "draft" && !item.bozza) return false;
       if (q) {
-        const hay = `${item.titolo} ${item.tipo} ${item.tema} ${item.data} ${item.luogo}`.toLowerCase();
+        const tax = Core.resolveTaxonomy(item);
+        const hay = `${item.titolo} ${tax.categoria} ${tax.sottotipo} ${item.tema} ${item.stato} ${item.data} ${item.luogo}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -668,6 +730,12 @@
     container.innerHTML = list.map(item => {
       const colObj = Core.KANAL_COLORS.find(c => c.id === item.colore) || Core.KANAL_COLORS[11];
       const realIdx = state.archivio.indexOf(item);
+      const tax = Core.resolveTaxonomy(item);
+      const statoNorm = Core.normalizeStato(item.stato);
+      const metaParts = [item.data, tax.categoria, tax.sottotipo, item.tema].filter(Boolean);
+      if (statoNorm !== "Completato") metaParts.push(statoNorm);
+      if (item.animazione && item.animazione !== "none") metaParts.push(`anim: ${item.animazione}`);
+
       return `
         <div class="post-row">
           <span class="post-row-dot" style="background:${colObj.hex};" title="${colObj.label}"></span>
@@ -678,7 +746,7 @@
               ${item.bozza ? `<span class="draft-tag">Bozza</span>` : ""}
             </div>
             <div class="post-row-meta">
-              ${esc(item.data)} · ${esc(item.tipo)}${item.tema ? " · " + esc(item.tema) : ""}${item.animazione && item.animazione !== "none" ? " · anim: " + esc(item.animazione) : ""}
+              ${metaParts.map(esc).join(" · ")}
             </div>
           </div>
           <div class="post-row-actions">
@@ -769,8 +837,10 @@
     $("s-nav-archivio").value = nav.archivio;
     $("s-nav-progetti").value = nav.progetti;
     $("s-nav-viaggi").value = nav.viaggi;
-    $("s-nav-lab").value = nav.lab;
+    if ($("s-nav-making")) $("s-nav-making").value = nav.making;
+    if ($("s-nav-coding")) $("s-nav-coding").value = nav.coding;
     $("s-nav-wip").value = nav.wip;
+    if ($("s-nav-portfolio")) $("s-nav-portfolio").value = nav.portfolio;
     $("s-nav-cv").value = nav.cv;
 
     populateFeaturedSelect();
@@ -964,22 +1034,22 @@
       Preview.renderPostPreview();
     });
 
-    // Sincronizza Tipo -> Mappamondo & Lab
-    $("p-tipo").addEventListener("change", (e) => {
-      const val = e.target.value;
-      if (val === "Viaggio") {
-        state.mode = "viaggio";
-        if (!state.isEditingExisting) $("p-globe-enabled").checked = true;
-      } else if (val === "Codice / App" || val === "Making") {
-        state.mode = "lab";
-      } else if (val === "Idea / WIP") {
-        state.mode = "wip";
-      } else {
-        state.mode = "progetto";
+    // Cambio Categoria -> aggiorna Sottotipi dinamici, campi metadati e Mappamondo
+    $("p-categoria").addEventListener("change", (e) => {
+      const catKey = Core.normalizeCatKey(e.target.value) || "progetti";
+      populateSubtypesSelect(catKey);
+      state.mode = CAT_TO_MODE[catKey] || "progetto";
+      $("mode-grid").querySelectorAll(".mode-btn").forEach(b => {
+        b.classList.toggle("is-active", b.dataset.mode === state.mode);
+      });
+      if (!state.isEditingExisting) {
+        $("p-globe-enabled").checked = catKey === "viaggi";
       }
+      Preview.updateConditionalPanels();
       Preview.renderPostPreview(true);
     });
 
+    $("p-sottotipo").addEventListener("change", () => Preview.renderPostPreview(true));
     $("p-globe-enabled").addEventListener("change", () => Preview.updateConditionalPanels());
 
     // Slider 60fps fluidi senza ricostruire la preview
@@ -1001,11 +1071,14 @@
       });
     });
 
-    // Campi generali live
+    // Campi generali live (inclusi tutti i metadati dinamici per categoria)
     const postLiveIds = [
       "p-titolo", "p-no-translate", "p-sottotitolo", "p-anno", "p-stato", "p-tema",
-      "p-luogo", "p-strumenti", "p-contrasto", "p-font", "p-anim",
-      "p-anim-mode", "p-anim-detail", "p-ratio", "p-cover-caption"
+      "p-luogo", "p-strumenti", "p-committente", "p-collaboratori",
+      "p-attrezzatura", "p-durata", "p-materiali", "p-macchine",
+      "p-stack", "p-piattaforma", "p-repo-url",
+      "p-contrasto", "p-font", "p-anim", "p-anim-mode", "p-anim-detail",
+      "p-ratio", "p-cover-caption"
     ];
     postLiveIds.forEach(id => {
       const el = $(id);
@@ -1052,7 +1125,7 @@
 
     [
       "s-nome", "s-citta", "s-email", "s-hero-eyebrow", "s-footer-left", "s-footer-right", "s-intro",
-      "s-nav-archivio", "s-nav-progetti", "s-nav-viaggi", "s-nav-lab", "s-nav-wip", "s-nav-cv",
+      "s-nav-archivio", "s-nav-progetti", "s-nav-viaggi", "s-nav-making", "s-nav-coding", "s-nav-wip", "s-nav-portfolio", "s-nav-cv",
       "s-feat-id", "s-feat-label", "s-feat-layout", "s-feat-font", "s-feat-ratio", "s-feat-abstract",
       "s-cv-attivo", "cv-intro", "cv-pdf-url", "cv-pdf-data", "cv-pdf-peso"
     ].forEach(id => {
