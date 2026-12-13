@@ -712,11 +712,16 @@
         }
       }
 
+      const gekoOn = global.GiparcGeko ? global.GiparcGeko.getConfig(cfg).enabled : true;
+      const gekoBadgeHTML = (gekoOn && global.GiparcGeko)
+        ? `<div class="adm-preview-geko-badge" aria-hidden="true">${global.GiparcGeko.buildGekoSVG()}</div>`
+        : "";
+
       vp.innerHTML = `
         ${fakeTopbar}
         <section class="archive-hero">
           <div class="archive-hero-grid">
-            <div style="width:100%;max-width:560px;">${brandSvg}</div>
+            <div class="archive-hero-logo-slot" style="width:100%;max-width:560px;position:relative;">${brandSvg}${gekoBadgeHTML}</div>
             <div class="archive-hero-copy">
               <div class="archive-eyebrow">${esc(eyebrow)}</div>
               <p class="intro-text">${esc(cfg.intro_it)}</p>

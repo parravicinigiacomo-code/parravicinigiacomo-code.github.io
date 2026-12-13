@@ -1,7 +1,8 @@
 /* ==========================================================================
-   GIP-ARC — GESTORE GEKO & FUMETTI IN STUDIO ADMIN (js/admin/admin-geko.js)
-   Permette di attivare/disattivare il Geko in Archivio, gestire i pensieri
-   del fumetto (testo, emoji/simboli, vettori animati) e ripristinare i default.
+   GIP-ARC — GESTORE GEKO NPC v2 & FUMETTI IN STUDIO ADMIN (js/admin/admin-geko.js)
+   Permette di attivare/disattivare il Geko in Archivio, scegliere l'umore
+   iniziale al risveglio (Auto o uno dei 4 mood), gestire frasi/emoji/vettori
+   e vedere in anteprima la sagoma procedurale v2.
    ========================================================================== */
 
 (function (global) {
@@ -20,17 +21,21 @@
     const cfg = Core.state.siteConfig;
     const normalized = Geko
       ? Geko.getConfig(cfg)
-      : { enabled: true, thoughtsEnabled: true, thoughts: [] };
+      : { enabled: true, thoughtsEnabled: true, defaultMood: "auto", thoughts: [] };
+
+    const validMoods = (Geko && Geko.VALID_MOODS) || ["auto", "quieto", "curioso", "giocoso", "scatenato"];
 
     if (!cfg.geko || typeof cfg.geko !== "object") {
       cfg.geko = {
         enabled: normalized.enabled,
         thoughtsEnabled: normalized.thoughtsEnabled,
+        defaultMood: normalized.defaultMood || "auto",
         thoughts: normalized.thoughts.map(t => ({ ...t }))
       };
     } else {
       cfg.geko.enabled = cfg.geko.enabled !== false;
       cfg.geko.thoughtsEnabled = cfg.geko.thoughtsEnabled !== false;
+      cfg.geko.defaultMood = validMoods.includes(cfg.geko.defaultMood) ? cfg.geko.defaultMood : "auto";
       if (!Array.isArray(cfg.geko.thoughts)) {
         cfg.geko.thoughts = normalized.thoughts.map(t => ({ ...t }));
       }
@@ -49,20 +54,22 @@
     const gCfg = ensureGekoState();
     const list = gCfg.thoughts || [];
     const activeThought = list.length ? list[previewIdx % list.length] : null;
+    const moodDefs = (Geko && Geko.MOOD_DEFS) || {};
+    const mDef = moodDefs[gCfg.defaultMood] || { label: "Auto", desc: "Emozioni dinamiche" };
 
     stage.innerHTML = `
       <div style="display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:14px;">
-          <div style="width:46px;height:62px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #e0e0dc;border-radius:12px;padding:4px;opacity:${gCfg.enabled ? "1" : "0.35"};">
+          <div style="width:54px;height:66px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #e0e0dc;border-radius:12px;padding:5px;opacity:${gCfg.enabled ? "1" : "0.35"};">
             ${Geko ? Geko.buildGekoSVG() : "🦎"}
           </div>
           <div style="display:flex;flex-direction:column;gap:4px;">
             <div style="font-size:0.74rem;font-family:'IBM Plex Mono',monospace;color:var(--muted);">
-              ${gCfg.enabled ? "Attivo accanto alla C di GIP-ARC" : "Disattivato sul sito pubblico"}
+              ${gCfg.enabled ? `Attivo sotto la "C" · Umore risveglio: ${mDef.label}` : "Disattivato sul sito pubblico"}
             </div>
             ${gCfg.thoughtsEnabled && activeThought && Geko
               ? `<div style="display:inline-flex;align-items:center;gap:8px;">${Geko.renderThoughtContentHTML(activeThought)}</div>`
-              : `<div style="font-size:0.76rem;color:var(--muted);">Fumetto disattivo o vuoto</div>`}
+              : `<div style="font-size:0.76rem;color:var(--muted);">Fumetti ed emote disattivati (solo animazione corpo)</div>`}
           </div>
         </div>
         ${list.length > 1 ? `<button type="button" class="adm-btn is-sm" id="geko-next-preview">Prossimo fumetto →</button>` : ""}
@@ -85,6 +92,18 @@
     const { esc } = Core;
     const gCfg = ensureGekoState();
     const vectors = (Geko && Geko.VECTOR_CATALOG) || [];
+    const moodDefs = (Geko && Geko.MOOD_DEFS) || {
+      auto:      { label: "Auto", desc: "Emozioni dinamiche (con riordino autonomo)" },
+      quieto:    { label: "Quieto", desc: "Calmo, non sposta nulla" },
+      curioso:   { label: "Curioso", desc: "Esplora e annusa senza disordine" },
+      giocoso:   { label: "Giocoso", desc: "Scatti agili e insegue il cursore" },
+      scatenato: { label: "Scatenato", desc: "Scompiglia titoli e card" }
+    };
+
+    const moodOptionsHTML = Object.keys(moodDefs).map(k => {
+      const m = moodDefs[k];
+      return `<option value="${esc(k)}" ${gCfg.defaultMood === k ? "selected" : ""}>${esc(m.label)} — ${esc(m.desc)}</option>`;
+    }).join("");
 
     const rowsHTML = gCfg.thoughts.length
       ? gCfg.thoughts.map((t, idx) => {
@@ -92,7 +111,7 @@
             ? `<select class="adm-select" data-geko-val="${idx}" style="padding:5px 8px;font-size:0.78rem;">
                 ${vectors.map(v => `<option value="${esc(v.id)}" ${t.value === v.id ? "selected" : ""}>${esc(v.label)}</option>`).join("")}
                </select>`
-            : `<input type="text" class="adm-input" data-geko-val="${idx}" autocomplete="off" style="padding:5px 8px;font-size:0.78rem;" value="${esc(t.value)}" placeholder="${t.type === "emoji" ? "Es. ☀️ 📐 🦎" : "Scrivi un pensiero del Geko..."}">`;
+            : `<input type="text" class="adm-input" data-geko-val="${idx}" autocomplete="off" data-lpignore="true" style="padding:5px 8px;font-size:0.78rem;" value="${esc(t.value)}" placeholder="${t.type === "emoji" ? "Es. ☀️ 📐 🦎" : "Scrivi una frase del Geko..."}">`;
 
           return `
             <div style="display:grid;grid-template-columns:112px 1fr auto auto auto;gap:6px;align-items:center;padding:6px 8px;border:1px solid #e4e4e0;border-radius:10px;background:#fff;">
@@ -108,26 +127,32 @@
             </div>
           `;
         }).join("")
-      : `<div style="font-size:0.78rem;color:var(--muted);padding:6px 0;">Nessun pensiero nel fumetto. Aggiungine uno qui sotto.</div>`;
+      : `<div style="font-size:0.78rem;color:var(--muted);padding:6px 0;">Nessuna voce personalizzata. Aggiungine una qui sotto.</div>`;
 
     containerEl.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;flex-direction:column;gap:8px;">
           <label class="switch-label" style="padding:9px 12px;background:#fafaf8;border:1px solid #e2e2dc;border-radius:10px;">
             <input type="checkbox" id="geko-enabled-chk" ${gCfg.enabled ? "checked" : ""}>
-            <span>Attiva Geko Easter Egg in Archivio (esce dalla "C" di GIP-ARC · doppio clic per correre)</span>
+            <span>Attiva Geko NPC in Archivio (esce silenzioso da sotto la "C" · doppio clic/tap per svegliarlo)</span>
           </label>
           <label class="switch-label" style="padding:9px 12px;background:#fafaf8;border:1px solid #e2e2dc;border-radius:10px;">
             <input type="checkbox" id="geko-thoughts-chk" ${gCfg.thoughtsEnabled ? "checked" : ""}>
-            <span>Mostra fumetti di pensiero animati</span>
+            <span>Mostra fumetti ed emoji/vettori volanti (solo quando l'Easter Egg è sveglio)</span>
           </label>
+          <div style="display:flex;flex-direction:column;gap:5px;padding:9px 12px;background:#fafaf8;border:1px solid #e2e2dc;border-radius:10px;">
+            <label for="geko-default-mood" style="font-size:0.76rem;font-weight:700;color:#222;">Umore iniziale al risveglio (cambiabile anche dal visitatore nell'HUD)</label>
+            <select class="adm-select" id="geko-default-mood" style="padding:6px 9px;font-size:0.8rem;">
+              ${moodOptionsHTML}
+            </select>
+          </div>
         </div>
 
         <div id="geko-admin-preview-box" style="padding:12px;border:1px dashed #d5d5cf;border-radius:12px;background:#fbfbf9;"></div>
 
         <div style="display:flex;flex-direction:column;gap:6px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <span style="font-size:0.78rem;font-weight:700;">Voci del fumetto (${gCfg.thoughts.length})</span>
+            <span style="font-size:0.78rem;font-weight:700;">Frasi fumetto & Emote volanti (${gCfg.thoughts.length})</span>
             <button type="button" class="adm-btn is-sm" id="geko-reset-btn">Ripristina predefiniti</button>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;max-height:290px;overflow-y:auto;padding-right:2px;">
@@ -142,7 +167,7 @@
             <option value="vector">Vettore</option>
           </select>
           <div id="geko-add-val-slot">
-            <input type="text" class="adm-input" id="geko-add-val" autocomplete="off" style="padding:6px 9px;font-size:0.8rem;" placeholder="Nuova frase per il fumetto...">
+            <input type="text" class="adm-input" id="geko-add-val" autocomplete="off" data-lpignore="true" style="padding:6px 9px;font-size:0.8rem;" placeholder="Nuova frase per il fumetto...">
           </div>
           <button type="button" class="adm-btn is-sm is-primary" id="geko-add-btn">+ Aggiungi</button>
         </div>
@@ -159,6 +184,12 @@
 
     containerEl.querySelector("#geko-thoughts-chk").addEventListener("change", (e) => {
       gCfg.thoughtsEnabled = e.target.checked;
+      renderMiniPreview();
+      notify();
+    });
+
+    containerEl.querySelector("#geko-default-mood").addEventListener("change", (e) => {
+      gCfg.defaultMood = e.target.value || "auto";
       renderMiniPreview();
       notify();
     });
@@ -228,7 +259,7 @@
           ${vectors.map(v => `<option value="${esc(v.id)}">${esc(v.label)}</option>`).join("")}
         </select>`;
       } else {
-        addValSlot.innerHTML = `<input type="text" class="adm-input" id="geko-add-val" autocomplete="off" style="padding:6px 9px;font-size:0.8rem;" placeholder="${t === "emoji" ? "Incolla emoji o simboli (es. ☀️)" : "Nuova frase per il fumetto..."}">`;
+        addValSlot.innerHTML = `<input type="text" class="adm-input" id="geko-add-val" autocomplete="off" data-lpignore="true" style="padding:6px 9px;font-size:0.8rem;" placeholder="${t === "emoji" ? "Incolla emoji o simboli (es. ☀️)" : "Nuova frase per il fumetto..."}">`;
       }
     };
     addTypeSel.addEventListener("change", syncAddInput);

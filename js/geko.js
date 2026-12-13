@@ -1,11 +1,52 @@
 /* ==========================================================================
-   GIP-ARC — MOTORE GEKO NPC (SHAPE DEFINITA, SILENT IDLE, CAOS & CROSS-PAGE)
+   GIP-ARC — MOTORE PROCEDURALE GEKO NPC v2
+   Spina dorsale a 24 vertebre + cinematica inversa (IK) + trotto diagonale,
+   3 polpastrelli tondi per zampa (shape emoji reference), lingua rosso Kanal,
+   battito ciglia, 4 mood emotivi + Auto (con riordino autonomo "bambino sgridato"),
+   idle 100% silenzioso accanto alla "C" di GIP-ARC e follow cross-sezione.
    File: js/geko.js
    ========================================================================== */
 
 (function (global) {
   "use strict";
 
+  const NS = "http://www.w3.org/2000/svg";
+  const TAU = Math.PI * 2;
+
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+  const f = (v) => Math.round(v * 100) / 100;
+  const angDiff = (a, b) => {
+    let d = (b - a) % TAU;
+    if (d > Math.PI) d -= TAU;
+    if (d < -Math.PI) d += TAU;
+    return d;
+  };
+  const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+  const outCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+  function mk(tag, attrs, parent) {
+    const el = document.createElementNS(NS, tag);
+    for (const k in attrs) {
+      if (Object.prototype.hasOwnProperty.call(attrs, k)) {
+        el.setAttribute(k, attrs[k]);
+      }
+    }
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+
+  function esc(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /* ================= ORDINE SEZIONI NAVBAR (PER FOLLOW CROSS-SEZIONE) ================= */
   const ROUTE_ORDER = {
     archivio: 0,
     progetti: 1,
@@ -17,6 +58,7 @@
     cv: 7
   };
 
+  /* ================= CATALOGO VETTORI & PENSIERI DEFAULT (COMPATIBILE ADMIN) ================= */
   const VECTOR_CATALOG = [
     {
       id: "sun",
@@ -84,33 +126,65 @@
   ];
 
   const DEFAULT_THOUGHTS = [
+    { type: "text",   value: "Questa pagina aveva bisogno di movimento." },
     { type: "vector", value: "sun" },
-    { type: "text",   value: "Ops, era dritto questo?" },
+    { type: "text",   value: "Ops, era dritto questo titolo?" },
     { type: "emoji",  value: "🦎" },
     { type: "vector", value: "ruler" },
     { type: "text",   value: "Scala 1:100 o 1:50?" },
-    { type: "emoji",  value: "💥" },
+    { type: "emoji",  value: "✨" },
     { type: "vector", value: "bulb" },
-    { type: "text",   value: "Sposto tutto io!" },
+    { type: "text",   value: "Qui sopra si sta caldino!" },
     { type: "vector", value: "cube" },
     { type: "emoji",  value: "📐" },
     { type: "vector", value: "coffee" },
-    { type: "text",   value: "Render al 99%..." }
+    { type: "text",   value: "Sto solo ispezionando le tavole…" }
   ];
+
+  const MOOD_DEFS = {
+    auto:      { id: "auto",      label: "Auto",      dot: "#e6e72a", desc: "Emozioni dinamiche" },
+    quieto:    { id: "quieto",    label: "Quieto",    dot: "#81d4e6", desc: "Calmo, non sposta nulla" },
+    curioso:   { id: "curioso",   label: "Curioso",   dot: "#8fc74a", desc: "Esplora e annusa" },
+    giocoso:   { id: "giocoso",   label: "Giocoso",   dot: "#f29f38", desc: "Insegue e scatta" },
+    scatenato: { id: "scatenato", label: "Scatenato", dot: "#c7413d", desc: "Scompiglia la pagina" }
+  };
+
+  const VALID_MOODS = ["auto", "quieto", "curioso", "giocoso", "scatenato"];
+
+  const BUILTIN_LINES = {
+    greetings: [
+      "Ehi, mi hai svegliato!",
+      "Finalmente! Sotto la C faceva ombra…",
+      "Pronto a fare un giro!"
+    ],
+    reactions: [
+      "Ahi, la coda no!",
+      "Solletico!",
+      "Mi hai preso!",
+      "Ehi! Sto ispezionando!"
+    ],
+    tidyStart: [
+      "Ok ok… rimetto a posto i giocattoli.",
+      "Scusa il disordine, sistemo io!",
+      "Raddrizzo tutto, promesso…"
+    ],
+    tidyStep: [
+      "Ecco, questo andava qui.",
+      "Dritto al millimetro.",
+      "Come nuovo!"
+    ],
+    goodbyes: [
+      "Ok ok, torno sotto la C!",
+      "Rimetto tutto in ordine e vado a scaldarmi."
+    ]
+  };
 
   const DEFAULT_CONFIG = {
     enabled: true,
     thoughtsEnabled: true,
+    defaultMood: "auto",
     thoughts: DEFAULT_THOUGHTS
   };
-
-  function esc(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
 
   function getConfig(siteCfg) {
     const base = siteCfg || global.SITE_CONFIG || {};
@@ -118,86 +192,17 @@
     const list = Array.isArray(raw.thoughts) && raw.thoughts.length
       ? raw.thoughts.filter(t => t && String(t.value || "").trim())
       : DEFAULT_THOUGHTS;
+    const defMood = VALID_MOODS.includes(raw.defaultMood) ? raw.defaultMood : "auto";
 
     return {
       enabled: raw.enabled !== false,
       thoughtsEnabled: raw.thoughtsEnabled !== false,
+      defaultMood: defMood,
       thoughts: list.map(t => ({
         type: ["text", "emoji", "vector"].includes(t.type) ? t.type : "text",
         value: String(t.value || "").trim()
       }))
     };
-  }
-
-  /* Sagoma SVG ultra-definita fedele alla shape di riferimento (emoji WhatsApp):
-     testa a goccia leggermente appuntita, 4 zampe con gomiti/ginocchia piegati e
-     4 ditina a ventaglio, corpo sinuoso e grande coda affusolata a ricciolo verso l'alto */
-  function buildGekoSVG() {
-    return `
-      <svg class="geko-svg" viewBox="0 0 124 152" aria-hidden="true">
-        <!-- Zampa anteriore sinistra (gomito piegato verso l'alto + 4 ditina) -->
-        <g class="geko-leg geko-leg-fl" style="transform-origin: 42px 51px;">
-          <path class="geko-fill" d="M 43 47 C 35 50, 29 53, 25 51 C 22 49, 20 44, 17.5 39 L 13 42 C 16 49, 20 56, 26.5 57.5 C 32.5 59, 38.5 55.5, 44 53 Z"/>
-          <path class="geko-fill" d="M 15.5 41 L 7.5 41.8 A 2.2 2.2 0 1 1 7.8 37.5 L 15 38 Z"/>
-          <path class="geko-fill" d="M 15 39 L 9.5 32.5 A 2.2 2.2 0 1 1 13.1 29.8 L 17.5 36.8 Z"/>
-          <path class="geko-fill" d="M 16.5 38 L 16.8 29.5 A 2.2 2.2 0 1 1 21.1 29.9 L 19.6 38 Z"/>
-          <path class="geko-fill" d="M 18.2 39 L 23.2 32.8 A 2.1 2.1 0 1 1 26.4 35.6 L 20.5 41 Z"/>
-          <circle class="geko-fill" cx="16.4" cy="39.6" r="4.2"/>
-        </g>
-
-        <!-- Zampa anteriore destra (gomito piegato verso l'alto + 4 ditina) -->
-        <g class="geko-leg geko-leg-fr" style="transform-origin: 55px 48px;">
-          <path class="geko-fill" d="M 54 45 C 62 46, 68 46.5, 71.5 43.5 C 74 41.2, 75.2 36.5, 76.5 31.5 L 81.8 33.2 C 80.2 40.5, 78 47.5, 72.2 50.8 C 66.8 53.8, 60.5 52, 54 51 Z"/>
-          <path class="geko-fill" d="M 77.5 33.2 L 71.5 27.5 A 2.1 2.1 0 1 1 74.6 24.4 L 79.8 30.8 Z"/>
-          <path class="geko-fill" d="M 79 31.8 L 78.8 23.5 A 2.2 2.2 0 1 1 83.2 23.6 L 82 31.8 Z"/>
-          <path class="geko-fill" d="M 80.5 32.6 L 85.8 26.2 A 2.2 2.2 0 1 1 89.2 29.1 L 83 34.8 Z"/>
-          <path class="geko-fill" d="M 81.2 34.4 L 89 32.8 A 2.1 2.1 0 1 1 89.8 37.1 L 81.8 37.4 Z"/>
-          <circle class="geko-fill" cx="79.5" cy="33.4" r="4.2"/>
-        </g>
-
-        <!-- Zampa posteriore sinistra (ginocchio piegato verso il basso + 4 ditina) -->
-        <g class="geko-leg geko-leg-bl" style="transform-origin: 43px 83px;">
-          <path class="geko-fill" d="M 44 79 C 35.5 79.5, 29 81, 25.5 85.5 C 22.8 89, 23 95.5, 24.2 102 L 30 101.2 C 29.2 95.5, 29.2 90.8, 31.2 88.8 C 33.8 86.2, 39 86, 45 86 Z"/>
-          <path class="geko-fill" d="M 26 100.5 L 18.2 101.8 A 2.1 2.1 0 1 0 19.1 106 L 26.8 103.8 Z"/>
-          <path class="geko-fill" d="M 26.2 102 L 21.5 109.2 A 2.2 2.2 0 1 0 25.2 111.5 L 29 103.8 Z"/>
-          <path class="geko-fill" d="M 27.6 102.5 L 28.4 111 A 2.2 2.2 0 1 0 32.8 110.4 L 30.6 102 Z"/>
-          <path class="geko-fill" d="M 29.2 101.6 L 34.8 107.6 A 2.1 2.1 0 1 0 37.9 104.6 L 31.4 99.6 Z"/>
-          <circle class="geko-fill" cx="27.4" cy="101.6" r="4.3"/>
-        </g>
-
-        <!-- Zampa posteriore destra (ginocchio piegato verso destra-basso + 4 ditina) -->
-        <g class="geko-leg geko-leg-br" style="transform-origin: 60px 80px;">
-          <path class="geko-fill" d="M 59 77 C 66.5 74.5, 73 73, 77 76.5 C 80.5 79.5, 82.5 85.5, 84.5 91.5 L 79 93.4 C 77.2 88, 75.5 83.2, 73.2 81.8 C 70.5 80.2, 65.2 82.2, 60 84 Z"/>
-          <path class="geko-fill" d="M 80.8 92.2 L 77.5 100.2 A 2.1 2.1 0 1 0 81.5 101.8 L 83.8 93.4 Z"/>
-          <path class="geko-fill" d="M 82 92.6 L 84.8 101 A 2.2 2.2 0 1 0 88.9 99.5 L 85 91.6 Z"/>
-          <path class="geko-fill" d="M 83.2 91.8 L 90.4 96.8 A 2.2 2.2 0 1 0 92.9 93.2 L 85.2 89.2 Z"/>
-          <path class="geko-fill" d="M 83.4 90 L 91.6 89.6 A 2.1 2.1 0 1 0 91.2 85.4 L 83.2 87 Z"/>
-          <circle class="geko-fill" cx="82.2" cy="91.8" r="4.3"/>
-        </g>
-
-        <!-- Grande coda affusolata a curva J verso destra e verso l'alto (firma della shape) -->
-        <g class="geko-tail" style="transform-origin: 53px 86px;">
-          <path class="geko-fill" d="M 43 85 C 47.5 113, 62 138.5, 87.5 140.5 C 110.5 142.3, 121.5 121.5, 114.5 96.5 C 110.5 82.5, 105.5 72.5, 103.5 60.5 C 103.2 58.6, 100.8 58.8, 100.4 60.8 C 98.4 72.5, 101.2 84.5, 103.8 97.5 C 107.2 114.8, 99.5 127.6, 86.2 126.6 C 71.5 125.4, 62.5 106.5, 61 83.5 Z"/>
-        </g>
-
-        <!-- Corpo sinuoso continuo collo -> dorso -> fianchi -->
-        <g class="geko-torso-group">
-          <path class="geko-fill" d="M 42 38 C 40 46, 38.2 56, 39.2 68.5 C 40 77.5, 42.2 84.5, 44.5 89 L 60.8 87 C 62.2 80.5, 62.5 71.5, 60.2 60.5 C 58.2 51, 55.2 43.5, 53 37.5 Z"/>
-        </g>
-
-        <!-- Testa a goccia con muso affusolato e occhi laterali espressivi -->
-        <g class="geko-head" style="transform-origin: 47.5px 38px;">
-          <path class="geko-fill" d="M 45.2 7.5 C 46.8 6.2, 48.8 6.4, 50.2 7.8 C 56.5 13.8, 62.2 21.8, 61.5 29.8 C 60.8 36.8, 54.8 41.2, 47.5 41.2 C 40.2 41.2, 34.4 36.6, 33.8 29.6 C 33.1 21.6, 38.8 13.6, 45.2 7.5 Z"/>
-          <!-- Sporgenza laterale morbida degli occhi -->
-          <circle class="geko-fill" cx="35.8" cy="22.8" r="4.6"/>
-          <circle class="geko-fill" cx="59.2" cy="22.8" r="4.6"/>
-          <circle class="geko-eye-white" cx="36.2" cy="22.4" r="2.7"/>
-          <circle class="geko-eye-white" cx="58.8" cy="22.4" r="2.7"/>
-          <circle class="geko-eye-pupil" cx="36.5" cy="21.9" r="1.45"/>
-          <circle class="geko-eye-pupil" cx="58.5" cy="21.9" r="1.45"/>
-        </g>
-      </svg>
-    `;
   }
 
   function renderThoughtContentHTML(thought) {
@@ -212,162 +217,833 @@
     return `<div class="geko-thought-cloud">${esc(thought.value)}</div>`;
   }
 
-  /* ================= STATO RUNTIME SINGLETON ================= */
+  /* ==========================================================================
+     ANATOMIA & MOTORE PROCEDURALE (SPINA 24 NODI + IK ZAMPE + 3 DITA TONDE)
+     Calibrato sulla shape di riferimento: testa ampia a goccia, collo morbido,
+     pancia piena, lunga coda arricciata a J, 3 polpastrelli tondi per zampa,
+     occhi laterali espressivi con palpebra e lingua biforcuta Rosso Kanal.
+     ========================================================================== */
+  const N = 24;
+  const SEG = 5.35;
+  const HEAD = 2;
+  const TAIL0 = 11;
+  const CRUISE = 152;
+
+  // Semilarghezza lungo la spina [0..1] fedele alla reference
+  const WK = [
+    [0.00, 3.3],
+    [0.035, 6.8],
+    [0.085, 10.1],
+    [0.125, 9.7],
+    [0.175, 6.1],
+    [0.22, 7.7],
+    [0.30, 10.3],
+    [0.36, 10.7],
+    [0.42, 9.0],
+    [0.48, 7.0],
+    [0.58, 5.3],
+    [0.70, 3.8],
+    [0.82, 2.45],
+    [0.92, 1.35],
+    [1.00, 0.55]
+  ];
+
+  const WIDTH = Array.from({ length: N }, (_, i) => {
+    const t = i / (N - 1);
+    for (let k = 1; k < WK.length; k++) {
+      if (t <= WK[k][0]) {
+        const a = WK[k - 1];
+        const b = WK[k];
+        return lerp(a[1], b[1], (t - a[0]) / (b[0] - a[0]));
+      }
+    }
+    return WK[WK.length - 1][1];
+  });
+
+  // 4 zampe in trotto diagonale (group 0: FL+HR, group 1: FR+HL)
+  const LEGS = [
+    { idx: 5,  side: -1, fwd: 9.2,  lat: 16.5, l1: 10.4, l2: 11.4, group: 0 },
+    { idx: 5,  side:  1, fwd: 9.2,  lat: 16.5, l1: 10.4, l2: 11.4, group: 1 },
+    { idx: 10, side: -1, fwd: -5.2, lat: 16.2, l1: 11.2, l2: 12.8, group: 1 },
+    { idx: 10, side:  1, fwd: -5.2, lat: 16.2, l1: 11.2, l2: 12.8, group: 0 }
+  ];
+
+  // 3 polpastrelli tondi a ventaglio per ogni zampa [angoloRad, lunghezza, raggioPolpastrello]
+  const TOES = [
+    [-0.70, 6.5, 2.30],
+    [ 0.00, 7.6, 2.50],
+    [ 0.70, 6.5, 2.30]
+  ];
+
+  const PALETTE = {
+    body: "#0f0f0f",
+    eyeWhite: "#ffffff",
+    eyePupil: "#0f0f0f",
+    tongue: "#c7413d" // Rosso Kanal
+  };
+
+  class Rig {
+    constructor(S) {
+      this.S = S;
+      this.time = 0;
+      this.heading = 0;
+      this.omega = 0;
+      this.speed = 0;
+      this.pos = { x: 0, y: 0 };
+      this.spine = Array.from({ length: N }, () => ({ x: 0, y: 0 }));
+      this.feet = LEGS.map(() => ({
+        x: 0, y: 0, fx: 0, fy: 0, tx: 0, ty: 0, t: 1, dur: 0.2, on: false
+      }));
+      this.sway = 0;
+      this.swayDir = 1;
+      this.yaw = 0;
+      this.yawT = 0;
+      this.kick = 0;
+      this.blinkT = 0;
+      this.nextBlink = rand(2.2, 4.8);
+      this.tongueT = 0;
+      this.tongue = 0;
+      this.gazeAngle = null;
+      this.noWave = false;
+      this.baskCurl = 0; // 0 = locomozione libera, 1 = coda arricciata a J da basking
+      this.bounds = null;
+    }
+
+    setScale(nextS) {
+      if (Math.abs(nextS - this.S) < 0.001) return;
+      const ratio = nextS / (this.S || 1);
+      this.S = nextS;
+      const cx = this.spine[HEAD].x;
+      const cy = this.spine[HEAD].y;
+      for (let i = 0; i < N; i++) {
+        this.spine[i].x = cx + (this.spine[i].x - cx) * ratio;
+        this.spine[i].y = cy + (this.spine[i].y - cy) * ratio;
+      }
+      this.feet.forEach(ft => {
+        ft.x = cx + (ft.x - cx) * ratio;
+        ft.y = cy + (ft.y - cy) * ratio;
+        ft.fx = cx + (ft.fx - cx) * ratio;
+        ft.fy = cy + (ft.fy - cy) * ratio;
+        ft.tx = cx + (ft.tx - cx) * ratio;
+        ft.ty = cy + (ft.ty - cy) * ratio;
+      });
+    }
+
+    place(x, y, h) {
+      const S = this.S;
+      const sp = this.spine;
+      const dx = Math.cos(h);
+      const dy = Math.sin(h);
+      this.pos = { x, y };
+      this.heading = h;
+      this.omega = 0;
+      this.speed = 0;
+      this.baskCurl = 0;
+      sp[HEAD].x = x;
+      sp[HEAD].y = y;
+      sp[1].x = x + dx * SEG * S;
+      sp[1].y = y + dy * SEG * S;
+      sp[0].x = sp[1].x + dx * SEG * S * 0.95;
+      sp[0].y = sp[1].y + dy * SEG * S * 0.95;
+      for (let i = HEAD + 1; i < N; i++) {
+        sp[i].x = sp[i - 1].x - dx * SEG * S;
+        sp[i].y = sp[i - 1].y - dy * SEG * S;
+      }
+      this.feet.forEach((ft, i) => {
+        const p = this._ideal(i);
+        ft.x = p.x;
+        ft.y = p.y;
+        ft.on = false;
+      });
+    }
+
+    /* Posiziona direttamente nella posa iconica a coda arricciata a J (reference emoji)
+       ancorata sul punto nuca (HEAD = 2) con orientamento testa `headAngle` */
+    placeCurled(x, y, headAngle = -113 * Math.PI / 180) {
+      const S = this.S;
+      const sp = this.spine;
+      this.pos = { x, y };
+      this.heading = headAngle;
+      this.omega = 0;
+      this.speed = 0;
+      this.baskCurl = 1;
+
+      // Costruiamo in coordinate relative al muso, poi trasliamo in modo che sp[HEAD] == (x,y)
+      const backAngle = headAngle + Math.PI; // direzione muso -> coda (~67°)
+      const tmp = Array.from({ length: N }, () => ({ x: 0, y: 0 }));
+      for (let i = 1; i < N; i++) {
+        let localTurn = 0;
+        if (i <= 10) {
+          localTurn = (3.5 * Math.sin(i * 0.45)) * (Math.PI / 180);
+        } else {
+          // Curvatura a J verso destra e verso l'alto (antioraria a schermo)
+          const u = (i - 10) / (N - 1 - 10);
+          localTurn = -(14 + 156 * Math.pow(u, 0.92)) * (Math.PI / 180);
+        }
+        const a = backAngle + localTurn;
+        const len = SEG * S * (i === 1 ? 0.95 : 1);
+        tmp[i].x = tmp[i - 1].x + Math.cos(a) * len;
+        tmp[i].y = tmp[i - 1].y + Math.sin(a) * len;
+      }
+      const offX = x - tmp[HEAD].x;
+      const offY = y - tmp[HEAD].y;
+      for (let i = 0; i < N; i++) {
+        sp[i].x = tmp[i].x + offX;
+        sp[i].y = tmp[i].y + offY;
+      }
+
+      const SPL = [
+        [10.5, 17.5],
+        [11.0, 17.2],
+        [-8.5, 16.5],
+        [-7.0, 15.2]
+      ];
+      LEGS.forEach((L, i) => {
+        const ax = this._axes(L.idx);
+        const p = sp[L.idx];
+        this.feet[i].x = p.x + ax.tx * SPL[i][0] * S + ax.rx * L.side * SPL[i][1] * S;
+        this.feet[i].y = p.y + ax.ty * SPL[i][0] * S + ax.ry * L.side * SPL[i][1] * S;
+        this.feet[i].on = false;
+      });
+    }
+
+    /* Rilassa morbidamente coda e zampe verso la posa a J quando è fermo al sole */
+    relaxToBask(dt, x, y, headAngle = -113 * Math.PI / 180) {
+      this.time += dt;
+      const S = this.S;
+      const sp = this.spine;
+      const k = Math.min(1, dt * 5.2);
+      this.pos.x = lerp(this.pos.x, x, k);
+      this.pos.y = lerp(this.pos.y, y, k);
+      this.heading += angDiff(this.heading, headAngle) * k;
+      this.speed *= Math.max(0, 1 - dt * 10);
+      this.baskCurl = lerp(this.baskCurl, 1, Math.min(1, dt * 3.5));
+
+      const backAngle = this.heading + Math.PI;
+      const tmp = Array.from({ length: N }, () => ({ x: 0, y: 0 }));
+      for (let i = 1; i < N; i++) {
+        let localTurn = 0;
+        if (i <= 10) {
+          localTurn = (3.5 * Math.sin(i * 0.45)) * (Math.PI / 180);
+        } else {
+          const u = (i - 10) / (N - 1 - 10);
+          const idleSway = Math.sin(this.time * 1.15 - u * 1.6) * 4.2 * u;
+          localTurn = -(14 + 156 * Math.pow(u, 0.92) + idleSway) * (Math.PI / 180);
+        }
+        const a = backAngle + localTurn;
+        const len = SEG * S * (i === 1 ? 0.95 : 1);
+        tmp[i].x = tmp[i - 1].x + Math.cos(a) * len;
+        tmp[i].y = tmp[i - 1].y + Math.sin(a) * len;
+      }
+      const offX = this.pos.x - tmp[HEAD].x;
+      const offY = this.pos.y - tmp[HEAD].y;
+      for (let i = 0; i < N; i++) {
+        const rate = i <= 10 ? k : Math.min(1, dt * (4.6 - (i - 10) * 0.14));
+        sp[i].x = lerp(sp[i].x, tmp[i].x + offX, rate);
+        sp[i].y = lerp(sp[i].y, tmp[i].y + offY, rate);
+      }
+
+      const SPL = [
+        [10.5, 17.5],
+        [11.0, 17.2],
+        [-8.5, 16.5],
+        [-7.0, 15.2]
+      ];
+      LEGS.forEach((L, i) => {
+        const ax = this._axes(L.idx);
+        const p = sp[L.idx];
+        const tx = p.x + ax.tx * SPL[i][0] * S + ax.rx * L.side * SPL[i][1] * S;
+        const ty = p.y + ax.ty * SPL[i][0] * S + ax.ry * L.side * SPL[i][1] * S;
+        this.feet[i].x = lerp(this.feet[i].x, tx, Math.min(1, dt * 6));
+        this.feet[i].y = lerp(this.feet[i].y, ty, Math.min(1, dt * 6));
+        this.feet[i].on = false;
+      });
+
+      this._tickLife(dt);
+    }
+
+    _axes(idx) {
+      const a = this.spine[Math.max(0, idx - 1)];
+      const b = this.spine[Math.min(N - 1, idx + 1)];
+      let tx = a.x - b.x;
+      let ty = a.y - b.y;
+      const l = Math.hypot(tx, ty) || 1;
+      tx /= l;
+      ty /= l;
+      return { tx, ty, rx: -ty, ry: tx };
+    }
+
+    _ideal(i) {
+      const L = LEGS[i];
+      const S = this.S;
+      const ax = this._axes(L.idx);
+      const p = this.spine[L.idx];
+      return {
+        x: p.x + ax.tx * L.fwd * S + ax.rx * L.side * L.lat * S,
+        y: p.y + ax.ty * L.fwd * S + ax.ry * L.side * L.lat * S
+      };
+    }
+
+    _foot(i) {
+      const ft = this.feet[i];
+      if (!ft.on) return { x: ft.x, y: ft.y };
+      const e = easeInOut(ft.t);
+      const L = LEGS[i];
+      const ax = this._axes(L.idx);
+      const lift = Math.sin(Math.PI * e) * 2.8 * this.S * L.side;
+      return {
+        x: lerp(ft.fx, ft.tx, e) + ax.rx * lift,
+        y: lerp(ft.fy, ft.ty, e) + ax.ry * lift
+      };
+    }
+
+    _stepFeet(dt) {
+      const S = this.S;
+      const spd = this.speed / S;
+      this.feet.forEach(ft => {
+        if (ft.on) {
+          ft.t += dt / ft.dur;
+          if (ft.t >= 1) {
+            ft.on = false;
+            ft.t = 1;
+            ft.x = ft.tx;
+            ft.y = ft.ty;
+          }
+        }
+      });
+
+      const cand = [0, 1, 2, 3]
+        .filter(i => !this.feet[i].on)
+        .map(i => {
+          const id = this._ideal(i);
+          return { i, id, d: Math.hypot(this.feet[i].x - id.x, this.feet[i].y - id.y) };
+        })
+        .sort((a, b) => b.d - a.d);
+
+      for (const c of cand) {
+        if (c.d < 5.6 * S) break;
+        const g = LEGS[c.i].group;
+        if (this.feet.some((ft, j) => ft.on && LEGS[j].group !== g)) continue;
+        const ft = this.feet[c.i];
+        const dur = clamp(0.30 - spd * 0.0009, 0.10, 0.28);
+        const lead = this.speed * dur * 0.52;
+        ft.fx = ft.x;
+        ft.fy = ft.y;
+        ft.dur = dur;
+        ft.t = 0;
+        ft.on = true;
+        ft.tx = c.id.x + Math.cos(this.heading) * lead;
+        ft.ty = c.id.y + Math.sin(this.heading) * lead;
+        this.swayDir = g === 0 ? 1 : -1;
+      }
+    }
+
+    _tickLife(dt) {
+      this.nextBlink -= dt;
+      if (this.nextBlink <= 0 && this.blinkT <= 0) {
+        this.blinkT = 0.16;
+        this.nextBlink = rand(2.3, 5.4);
+      }
+      if (this.blinkT > 0) this.blinkT = Math.max(0, this.blinkT - dt);
+
+      if (this.tongueT > 0) {
+        this.tongueT = Math.max(0, this.tongueT - dt);
+        this.tongue = Math.sin(Math.PI * (1 - this.tongueT / 0.44));
+      } else {
+        this.tongue = 0;
+      }
+      this.kick *= Math.exp(-dt * 2.3);
+    }
+
+    step(dt, tgt) {
+      const S = this.S;
+      const pos = this.pos;
+      this.time += dt;
+      this.baskCurl *= Math.max(0, 1 - dt * 4);
+
+      let wantV = 0;
+      if (tgt) {
+        const dx = tgt.x - pos.x;
+        const dy = tgt.y - pos.y;
+        const dist = Math.hypot(dx, dy);
+        const err = angDiff(this.heading, Math.atan2(dy, dx));
+        const omMax = lerp(6.8, 3.6, clamp(this.speed / (260 * S), 0, 1));
+        this.omega += (clamp(err * 6.4, -omMax, omMax) - this.omega) * Math.min(1, dt * 11);
+        wantV =
+          CRUISE *
+          S *
+          (tgt.speed || 1) *
+          lerp(0.12, 1, Math.pow(Math.max(0, Math.cos(err)), 1.5)) *
+          clamp((dist - 5 * S) / (76 * S), 0.14, 1);
+      } else {
+        this.omega -= this.omega * Math.min(1, dt * 8.5);
+      }
+
+      this.heading += this.omega * dt;
+      this.speed += (wantV - this.speed) * Math.min(1, dt * (wantV > this.speed ? 5.5 : 9.5));
+      pos.x += Math.cos(this.heading) * this.speed * dt;
+      pos.y += Math.sin(this.heading) * this.speed * dt;
+
+      if (this.bounds) {
+        const b = this.bounds;
+        pos.x = clamp(pos.x, b.x0, b.x1);
+        pos.y = clamp(pos.y, b.y0, b.y1);
+      }
+
+      const spf = clamp(this.speed / S / 120, 0, 1);
+      const sp = this.spine;
+      this.sway += (this.swayDir - this.sway) * Math.min(1, dt * 9.5);
+      const hx = Math.cos(this.heading);
+      const hy = Math.sin(this.heading);
+      const lat = this.sway * 4.2 * S * spf;
+
+      sp[HEAD].x = pos.x - hy * lat;
+      sp[HEAD].y = pos.y + hx * lat;
+
+      this.yaw += (this.yawT - this.yaw) * Math.min(1, dt * 7.2);
+      const yaw = this.yaw - this.sway * 0.22 * spf + clamp(this.omega * 0.11, -0.34, 0.34);
+      const a1 = this.heading + yaw * 0.55;
+      const a2 = this.heading + yaw;
+      sp[1].x = sp[2].x + Math.cos(a1) * SEG * S;
+      sp[1].y = sp[2].y + Math.sin(a1) * SEG * S;
+      sp[0].x = sp[1].x + Math.cos(a2) * SEG * S * 0.95;
+      sp[0].y = sp[1].y + Math.sin(a2) * SEG * S * 0.95;
+
+      for (let i = HEAD + 1; i < N; i++) {
+        const q = sp[i - 1];
+        const p = sp[i];
+        const r = sp[i - 2];
+        let a = Math.atan2(p.y - q.y, p.x - q.x);
+        const a0 = Math.atan2(q.y - r.y, q.x - r.x);
+        const lim = i <= 5 ? 0.22 : (i <= TAIL0 ? 0.17 : 0.33);
+        a = a0 + clamp(angDiff(a0, a), -lim, lim);
+        p.x = q.x + Math.cos(a) * SEG * S;
+        p.y = q.y + Math.sin(a) * SEG * S;
+      }
+
+      this._stepFeet(dt);
+      this._tickLife(dt);
+    }
+
+    pose() {
+      const S = this.S;
+      const sp = this.spine;
+      const t = this.time;
+      const wv = (this.noWave ? 0 : 1) * (1 - this.baskCurl * 0.88);
+      const spf = clamp(this.speed / S / 120, 0, 1);
+      const pts = sp.map(p => ({ x: p.x, y: p.y }));
+
+      for (let i = TAIL0; i < N; i++) {
+        const a = sp[i - 1];
+        const b = sp[Math.min(i + 1, N - 1)];
+        let tx = a.x - b.x;
+        let ty = a.y - b.y;
+        const l = Math.hypot(tx, ty) || 1;
+        tx /= l;
+        ty /= l;
+        const u = (i - TAIL0) / (N - 1 - TAIL0);
+        const off =
+          S *
+          (wv *
+            ((1.5 + 2.6 * spf) * Math.pow(u, 1.38) * Math.sin(t * (2.6 + 2.5 * spf) - i * 0.33) -
+              this.sway * spf * 5.6 * Math.pow(u, 1.2)) +
+            this.kick * 8.5 * Math.pow(u, 1.28));
+        pts[i].x += -ty * off;
+        pts[i].y += tx * off;
+      }
+
+      const T = [];
+      const R = [];
+      const w = [];
+      const br = this.noWave ? 1 : (1 + 0.026 * Math.sin(t * 2.1));
+      for (let i = 0; i < N; i++) {
+        const a = pts[Math.max(i - 1, 0)];
+        const b = pts[Math.min(i + 1, N - 1)];
+        let tx = a.x - b.x;
+        let ty = a.y - b.y;
+        const l = Math.hypot(tx, ty) || 1;
+        tx /= l;
+        ty /= l;
+        T[i] = { x: tx, y: ty };
+        R[i] = { x: -ty, y: tx };
+        // Respiro morbido concentrato sul torace/pancia
+        const bellyFactor = i >= 4 && i <= 11 ? br : 1;
+        w[i] = WIDTH[i] * S * bellyFactor;
+      }
+
+      const legs = LEGS.map((L, i) => {
+        const Tt = T[L.idx];
+        const Rr = R[L.idx];
+        const A = {
+          x: pts[L.idx].x + Rr.x * L.side * w[L.idx] * 0.42,
+          y: pts[L.idx].y + Rr.y * L.side * w[L.idx] * 0.42
+        };
+        const F0 = this._foot(i);
+        const l1 = L.l1 * S;
+        const l2 = L.l2 * S;
+        const dx = F0.x - A.x;
+        const dy = F0.y - A.y;
+        const d0 = Math.hypot(dx, dy) || 1;
+        const ux = dx / d0;
+        const uy = dy / d0;
+        const d = Math.min(d0, (l1 + l2) * 0.998);
+        const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
+        const h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+        let px = -uy;
+        let py = ux;
+        // Gomiti e ginocchia sempre piegati verso l'esterno come nella reference
+        if (px * Rr.x * L.side + py * Rr.y * L.side < 0) {
+          px = -px;
+          py = -py;
+        }
+        const E = { x: A.x + ux * a + px * h, y: A.y + uy * a + py * h };
+        const F = { x: A.x + ux * d, y: A.y + uy * d };
+        const fa = Math.atan2(F.y - E.y, F.x - E.x);
+        const ba = Math.atan2(Tt.y, Tt.x);
+        return { A, E, F, dir: fa + angDiff(fa, ba) * 0.42 };
+      });
+
+      // Occhi sporgenti sui lati della testa a goccia
+      const k = 0.48;
+      const we = lerp(w[1], w[2], k) * 0.80;
+      const ex = lerp(pts[1].x, pts[2].x, k);
+      const ey = lerp(pts[1].y, pts[2].y, k);
+      const rx = lerp(R[1].x, R[2].x, k);
+      const ry = lerp(R[1].y, R[2].y, k);
+      const headAng = Math.atan2(T[1].y, T[1].x);
+      const lookAng = this.gazeAngle != null ? this.gazeAngle : headAng;
+      const gx = Math.cos(lookAng) * 0.65 * S;
+      const gy = Math.sin(lookAng) * 0.65 * S;
+
+      const eyes = [
+        { x: ex - rx * we, y: ey - ry * we, gx, gy },
+        { x: ex + rx * we, y: ey + ry * we, gx, gy }
+      ];
+
+      const blink = this.blinkT > 0 ? Math.sin(Math.PI * (1 - this.blinkT / 0.16)) : 0;
+
+      return {
+        pts,
+        T,
+        R,
+        w,
+        legs,
+        eyes,
+        eyeSocketR: 4.1 * S,
+        eyeWhiteR: 2.65 * S,
+        eyePupilR: 1.52 * S,
+        blink,
+        tongue: {
+          x: pts[0].x + T[0].x * w[0] * 0.78,
+          y: pts[0].y + T[0].y * w[0] * 0.78,
+          dx: T[0].x,
+          dy: T[0].y,
+          len: this.tongue * 11.5 * S
+        }
+      };
+    }
+  }
+
+  /* Catmull-Rom chiusa -> spline cubica continua */
+  function closedSpline(o) {
+    const n = o.length;
+    let d = `M${f(o[0].x)} ${f(o[0].y)}`;
+    for (let i = 0; i < n; i++) {
+      const p0 = o[(i - 1 + n) % n];
+      const p1 = o[i];
+      const p2 = o[(i + 1) % n];
+      const p3 = o[(i + 2) % n];
+      d += `C${f(p1.x + (p2.x - p0.x) / 6)} ${f(p1.y + (p2.y - p0.y) / 6)} ${f(p2.x - (p3.x - p1.x) / 6)} ${f(p2.y - (p3.y - p1.y) / 6)} ${f(p2.x)} ${f(p2.y)}`;
+    }
+    return d + "Z";
+  }
+
+  function outlinePath(p, S) {
+    const { pts, T, R, w } = p;
+    const i0 = 0;
+    const i1 = pts.length - 1;
+    const o = [];
+    const cap = (i) => w[i] * 1.08 + 0.4 * S;
+    o.push({ x: pts[i0].x + T[i0].x * cap(i0), y: pts[i0].y + T[i0].y * cap(i0) });
+    for (let i = i0; i <= i1; i++) {
+      o.push({ x: pts[i].x - R[i].x * w[i], y: pts[i].y - R[i].y * w[i] });
+    }
+    o.push({ x: pts[i1].x - T[i1].x * cap(i1), y: pts[i1].y - T[i1].y * cap(i1) });
+    for (let i = i1; i >= i0; i--) {
+      o.push({ x: pts[i].x + R[i].x * w[i], y: pts[i].y + R[i].y * w[i] });
+    }
+    return closedSpline(o);
+  }
+
+  class View {
+    constructor(svg, S = 1) {
+      this.svg = svg;
+      this.S = S;
+      this.root = mk("g", { class: "geko-v2-root" }, svg);
+
+      // Area touch/click ergonomica (>=44px anche su mobile) centrata sul corpo senza coprire il logo
+      this.hitZone = mk("circle", {
+        class: "geko-hit-zone",
+        fill: "transparent"
+      }, this.root);
+
+      // Lingua Rosso Kanal (sotto il muso)
+      this.tongue = mk("path", {
+        fill: "none",
+        stroke: PALETTE.tongue,
+        "stroke-width": f(1.9 * S),
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        visibility: "hidden"
+      }, this.root);
+
+      // Zampe con braccio, avambraccio, palmo e 3 dita a polpastrello tondo
+      this.legs = LEGS.map(() => ({
+        upper: mk("path", {
+          fill: "none",
+          stroke: PALETTE.body,
+          "stroke-width": f(6.9 * S),
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        }, this.root),
+        lower: mk("path", {
+          fill: "none",
+          stroke: PALETTE.body,
+          "stroke-width": f(5.6 * S),
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        }, this.root),
+        palm: mk("circle", { fill: PALETTE.body }, this.root),
+        stalks: mk("path", {
+          fill: "none",
+          stroke: PALETTE.body,
+          "stroke-width": f(3.15 * S),
+          "stroke-linecap": "round"
+        }, this.root),
+        pads: TOES.map(() => mk("circle", { fill: PALETTE.body }, this.root))
+      }));
+
+      // Corpo continuo testa-collo-dorso-coda
+      this.body = mk("path", {
+        fill: PALETTE.body,
+        stroke: PALETTE.body,
+        "stroke-width": f(0.8 * S),
+        "stroke-linejoin": "round"
+      }, this.root);
+
+      // Calotte oculari sporgenti + sclera bianca + pupilla + riflesso + palpebra
+      this.eyes = [0, 1].map(() => ({
+        socket: mk("circle", { fill: PALETTE.body }, this.root),
+        white: mk("circle", { fill: PALETTE.eyeWhite }, this.root),
+        pupil: mk("circle", { fill: PALETTE.eyePupil }, this.root),
+        shine: mk("circle", { fill: PALETTE.eyeWhite }, this.root),
+        lid: mk("circle", { fill: PALETTE.body, opacity: "0" }, this.root)
+      }));
+    }
+
+    syncScale(S) {
+      if (Math.abs(S - this.S) < 0.001) return;
+      this.S = S;
+      this.tongue.setAttribute("stroke-width", f(1.9 * S));
+      this.body.setAttribute("stroke-width", f(0.8 * S));
+      this.legs.forEach(v => {
+        v.upper.setAttribute("stroke-width", f(6.9 * S));
+        v.lower.setAttribute("stroke-width", f(5.6 * S));
+        v.stalks.setAttribute("stroke-width", f(3.15 * S));
+      });
+    }
+
+    draw(p) {
+      const S = this.S;
+      this.syncScale(S);
+
+      const mid = p.pts[6] || p.pts[0];
+      if (this.hitZone && mid) {
+        this.hitZone.setAttribute("cx", f(mid.x));
+        this.hitZone.setAttribute("cy", f(mid.y));
+        this.hitZone.setAttribute("r", f(Math.max(26, 42 * S)));
+      }
+
+      p.legs.forEach((L, i) => {
+        const v = this.legs[i];
+        v.upper.setAttribute("d", `M${f(L.A.x)} ${f(L.A.y)}L${f(L.E.x)} ${f(L.E.y)}`);
+        v.lower.setAttribute("d", `M${f(L.E.x)} ${f(L.E.y)}L${f(L.F.x)} ${f(L.F.y)}`);
+        v.palm.setAttribute("cx", f(L.F.x));
+        v.palm.setAttribute("cy", f(L.F.y));
+        v.palm.setAttribute("r", f(3.15 * S));
+
+        let stalksD = "";
+        TOES.forEach(([angOff, len, padR], ti) => {
+          const an = L.dir + angOff;
+          const tx = L.F.x + Math.cos(an) * len * S;
+          const ty = L.F.y + Math.sin(an) * len * S;
+          stalksD += `M${f(L.F.x)} ${f(L.F.y)}L${f(tx)} ${f(ty)}`;
+          const pad = v.pads[ti];
+          pad.setAttribute("cx", f(tx));
+          pad.setAttribute("cy", f(ty));
+          pad.setAttribute("r", f(padR * S));
+        });
+        v.stalks.setAttribute("d", stalksD);
+      });
+
+      this.body.setAttribute("d", outlinePath(p, S));
+
+      p.eyes.forEach((q, i) => {
+        const v = this.eyes[i];
+        v.socket.setAttribute("cx", f(q.x));
+        v.socket.setAttribute("cy", f(q.y));
+        v.socket.setAttribute("r", f(p.eyeSocketR));
+
+        v.white.setAttribute("cx", f(q.x));
+        v.white.setAttribute("cy", f(q.y));
+        v.white.setAttribute("r", f(p.eyeWhiteR));
+
+        const px = q.x + q.gx;
+        const py = q.y + q.gy;
+        v.pupil.setAttribute("cx", f(px));
+        v.pupil.setAttribute("cy", f(py));
+        v.pupil.setAttribute("r", f(p.eyePupilR));
+
+        v.shine.setAttribute("cx", f(px - p.eyePupilR * 0.34));
+        v.shine.setAttribute("cy", f(py - p.eyePupilR * 0.36));
+        v.shine.setAttribute("r", f(p.eyePupilR * 0.34));
+
+        v.lid.setAttribute("cx", f(q.x));
+        v.lid.setAttribute("cy", f(q.y));
+        v.lid.setAttribute("r", f(p.eyeWhiteR * 1.08));
+        v.lid.setAttribute("opacity", f(p.blink));
+      });
+
+      const tg = p.tongue;
+      if (tg.len > 0.45) {
+        const x1 = tg.x + tg.dx * tg.len;
+        const y1 = tg.y + tg.dy * tg.len;
+        const a = Math.atan2(tg.dy, tg.dx);
+        let d = `M${f(tg.x)} ${f(tg.y)}L${f(x1)} ${f(y1)}`;
+        for (const s of [-0.55, 0.55]) {
+          d += `M${f(x1)} ${f(y1)}l${f(Math.cos(a + s) * 3.2 * S)} ${f(Math.sin(a + s) * 3.2 * S)}`;
+        }
+        this.tongue.setAttribute("d", d);
+        this.tongue.setAttribute("visibility", "visible");
+      } else {
+        this.tongue.setAttribute("visibility", "hidden");
+      }
+    }
+  }
+
+  function poseBounds(p, S = 1) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    const add = (x, y, r) => {
+      x0 = Math.min(x0, x - r);
+      y0 = Math.min(y0, y - r);
+      x1 = Math.max(x1, x + r);
+      y1 = Math.max(y1, y + r);
+    };
+    p.pts.forEach((q, i) => add(q.x, q.y, p.w[i] + 2 * S));
+    p.legs.forEach(L => {
+      add(L.A.x, L.A.y, 4 * S);
+      add(L.E.x, L.E.y, 4 * S);
+      add(L.F.x, L.F.y, 11 * S);
+    });
+    const pad = 6 * S;
+    return { x: x0 - pad, y: y0 - pad, w: x1 - x0 + 2 * pad, h: y1 - y0 + 2 * pad };
+  }
+
+  let cachedStaticSVG = "";
+  function buildGekoSVG() {
+    if (cachedStaticSVG && typeof document !== "undefined") return cachedStaticSVG;
+    if (typeof document === "undefined") return "";
+    const rig = new Rig(1);
+    rig.noWave = true;
+    rig.placeCurled(0, 0, -113 * Math.PI / 180);
+    const pose = rig.pose();
+    const b = poseBounds(pose, 1);
+    const svg = mk("svg", {
+      class: "geko-svg",
+      viewBox: `${f(b.x)} ${f(b.y)} ${f(b.w)} ${f(b.h)}`,
+      "aria-hidden": "true"
+    });
+    new View(svg, 1).draw(pose);
+    cachedStaticSVG = svg.outerHTML;
+    return cachedStaticSVG;
+  }
+
+  /* ==========================================================================
+     STATO RUNTIME SINGLETON (HERO IDLE + ROAMING NPC + MOOD + HUD)
+     ========================================================================== */
   const reducedMotion = Boolean(
     global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
 
   let cfg = DEFAULT_CONFIG;
+  let currentRoute = "archivio";
+
+  // Hero stage (ancorato a #hero-logo-slot)
   let heroSlotEl = null;
   let heroStageEl = null;
+  let heroSvgEl = null;
+  let heroRig = null;
+  let heroView = null;
+
+  // Roam overlay fullscreen
   let roamLayerEl = null;
-  let actorEl = null;
+  let roamSvgEl = null;
+  let roamRig = null;
+  let roamView = null;
+
+  // Fumetto & HUD
   let thoughtEl = null;
   let hudBarEl = null;
+  let moodMenuOpen = false;
 
-  let mode = "hidden"; // "hidden" | "emerging" | "basking" | "retreating" | "roaming"
-  let currentRoute = "archivio";
+  // "hidden" | "emerging" | "basking" | "retreating" | "roaming"
+  let mode = "hidden";
+  let heroPhaseT = 0;
   let rafId = 0;
   let lastTs = 0;
-  let animT = 0;
-  let walkPhase = 0;
-  let thoughtTimer = 0;
   let thoughtHideTimer = 0;
   let followEntryTimer = 0;
-  let lastThoughtIdx = -1;
+  let emergeDelayTimer = 0;
 
-  // Elementi scompigliati durante la modalità Caos (per rimetterli tutti a posto)
-  const messedElements = new Map(); // el -> { origTransform, dx, dy, rot }
-  let lastBumpTime = 0;
+  // Selettore mood: "auto" | "quieto" | "curioso" | "giocoso" | "scatenato"
+  let selectedMood = "auto";
+  let activeEmotion = "curioso"; // emozione corrente effettiva
+  let autoMoodTimer = 18;
+  const AUTO_CYCLE = ["curioso", "giocoso", "scatenato", "quieto"];
+  let autoCycleIdx = 0;
 
-  // Coordinate locali dentro heroStageEl
-  let heroX = 0;
-  let heroY = 0;
-  let heroAngle = 90;
-
-  // Fisica NPC Roaming & Caos (viewport coordinates)
-  const roam = {
-    x: 200,
-    y: 200,
-    angle: 35,
-    speed: 0,
-    targetX: 400,
-    targetY: 300,
-    targetEl: null,
-    state: "wander", // "wander" | "pause" | "chase" | "pounce" | "entering"
-    stateTimer: 0,
-    pounceTimer: 0,
-    mouseX: -999,
-    mouseY: -999,
-    mouseActive: false,
-    mouseLastMove: 0
+  // Puntatore mouse / touch
+  const pointer = {
+    x: -999,
+    y: -999,
+    active: false,
+    lastMove: 0
   };
 
-  function getParts() {
-    if (!actorEl) return {};
-    return {
-      fl: actorEl.querySelector(".geko-leg-fl"),
-      fr: actorEl.querySelector(".geko-leg-fr"),
-      bl: actorEl.querySelector(".geko-leg-bl"),
-      br: actorEl.querySelector(".geko-leg-br"),
-      tail: actorEl.querySelector(".geko-tail"),
-      head: actorEl.querySelector(".geko-head")
-    };
-  }
+  // Doppio tap mobile
+  let lastTapTime = 0;
+  let lastTapX = 0;
+  let lastTapY = 0;
 
-  function applyGaitPose(phase, amplitude) {
-    const p = getParts();
-    if (!p.fl) return;
-    const s = Math.sin(phase) * amplitude;
-    const c = Math.cos(phase) * amplitude;
-    p.fl.style.transform = `rotate(${(s * 17).toFixed(1)}deg)`;
-    p.br.style.transform = `rotate(${(s * 15).toFixed(1)}deg)`;
-    p.fr.style.transform = `rotate(${(-s * 17).toFixed(1)}deg)`;
-    p.bl.style.transform = `rotate(${(-s * 15).toFixed(1)}deg)`;
-    p.tail.style.transform = `rotate(${(-c * 11).toFixed(1)}deg)`;
-    p.head.style.transform = `rotate(${(c * 6).toFixed(1)}deg)`;
-  }
+  // Cervello roaming
+  const brain = {
+    action: "pause", // "pause" | "go" | "chase" | "pounce" | "tidy" | "entering" | "home"
+    t: 0,
+    dur: 0.6,
+    lookT: 0,
+    tx: 0,
+    ty: 0,
+    speed: 1,
+    targetEl: null,
+    after: null,
+    tidyQueue: [],
+    homeTarget: null,
+    homeClipX: null,
+    popT: 1,
+    endT: -1
+  };
 
-  function applyIdleTail(t) {
-    const p = getParts();
-    if (!p.tail) return;
-    const sway = Math.sin(t * 1.25) * 3.2 + Math.sin(t * 0.45) * 2.0;
-    const headLook = Math.sin(t * 0.65) * 3.0;
-    p.fl.style.transform = "";
-    p.fr.style.transform = "";
-    p.bl.style.transform = "";
-    p.br.style.transform = "";
-    p.tail.style.transform = `rotate(${sway.toFixed(1)}deg)`;
-    p.head.style.transform = `rotate(${headLook.toFixed(1)}deg)`;
-  }
-
-  /* ================= FUMETTI (ATTIVI SOLO IN EASTER EGG / ROAMING) ================= */
-  function ensureThoughtEl() {
-    if (thoughtEl && document.body.contains(thoughtEl)) return thoughtEl;
-    thoughtEl = document.createElement("div");
-    thoughtEl.className = "geko-thought";
-    thoughtEl.setAttribute("aria-hidden", "true");
-    document.body.appendChild(thoughtEl);
-    return thoughtEl;
-  }
-
-  function hideThought() {
-    clearTimeout(thoughtHideTimer);
-    if (thoughtEl) thoughtEl.classList.remove("is-visible");
-  }
-
-  function positionThoughtNearActor() {
-    if (!thoughtEl || !actorEl || !thoughtEl.classList.contains("is-visible")) return;
-    const r = actorEl.getBoundingClientRect();
-    if (r.width === 0) return;
-    const cx = Math.max(96, Math.min(window.innerWidth - 96, r.left + r.width / 2));
-    const cy = Math.max(76, r.top + 8);
-    thoughtEl.style.left = `${cx.toFixed(1)}px`;
-    thoughtEl.style.top = `${cy.toFixed(1)}px`;
-  }
-
-  function showRandomThought(durationMs = 3000) {
-    // Regola ferrea: i fumetti NON compaiono MAI quando il Geko è fermo in idle sul logo!
-    if (mode !== "roaming") return;
-    if (!cfg.thoughtsEnabled || !cfg.thoughts.length || !actorEl) return;
-
-    const el = ensureThoughtEl();
-    let idx = Math.floor(Math.random() * cfg.thoughts.length);
-    if (cfg.thoughts.length > 1 && idx === lastThoughtIdx) {
-      idx = (idx + 1) % cfg.thoughts.length;
-    }
-    lastThoughtIdx = idx;
-    const item = cfg.thoughts[idx];
-
-    el.innerHTML = `
-      ${renderThoughtContentHTML(item)}
-      <div class="geko-thought-dots" aria-hidden="true">
-        <span class="geko-thought-dot d1"></span>
-        <span class="geko-thought-dot d2"></span>
-      </div>
-    `;
-    el.classList.add("is-visible");
-    positionThoughtNearActor();
-
-    clearTimeout(thoughtHideTimer);
-    thoughtHideTimer = setTimeout(() => {
-      if (thoughtEl) thoughtEl.classList.remove("is-visible");
-    }, durationMs);
-  }
-
-  function scheduleNextThought(minMs = 3800, maxMs = 7400) {
-    clearTimeout(thoughtTimer);
-    if (mode !== "roaming" || !cfg.thoughtsEnabled || !cfg.thoughts.length) return;
-    const delay = minMs + Math.random() * (maxMs - minMs);
-    thoughtTimer = setTimeout(() => {
-      if (mode === "roaming") {
-        showRandomThought(3100);
-        scheduleNextThought(4200, 8200);
-      }
-    }, delay);
-  }
-
-  /* ================= MOTORE CAOS: SPOSTA SCRITTE, SALTA SOPRA, RIMETTI A POSTO ================= */
+  // Cache elementi pagina e mappa elementi spostati (usa CSS translate/rotate!)
   const CHAOS_SELECTOR = [
     "#app .band-title",
     "#app .compact-title",
@@ -388,101 +1064,48 @@
     "#app .gallery-item",
     "#app .wip-title",
     "#app .wip-text",
-    "#app .btn-black",
-    "#main-nav a"
+    "#app .btn-black"
   ].join(", ");
 
-  function spawnImpactRing(x, y) {
-    const ring = document.createElement("div");
-    ring.className = "geko-impact-ring";
-    ring.style.left = `${x.toFixed(1)}px`;
-    ring.style.top = `${y.toFixed(1)}px`;
-    document.body.appendChild(ring);
-    setTimeout(() => ring.remove(), 460);
+  let targetCache = [];
+  let scanTimer = 99;
+  const messedElements = new Map(); // el -> { x, y, r, tr, tl, ro, lastBrush }
+
+  function getHeroScale() {
+    return window.innerWidth <= 780 ? 0.50 : 0.72;
   }
 
-  function getVisibleChaosTargets() {
-    const els = Array.from(document.querySelectorAll(CHAOS_SELECTOR));
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    return els.filter(el => {
-      if (el.closest(".geko-roam-layer") || el.closest(".geko-hud-bar")) return false;
-      const r = el.getBoundingClientRect();
-      return (
-        r.width > 24 &&
-        r.height > 12 &&
-        r.bottom > 70 &&
-        r.top < vh - 40 &&
-        r.right > 20 &&
-        r.left < vw - 20
-      );
-    });
+  function getRoamScale() {
+    return window.innerWidth <= 780 ? 0.96 : 1.08;
   }
 
-  function disturbElement(el, pushAngleRad, intensity = 1) {
-    if (!el || !document.body.contains(el)) return;
-    let rec = messedElements.get(el);
-    if (!rec) {
-      rec = {
-        origTransform: el.style.transform || "",
-        dx: 0,
-        dy: 0,
-        rot: 0
-      };
-      messedElements.set(el, rec);
-      el.classList.remove("geko-restoring");
-      el.classList.add("geko-messed");
+  /* Verifica se siamo in una zona protetta (Portfolio, CV, Lightbox, Tavola Zoom/Pan, Book Fullscreen)
+     dove il Geko fa solo compagnia curiosa senza scompigliare nulla */
+  function isSafeZone() {
+    if (currentRoute === "portfolio" || currentRoute === "cv") return true;
+    const lb = document.getElementById("lightbox");
+    if (lb && lb.classList.contains("open")) return true;
+    if (document.querySelector(".tavola-viewer.is-open")) return true;
+    if (document.querySelector(".book-viewer.is-fullscreen")) return true;
+    return false;
+  }
+
+  function isFullscreenViewerOpen() {
+    const lb = document.getElementById("lightbox");
+    if (lb && lb.classList.contains("open")) return true;
+    if (document.querySelector(".tavola-viewer.is-open")) return true;
+    if (document.querySelector(".book-viewer.is-fullscreen")) return true;
+    return false;
+  }
+
+  function getEffectiveEmotion() {
+    if (isSafeZone()) {
+      return selectedMood === "quieto" ? "quieto" : "curioso";
     }
-
-    const push = (14 + Math.random() * 26) * intensity;
-    const kickX = Math.cos(pushAngleRad) * push + (Math.random() - 0.5) * 14 * intensity;
-    const kickY = Math.sin(pushAngleRad) * push + (Math.random() - 0.5) * 14 * intensity;
-    const kickRot = (Math.random() - 0.5) * 18 * intensity;
-
-    rec.dx = Math.max(-90, Math.min(90, rec.dx + kickX));
-    rec.dy = Math.max(-55, Math.min(55, rec.dy + kickY));
-    rec.rot = Math.max(-24, Math.min(24, rec.rot + kickRot));
-
-    const base = rec.origTransform ? `${rec.origTransform} ` : "";
-    el.style.transform = `${base}translate3d(${rec.dx.toFixed(1)}px, ${rec.dy.toFixed(1)}px, 0) rotate(${rec.rot.toFixed(1)}deg)`;
+    return selectedMood === "auto" ? activeEmotion : selectedMood;
   }
 
-  /* Mentre il geco corre, sposta leggermente le scritte/pill su cui passa sopra */
-  function bumpElementsUnderGeko() {
-    const now = performance.now();
-    if (now - lastBumpTime < 190) return;
-
-    const hit = document.elementsFromPoint(roam.x, roam.y);
-    for (const node of hit) {
-      if (!node || node.closest(".geko-roam-layer") || node.closest(".geko-hud-bar")) continue;
-      const target = node.matches && node.matches(CHAOS_SELECTOR)
-        ? node
-        : (node.closest ? node.closest(CHAOS_SELECTOR) : null);
-      if (target) {
-        lastBumpTime = now;
-        const rad = (roam.angle - 90) * (Math.PI / 180);
-        disturbElement(target, rad + (Math.random() - 0.5) * 0.9, 0.85);
-        break;
-      }
-    }
-  }
-
-  /* Rimette tutto a posto con animazione elastica pulita (come un mini-refresh) */
-  function restoreAllMessedElements() {
-    messedElements.forEach((rec, el) => {
-      if (!document.body.contains(el)) return;
-      el.classList.remove("geko-messed");
-      el.classList.add("geko-restoring");
-      el.style.transform = rec.origTransform;
-      setTimeout(() => {
-        el.classList.remove("geko-restoring");
-        if (!rec.origTransform) el.style.removeProperty("transform");
-      }, 720);
-    });
-    messedElements.clear();
-  }
-
-  /* ================= ANCORE HERO (LETTERA "C" DI GIP-ARC) ================= */
+  /* ================= ANCORE HERO ("C" DI GIP-ARC COME ROCCIA) ================= */
   function getHeroAnchors() {
     if (!heroSlotEl || !heroStageEl) return null;
     const svg = heroSlotEl.querySelector(".giparc-logo");
@@ -492,81 +1115,453 @@
     if (svgR.width < 40) return null;
 
     const isMobile = window.innerWidth <= 780;
-    const hideX = (svgR.left - stageR.left) + svgR.width * 0.88;
+    const S = getHeroScale();
+
+    // Bordo destro della C (linea della "roccia" sotto cui sparisce/emerge il geco)
+    const cClipX = (svgR.left - stageR.left) + svgR.width * 0.91;
+    const hideX = cClipX - 78 * S;
     const hideY = (svgR.top - stageR.top) + svgR.height * 0.56;
 
-    const baskOffset = isMobile ? 28 : 52;
+    const baskOffset = isMobile ? 20 : 38;
     const rawBaskX = (svgR.left - stageR.left) + svgR.width + baskOffset;
-    const maxBaskX = (window.innerWidth - stageR.left) - (isMobile ? 32 : 52);
+    // Evita overflow orizzontale su mobile (coda a J si estende ~58*S a destra della nuca)
+    const maxBaskX = (window.innerWidth - stageR.left) - (isMobile ? 34 : 58);
     const baskX = Math.min(rawBaskX, maxBaskX);
-    const baskY = (svgR.top - stageR.top) + svgR.height * 0.56;
+    const baskY = (svgR.top - stageR.top) + svgR.height * (isMobile ? 0.34 : 0.36);
 
-    return { hideX, hideY, baskX, baskY };
+    return {
+      cClipX,
+      cClipViewportX: svgR.left + svgR.width * 0.91,
+      hideX,
+      hideY,
+      hideViewportX: svgR.left + svgR.width * 0.91 - 85 * S,
+      hideViewportY: svgR.top + svgR.height * 0.56,
+      baskX,
+      baskY,
+      baskViewportX: stageR.left + baskX,
+      baskViewportY: stageR.top + baskY,
+      svgRect: svgR
+    };
   }
 
-  function renderActorTransform(x, y, angleDeg, scale = 1, opacity = 1) {
-    if (!actorEl) return;
-    actorEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${angleDeg.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
-    actorEl.style.opacity = String(opacity);
+  function applyHeroClip(active, cClipX) {
+    if (!heroStageEl) return;
+    if (active && typeof cClipX === "number") {
+      heroStageEl.style.clipPath = `inset(-120px -260px -140px ${f(cClipX)}px)`;
+      heroStageEl.classList.remove("is-exposed");
+    } else {
+      heroStageEl.style.clipPath = "none";
+      heroStageEl.classList.add("is-exposed");
+    }
   }
 
-  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
-  function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  /* ================= FUMETTI & EMOTE VOLANTI (SOLO QUANDO SVEGLIO!) ================= */
+  function ensureThoughtEl() {
+    if (thoughtEl && document.body.contains(thoughtEl)) return thoughtEl;
+    thoughtEl = document.createElement("div");
+    thoughtEl.className = "geko-thought notranslate";
+    thoughtEl.setAttribute("aria-hidden", "true");
+    document.body.appendChild(thoughtEl);
+    return thoughtEl;
+  }
 
-  /* ================= EMERGE / RETREAT (SOLO IDLE SILENZIOSO) ================= */
-  function startEmerge() {
-    if (!actorEl || mode === "roaming") return;
-    const a = getHeroAnchors();
-    if (!a) return;
+  function hideThought() {
+    clearTimeout(thoughtHideTimer);
+    if (thoughtEl) thoughtEl.classList.remove("is-visible");
+  }
 
-    hideThought();
-    clearTimeout(thoughtTimer);
+  function updateThoughtPosition() {
+    if (!thoughtEl || !roamRig || mode !== "roaming" || !thoughtEl.classList.contains("is-visible")) return;
+    const head = roamRig.spine[1] || roamRig.spine[0];
+    let topY = head.y;
+    for (let i = 0; i <= 12; i++) {
+      if (roamRig.spine[i].y < topY) topY = roamRig.spine[i].y;
+    }
+    const cx = clamp(head.x, 105, window.innerWidth - 105);
+    const cy = Math.max(68, topY - 20 * roamRig.S);
+    thoughtEl.style.left = `${f(cx)}px`;
+    thoughtEl.style.top = `${f(cy)}px`;
+  }
 
-    if (reducedMotion) {
-      mode = "basking";
-      heroX = a.baskX;
-      heroY = a.baskY;
-      heroAngle = 22;
-      actorEl.classList.remove("is-tucked", "is-roaming");
-      actorEl.classList.add("is-basking");
-      if (heroStageEl) heroStageEl.classList.add("is-exposed");
-      renderActorTransform(heroX, heroY, heroAngle, 1, 1);
-      return;
+  function sayItem(thoughtObj, durationMs) {
+    // REGOLA ASSOLUTA: MAI fumetti fuori dalla modalità roaming (idle 100% silenzioso)
+    if (mode !== "roaming" || !cfg.thoughtsEnabled || !roamRig) return;
+    if (!thoughtObj) return;
+
+    const el = ensureThoughtEl();
+    el.innerHTML = `
+      ${renderThoughtContentHTML(thoughtObj)}
+      <div class="geko-thought-dots" aria-hidden="true">
+        <span class="geko-thought-dot d1"></span>
+        <span class="geko-thought-dot d2"></span>
+      </div>
+    `;
+    el.classList.add("is-visible");
+    updateThoughtPosition();
+
+    const len = thoughtObj.type === "text" ? thoughtObj.value.length : 10;
+    const ms = durationMs || clamp(1700 + len * 52, 2100, 4800);
+    clearTimeout(thoughtHideTimer);
+    thoughtHideTimer = setTimeout(() => {
+      if (thoughtEl) thoughtEl.classList.remove("is-visible");
+    }, ms);
+  }
+
+  function sayText(text, durationMs) {
+    if (!text) return;
+    sayItem({ type: "text", value: text }, durationMs);
+  }
+
+  function getCustomTexts() {
+    return cfg.thoughts.filter(t => t.type === "text").map(t => t.value);
+  }
+
+  function getCustomEmotes() {
+    return cfg.thoughts.filter(t => t.type === "emoji" || t.type === "vector");
+  }
+
+  function spawnFlyingEmote(item) {
+    if (mode !== "roaming" || !cfg.thoughtsEnabled || !roamLayerEl || !roamRig) return;
+    const pool = getCustomEmotes();
+    const chosen = item || (pool.length ? pick(pool) : { type: "emoji", value: "✨" });
+    if (!chosen) return;
+
+    const el = document.createElement("div");
+    el.className = "geko-flying-emote";
+    if (chosen.type === "vector") {
+      const vec = VECTOR_CATALOG.find(v => v.id === chosen.value) || VECTOR_CATALOG[0];
+      el.innerHTML = vec.svg;
+    } else {
+      el.textContent = chosen.value;
     }
 
-    mode = "emerging";
-    animT = 0;
-    actorEl.classList.remove("is-basking", "is-tucked", "is-roaming");
-    if (heroStageEl) heroStageEl.classList.remove("is-exposed");
-    ensureLoop();
+    const h = roamRig.spine[0];
+    const x = clamp(h.x - 14, 16, window.innerWidth - 40);
+    const y = Math.max(36, h.y - 16);
+    const dx = rand(-34, 34);
+    el.style.transform = `translate(${f(x)}px, ${f(y)}px)`;
+    roamLayerEl.appendChild(el);
+
+    if (el.animate) {
+      const anim = el.animate([
+        { transform: `translate(${f(x)}px, ${f(y)}px) scale(0.35) rotate(0deg)`, opacity: 0 },
+        { opacity: 1, offset: 0.22 },
+        { transform: `translate(${f(x + dx)}px, ${f(y - 96)}px) scale(1.15) rotate(${f(rand(-22, 22))}deg)`, opacity: 0 }
+      ], { duration: 1450, easing: "cubic-bezier(.2,.7,.3,1)" });
+      anim.onfinish = () => el.remove();
+    } else {
+      setTimeout(() => el.remove(), 1450);
+    }
   }
 
-  function startRetreat() {
-    if (!actorEl || mode === "roaming" || mode === "hidden" || mode === "retreating") return;
-    hideThought();
-    clearTimeout(thoughtTimer);
+  function maybeChatter(prob) {
+    if (mode !== "roaming" || !cfg.thoughtsEnabled) return;
+    if (Math.random() < prob) {
+      const texts = getCustomTexts();
+      if (texts.length && Math.random() < 0.78) {
+        sayText(pick(texts));
+      } else {
+        sayItem(pick(cfg.thoughts));
+      }
+    }
+    if (Math.random() < prob * 0.75) {
+      spawnFlyingEmote();
+    }
+  }
 
-    if (reducedMotion) {
-      mode = "hidden";
-      actorEl.classList.add("is-tucked");
-      actorEl.classList.remove("is-basking");
-      if (heroStageEl) heroStageEl.classList.remove("is-exposed");
-      renderActorTransform(heroX, heroY, -90, 0.72, 0);
+  /* ================= FISICA DISORDINE & RIORDINO (CSS translate / rotate) ================= */
+  function scanTargets() {
+    scanTimer = 0;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const out = [];
+    document.querySelectorAll(CHAOS_SELECTOR).forEach(el => {
+      if (el.closest(".geko-roam-layer") || el.closest(".geko-hud-bar") || el.closest("[data-gecko-ignore]")) return;
+      if (heroSlotEl && (heroSlotEl.contains(el) || el.contains(heroSlotEl))) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 24 || r.height < 12 || r.height > vh * 0.72) return;
+      if (r.bottom < 68 || r.top > vh - 36 || r.right < 16 || r.left > vw - 16) return;
+      if (window.getComputedStyle(el).display === "inline") return;
+      out.push({ el, r });
+    });
+    targetCache = out;
+  }
+
+  function pickInspectOrChaosTarget(preferUnmessed = true) {
+    if (!targetCache.length) scanTargets();
+    if (!targetCache.length) return null;
+    const fresh = targetCache.filter(c => !messedElements.has(c.el));
+    const list = preferUnmessed && fresh.length ? fresh : targetCache;
+    const c = pick(list);
+    const r = c.el.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    return {
+      el: c.el,
+      x: clamp(r.left + r.width * rand(0.24, 0.76), 44, vw - 44),
+      y: clamp(r.top + r.height * rand(0.3, 0.7), 78, vh - 44)
+    };
+  }
+
+  function shoveElement(el, dx, dy, rot, ms = 620) {
+    if (!el || !document.body.contains(el) || isSafeZone()) return;
+    let rec = messedElements.get(el);
+    if (!rec) {
+      rec = {
+        x: 0,
+        y: 0,
+        r: 0,
+        tr: el.style.transition || "",
+        tl: el.style.translate || "",
+        ro: el.style.rotate || "",
+        lastBrush: -99
+      };
+      messedElements.set(el, rec);
+    }
+    rec.x = clamp(rec.x + dx, -105, 105);
+    rec.y = clamp(rec.y + dy, -40, 40);
+    rec.r = clamp(rec.r + rot, -8.5, 8.5);
+    const ease = "cubic-bezier(.34,1.56,.64,1)";
+    el.style.transition = `translate ${ms}ms ${ease}, rotate ${ms}ms ${ease}`;
+    el.style.translate = `${f(rec.x)}px ${f(rec.y)}px`;
+    el.style.rotate = `${f(rec.r)}deg`;
+    updateHudState();
+  }
+
+  function restoreSingleElement(el) {
+    const rec = messedElements.get(el);
+    if (!rec) return;
+    messedElements.delete(el);
+    if (document.body.contains(el)) {
+      const ease = "cubic-bezier(.22,1,.36,1)";
+      el.style.transition = `translate 560ms ${ease}, rotate 560ms ${ease}`;
+      el.style.translate = rec.tl || "";
+      el.style.rotate = rec.ro || "";
+      setTimeout(() => {
+        if (!messedElements.has(el) && document.body.contains(el)) {
+          el.style.transition = rec.tr || "";
+          if (!rec.tl) el.style.removeProperty("translate");
+          if (!rec.ro) el.style.removeProperty("rotate");
+          if (!rec.tr) el.style.removeProperty("transition");
+        }
+      }, 620);
+    }
+    updateHudState();
+  }
+
+  function restoreAllMessedElements() {
+    const entries = Array.from(messedElements.entries()).filter(([el]) => document.body.contains(el));
+    entries.sort((a, b) => a[0].getBoundingClientRect().top - b[0].getBoundingClientRect().top);
+    messedElements.clear();
+
+    entries.forEach(([el, rec], i) => {
+      setTimeout(() => {
+        if (!document.body.contains(el)) return;
+        const ease = "cubic-bezier(.22,1,.36,1)";
+        el.style.transition = `translate 600ms ${ease}, rotate 600ms ${ease}`;
+        el.style.translate = rec.tl || "";
+        el.style.rotate = rec.ro || "";
+        setTimeout(() => {
+          if (!messedElements.has(el) && document.body.contains(el)) {
+            el.style.transition = rec.tr || "";
+            if (!rec.tl) el.style.removeProperty("translate");
+            if (!rec.ro) el.style.removeProperty("rotate");
+            if (!rec.tr) el.style.removeProperty("transition");
+          }
+        }, 680);
+      }, i * 65);
+    });
+    updateHudState();
+  }
+
+  function spawnImpactRing(x, y) {
+    const ring = document.createElement("div");
+    ring.className = "geko-impact-ring";
+    ring.style.left = `${f(x)}px`;
+    ring.style.top = `${f(y)}px`;
+    document.body.appendChild(ring);
+    setTimeout(() => ring.remove(), 440);
+  }
+
+  function brushElementsUnderSnout(ageSec) {
+    if (!roamRig || isSafeZone()) return;
+    const emo = getEffectiveEmotion();
+    if (emo !== "scatenato" && emo !== "giocoso") return;
+    if (roamRig.speed < 48 * roamRig.S) return;
+
+    const snout = roamRig.spine[0];
+    const mult = emo === "scatenato" ? 1 : 0.45;
+    for (const { el, r } of targetCache) {
+      if (snout.x < r.left - 4 || snout.x > r.right + 4 || snout.y < r.top - 4 || snout.y > r.bottom + 4) continue;
+      const rec = messedElements.get(el);
+      if (rec && ageSec - rec.lastBrush < 1.15) continue;
+      if (!rec && messedElements.size >= 16) continue;
+      shoveElement(
+        el,
+        Math.cos(roamRig.heading) * rand(6, 16) * mult,
+        (Math.sin(roamRig.heading) * rand(3, 8) + rand(-4, 4)) * mult,
+        rand(-1.2, 1.2) * mult,
+        420
+      );
+      const updated = messedElements.get(el);
+      if (updated) updated.lastBrush = ageSec;
+      break;
+    }
+  }
+
+  /* ================= RIORDINO AUTONOMO ("BAMBINO SGRIDATO") ================= */
+  function startAutonomousTidying() {
+    if (mode !== "roaming" || !messedElements.size) return false;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const onScreen = [];
+    const offScreen = [];
+
+    messedElements.forEach((_, el) => {
+      if (!document.body.contains(el)) {
+        messedElements.delete(el);
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.bottom > 60 && r.top < vh - 20 && r.right > 10 && r.left < vw - 10) {
+        onScreen.push(el);
+      } else {
+        offScreen.push(el);
+      }
+    });
+
+    // Quelli fuori visuale vengono sistemati silenziosamente
+    offScreen.forEach(el => restoreSingleElement(el));
+
+    if (!onScreen.length) return false;
+
+    // Ordina per vicinanza al geco così cammina da un "giocattolo" all'altro in modo naturale
+    brain.tidyQueue = onScreen;
+    sayText(pick(BUILTIN_LINES.tidyStart), 2900);
+    stepNextTidyTarget();
+    return true;
+  }
+
+  function stepNextTidyTarget() {
+    if (!roamRig) return;
+    while (brain.tidyQueue.length) {
+      const nextEl = brain.tidyQueue[0];
+      if (!nextEl || !document.body.contains(nextEl) || !messedElements.has(nextEl)) {
+        brain.tidyQueue.shift();
+        continue;
+      }
+      const r = nextEl.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      if (r.bottom < 40 || r.top > vh - 10) {
+        // È uscito dallo schermo durante lo scroll: raddrizzalo e passa al prossimo
+        brain.tidyQueue.shift();
+        restoreSingleElement(nextEl);
+        continue;
+      }
+      brain.action = "tidy";
+      brain.targetEl = nextEl;
+      brain.tx = clamp(r.left + r.width * 0.5, 42, vw - 42);
+      brain.ty = clamp(r.top + r.height * 0.5, 74, vh - 36);
+      brain.speed = 1.05;
+      brain.t = 0;
+      brain.dur = 5.5;
+      roamRig.yawT = 0;
       return;
     }
-
-    mode = "retreating";
-    animT = 0;
-    actorEl.classList.remove("is-basking");
-    if (heroStageEl) heroStageEl.classList.remove("is-exposed");
-    ensureLoop();
+    // Finito di rimettere a posto tutto!
+    brain.action = "pause";
+    brain.t = 0;
+    brain.dur = rand(1.6, 2.8);
+    brain.targetEl = null;
   }
 
-  /* ================= HUD "RIMETTI TUTTO A POSTO" ================= */
+  /* ================= GESTIONE MOOD & HUD ================= */
+  function setMood(nextMood, fromAuto = false) {
+    const prevEffective = getEffectiveEmotion();
+    if (!fromAuto) {
+      if (!VALID_MOODS.includes(nextMood)) return;
+      selectedMood = nextMood;
+      moodMenuOpen = false;
+      if (nextMood === "auto") {
+        autoMoodTimer = rand(15, 24);
+      } else {
+        activeEmotion = nextMood;
+      }
+    } else {
+      activeEmotion = nextMood;
+    }
+
+    const nowEffective = getEffectiveEmotion();
+    updateHudState();
+
+    if (mode !== "roaming" || brain.action === "home" || brain.action === "entering") return;
+
+    // Quando passa a Quieto (in Auto dopo Scatenato, o scelto dall'utente) e c'è disordine:
+    // va lì e rimette a posto autonomamente un pezzo alla volta!
+    if (nowEffective === "quieto" && messedElements.size > 0 && (prevEffective === "scatenato" || !fromAuto)) {
+      if (startAutonomousTidying()) return;
+    }
+
+    if (brain.action !== "tidy") {
+      decideNextRoamAction();
+    }
+  }
+
+  function tickAutoMood(dt) {
+    if (selectedMood !== "auto" || mode !== "roaming") return;
+    if (brain.action === "tidy" || brain.action === "home") return;
+    autoMoodTimer -= dt;
+    if (autoMoodTimer <= 0) {
+      autoCycleIdx = (autoCycleIdx + 1) % AUTO_CYCLE.length;
+      const nextEmo = AUTO_CYCLE[autoCycleIdx];
+      // Scatenato dura un po' meno così non stanca, Quieto/Curioso un po' di più
+      autoMoodTimer = nextEmo === "scatenato" ? rand(13, 20) : rand(17, 28);
+      setMood(nextEmo, true);
+    }
+  }
+
   function removeHudBar() {
+    moodMenuOpen = false;
     if (hudBarEl) {
       hudBarEl.remove();
       hudBarEl = null;
+    }
+  }
+
+  function updateHudState() {
+    if (!hudBarEl) return;
+    const safe = isSafeZone();
+    const eff = getEffectiveEmotion();
+    const def = MOOD_DEFS[selectedMood] || MOOD_DEFS.auto;
+    const effDef = MOOD_DEFS[eff] || MOOD_DEFS.curioso;
+
+    const dotEl = hudBarEl.querySelector("#geko-mood-dot");
+    const labelEl = hudBarEl.querySelector("#geko-mood-label");
+    const menuEl = hudBarEl.querySelector("#geko-mood-menu");
+    const countBadge = hudBarEl.querySelector("#geko-mess-badge");
+
+    if (dotEl) dotEl.style.background = safe ? MOOD_DEFS.curioso.dot : effDef.dot;
+    if (labelEl) {
+      if (safe) {
+        labelEl.textContent = selectedMood === "quieto" ? "Quieto" : "Compagnia";
+      } else if (selectedMood === "auto") {
+        labelEl.textContent = `Auto · ${effDef.label}`;
+      } else {
+        labelEl.textContent = def.label;
+      }
+    }
+    if (menuEl) {
+      menuEl.classList.toggle("is-open", moodMenuOpen);
+      menuEl.querySelectorAll("[data-geko-mood]").forEach(btn => {
+        const m = btn.getAttribute("data-geko-mood");
+        btn.classList.toggle("is-active", m === selectedMood);
+      });
+    }
+    if (countBadge) {
+      const n = messedElements.size;
+      countBadge.textContent = n > 0 ? String(n) : "";
+      countBadge.style.display = n > 0 ? "inline-flex" : "none";
     }
   }
 
@@ -574,344 +1569,802 @@
     removeHudBar();
     hudBarEl = document.createElement("div");
     hudBarEl.className = "geko-hud-bar notranslate";
+    hudBarEl.setAttribute("data-gecko-ignore", "1");
+
+    const optionsHTML = VALID_MOODS.map(k => {
+      const m = MOOD_DEFS[k];
+      return `
+        <button type="button" class="geko-mood-opt ${k === selectedMood ? "is-active" : ""}" data-geko-mood="${k}">
+          <span class="geko-mood-opt-dot" style="background:${m.dot}"></span>
+          <span class="geko-mood-opt-text">
+            <strong>${esc(m.label)}</strong>
+            <small>${esc(m.desc)}</small>
+          </span>
+        </button>
+      `;
+    }).join("");
+
     hudBarEl.innerHTML = `
-      <button type="button" class="geko-recall-pill" id="geko-restore-btn">
-        <span class="geko-hud-dot" aria-hidden="true"></span>
-        <span>Rimetti tutto a posto</span>
+      <div class="geko-mood-wrap">
+        <div class="geko-mood-menu" id="geko-mood-menu" role="menu">
+          ${optionsHTML}
+        </div>
+        <button type="button" class="geko-mood-pill" id="geko-mood-btn" title="Cambia umore del Geko">
+          <span class="geko-hud-dot" id="geko-mood-dot" aria-hidden="true"></span>
+          <span id="geko-mood-label">Auto</span>
+          <span class="geko-mood-caret" aria-hidden="true">▾</span>
+        </button>
+      </div>
+      <button type="button" class="geko-recall-pill" id="geko-restore-btn" title="Rimetti tutto a posto e richiama il Geko">
+        <span aria-hidden="true">↺</span>
+        <span class="geko-recall-text-full">Rimetti tutto a posto</span>
+        <span class="geko-recall-text-short">Rimetti a posto</span>
+        <span class="geko-mess-badge" id="geko-mess-badge" style="display:none;"></span>
       </button>
     `;
-    hudBarEl.querySelector("#geko-restore-btn").addEventListener("click", () => {
-      stopRoaming(true);
+
+    hudBarEl.querySelector("#geko-mood-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      moodMenuOpen = !moodMenuOpen;
+      updateHudState();
     });
+
+    hudBarEl.querySelectorAll("[data-geko-mood]").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setMood(btn.getAttribute("data-geko-mood"), false);
+      });
+    });
+
+    hudBarEl.querySelector("#geko-restore-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      sendHome(true);
+    });
+
     document.body.appendChild(hudBarEl);
+    updateHudState();
   }
 
-  /* ================= SCELTA PROSSIMO BERSAGLIO CAOS ================= */
-  function pickNextChaosAction() {
+  /* ================= DECISIONI CERVELLO PER I 4 MOOD ================= */
+  let roamAgeSec = 0;
+
+  function randomScreenSpot(preferMargins = false) {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const padX = clamp(vw * 0.08, 36, 90);
+    const padY = 82;
+    if (preferMargins) {
+      // Bordi tranquilli per mood Quieto / Safe Zone
+      const side = Math.random();
+      if (side < 0.45) {
+        return { x: rand(34, Math.min(140, vw * 0.25)), y: rand(padY, vh - 70) };
+      }
+      if (side < 0.9) {
+        return { x: rand(Math.max(vw - 140, vw * 0.75), vw - 34), y: rand(padY, vh - 70) };
+      }
+      return { x: rand(padX, vw - padX), y: rand(padY, Math.min(170, vh * 0.28)) };
+    }
+    const cur = roamRig ? roamRig.pos : { x: vw / 2, y: vh / 2 };
+    let x = vw / 2, y = vh / 2, tries = 0;
+    do {
+      x = rand(padX, vw - padX);
+      y = rand(padY, vh - 68);
+    } while (Math.hypot(x - cur.x, y - cur.y) < Math.min(vw, vh) * 0.26 && ++tries < 6);
+    return { x, y };
+  }
+
+  function enterPause(dur) {
+    brain.action = "pause";
+    brain.t = 0;
+    brain.dur = dur;
+    brain.lookT = 0;
+    brain.targetEl = null;
+    brain.after = null;
+    if (roamRig) {
+      const emo = getEffectiveEmotion();
+      if (Math.random() < (emo === "curioso" ? 0.72 : 0.42)) roamRig.tongueT = 0.44;
+      if (emo === "giocoso" || emo === "scatenato") {
+        if (Math.random() < 0.42) roamRig.kick = pick([-1, 1]);
+      }
+    }
+  }
+
+  function decideNextRoamAction() {
+    if (!roamRig) return;
+    const emo = getEffectiveEmotion();
     const now = performance.now();
-    const hasRecentMouse = roam.mouseActive && (now - roam.mouseLastMove) < 5500;
-    const targets = getVisibleChaosTargets();
+    const hasRecentPtr = pointer.active && (now - pointer.lastMove) < 4800;
     const roll = Math.random();
 
-    // 1. Si lancia sopra una scritta/card visibile per fare un po' di casino (55%)
-    if (targets.length && roll < 0.58) {
-      const chosen = targets[Math.floor(Math.random() * targets.length)];
-      const r = chosen.getBoundingClientRect();
-      roam.targetEl = chosen;
-      roam.targetX = Math.max(40, Math.min(window.innerWidth - 40, r.left + r.width * (0.25 + Math.random() * 0.5)));
-      roam.targetY = Math.max(82, Math.min(window.innerHeight - 40, r.top + r.height * 0.5));
-      roam.state = "pounce";
-      roam.stateTimer = 3.2;
+    if (emo === "quieto") {
+      if (messedElements.size > 0 && !isSafeZone()) {
+        if (startAutonomousTidying()) return;
+      }
+      if (roll < 0.52) {
+        const s = randomScreenSpot(true);
+        brain.action = "go";
+        brain.tx = s.x;
+        brain.ty = s.y;
+        brain.speed = 0.66;
+        brain.dur = 5.5;
+        brain.t = 0;
+        brain.after = () => maybeChatter(0.12);
+        roamRig.yawT = 0;
+        return;
+      }
+      enterPause(rand(2.2, 4.2));
       return;
     }
 
-    // 2. Punta il cursore e ci corre verso (25%)
-    if (hasRecentMouse && roll < 0.83) {
-      roam.targetEl = null;
-      roam.state = "chase";
-      roam.stateTimer = 2.4 + Math.random() * 1.8;
+    if (emo === "curioso") {
+      // Si avvicina a titoli/foto per annusarli e osservarli, senza spostarli!
+      if (roll < 0.58 && !isFullscreenViewerOpen()) {
+        const t = pickInspectOrChaosTarget(false);
+        if (t) {
+          brain.action = "go";
+          brain.tx = t.x;
+          brain.ty = t.y;
+          brain.speed = 0.96;
+          brain.dur = 4.6;
+          brain.t = 0;
+          brain.after = () => {
+            if (roamRig) {
+              roamRig.tongueT = 0.44;
+              roamRig.yawT = rand(-0.65, 0.65);
+            }
+            maybeChatter(0.28);
+          };
+          return;
+        }
+      }
+      const s = randomScreenSpot(isSafeZone());
+      brain.action = "go";
+      brain.tx = s.x;
+      brain.ty = s.y;
+      brain.speed = 0.95;
+      brain.dur = 4.5;
+      brain.t = 0;
+      brain.after = () => maybeChatter(0.22);
       return;
     }
 
-    // 3. Esplorazione libera lungo la parete della pagina
-    const pad = 54;
-    roam.targetEl = null;
-    roam.targetX = pad + Math.random() * Math.max(80, window.innerWidth - pad * 2);
-    roam.targetY = Math.max(84, pad + Math.random() * Math.max(80, window.innerHeight - pad * 2));
-    roam.state = "wander";
-    roam.stateTimer = 2.6 + Math.random() * 2.2;
-  }
-
-  /* ================= ATTIVAZIONE / SPEGNIMENTO EASTER EGG ================= */
-  function ensureRoamLayer() {
-    if (!roamLayerEl || !document.body.contains(roamLayerEl)) {
-      roamLayerEl = document.createElement("div");
-      roamLayerEl.className = "geko-roam-layer";
-      document.body.appendChild(roamLayerEl);
+    if (emo === "giocoso") {
+      if (hasRecentPtr && roll < 0.48) {
+        brain.action = "chase";
+        brain.speed = 1.68;
+        brain.t = 0;
+        brain.dur = rand(2.0, 3.4);
+        roamRig.yawT = 0;
+        return;
+      }
+      if (roll < 0.86) {
+        const s = randomScreenSpot(false);
+        brain.action = "go";
+        brain.tx = s.x;
+        brain.ty = s.y;
+        brain.speed = 1.72;
+        brain.t = 0;
+        brain.dur = 3.6;
+        brain.after = () => {
+          if (roamRig) roamRig.kick = pick([-1, 1]);
+          maybeChatter(0.38);
+        };
+        return;
+      }
+      enterPause(rand(0.7, 1.5));
+      return;
     }
-    return roamLayerEl;
+
+    // emo === "scatenato" (fuori dalle zone protette)
+    if (!isSafeZone() && roll < 0.62 && messedElements.size < 12) {
+      const t = pickInspectOrChaosTarget(true);
+      if (t) {
+        brain.action = "pounce";
+        brain.targetEl = t.el;
+        brain.tx = t.x;
+        brain.ty = t.y;
+        brain.speed = 1.55;
+        brain.t = 0;
+        brain.dur = 4.0;
+        roamRig.yawT = 0;
+        return;
+      }
+    }
+    if (hasRecentPtr && roll < 0.80) {
+      brain.action = "chase";
+      brain.speed = 1.85;
+      brain.t = 0;
+      brain.dur = rand(1.8, 3.0);
+      return;
+    }
+    const s = randomScreenSpot(false);
+    brain.action = "go";
+    brain.tx = s.x;
+    brain.ty = s.y;
+    brain.speed = 1.85;
+    brain.t = 0;
+    brain.dur = 3.5;
+    brain.after = () => maybeChatter(0.5);
   }
 
-  function startRoaming() {
-    if (!actorEl || mode === "roaming") return;
-    const r = actorEl.getBoundingClientRect();
-    const startX = r.left + r.width / 2;
-    const startY = r.top + r.height / 2;
+  /* ================= EMERGE / RETREAT HERO (IDLE SILENZIOSO) ================= */
+  function ensureHeroStage(slotEl) {
+    if (heroStageEl && heroSlotEl === slotEl && document.body.contains(heroStageEl)) {
+      return;
+    }
+    if (heroStageEl) heroStageEl.remove();
+    heroSlotEl = slotEl;
+    heroStageEl = document.createElement("div");
+    heroStageEl.className = "geko-hero-stage";
+    heroStageEl.setAttribute("aria-label", "Geko GIP-ARC");
 
-    ensureRoamLayer().appendChild(actorEl);
-    actorEl.classList.remove("is-basking", "is-tucked", "is-pouncing");
-    actorEl.classList.add("is-roaming");
+    heroSvgEl = mk("svg", {
+      class: "geko-live-svg geko-hero-svg",
+      "aria-hidden": "true"
+    }, heroStageEl);
 
-    mode = "roaming";
-    roam.x = startX;
-    roam.y = startY;
-    roam.angle = heroAngle || 22;
-    roam.speed = 135;
-    pickNextChaosAction();
+    const S = getHeroScale();
+    heroRig = new Rig(S);
+    heroView = new View(heroSvgEl, S);
 
-    showHudBar();
-    showRandomThought(2600);
-    scheduleNextThought(4000, 7600);
+    // Doppio clic desktop -> sveglia Easter Egg
+    heroSvgEl.addEventListener("dblclick", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (mode === "basking" || mode === "emerging") {
+        startRoaming();
+      }
+    });
+
+    // Doppio tap mobile -> sveglia Easter Egg (singolo tap NON fa nulla in idle!)
+    heroSvgEl.addEventListener("touchend", (e) => {
+      if (mode !== "basking" && mode !== "emerging") return;
+      const touch = e.changedTouches && e.changedTouches[0];
+      if (!touch) return;
+      const now = performance.now();
+      const dtTap = now - lastTapTime;
+      const dist = Math.hypot(touch.clientX - lastTapX, touch.clientY - lastTapY);
+      if (dtTap > 0 && dtTap < 340 && dist < 32) {
+        e.preventDefault();
+        e.stopPropagation();
+        lastTapTime = 0;
+        startRoaming();
+      } else {
+        lastTapTime = now;
+        lastTapX = touch.clientX;
+        lastTapY = touch.clientY;
+      }
+    }, { passive: false });
+
+    heroSlotEl.appendChild(heroStageEl);
+  }
+
+  function startEmerge() {
+    if (!heroRig || !heroView || mode === "roaming") return;
+    const a = getHeroAnchors();
+    if (!a) return;
+
+    hideThought();
+    const S = getHeroScale();
+    heroRig.setScale(S);
+    heroSvgEl.style.opacity = "1";
+    heroStageEl.classList.remove("is-tucked");
+
+    if (reducedMotion) {
+      mode = "basking";
+      applyHeroClip(false);
+      heroRig.placeCurled(a.baskX, a.baskY, -113 * Math.PI / 180);
+      heroView.draw(heroRig.pose());
+      return;
+    }
+
+    mode = "emerging";
+    heroPhaseT = 0;
+    applyHeroClip(true, a.cClipX);
+    heroRig.place(a.hideX, a.hideY, 0.08);
+    heroView.draw(heroRig.pose());
     ensureLoop();
   }
 
-  function stopRoaming(restoreLayout = true) {
-    if (mode !== "roaming") return;
+  function startRetreat() {
+    if (!heroRig || !heroView || mode === "roaming" || mode === "hidden" || mode === "retreating") return;
+    hideThought();
+    const a = getHeroAnchors();
+    if (!a || reducedMotion) {
+      mode = "hidden";
+      if (heroSvgEl) heroSvgEl.style.opacity = "0";
+      if (heroStageEl) heroStageEl.classList.add("is-tucked");
+      return;
+    }
+
+    mode = "retreating";
+    heroPhaseT = 0;
+    applyHeroClip(true, a.cClipX);
+    ensureLoop();
+  }
+
+  /* ================= ROAMING OVERLAY: WAKE, POKE, HOME ================= */
+  function ensureRoamLayer() {
+    if (roamLayerEl && document.body.contains(roamLayerEl)) return roamLayerEl;
+    roamLayerEl = document.createElement("div");
+    roamLayerEl.className = "geko-roam-layer";
+    roamLayerEl.setAttribute("aria-hidden", "true");
+    roamSvgEl = mk("svg", { class: "geko-live-svg geko-roam-svg" }, roamLayerEl);
+    const S = getRoamScale();
+    roamRig = new Rig(S);
+    roamView = new View(roamSvgEl, S);
+    document.body.appendChild(roamLayerEl);
+    return roamLayerEl;
+  }
+
+  function isHitOnRoamGeko(clientX, clientY) {
+    if (mode !== "roaming" || !roamRig) return false;
+    const r = 20 * roamRig.S;
+    return roamRig.spine.some(pt => Math.hypot(pt.x - clientX, pt.y - clientY) < r);
+  }
+
+  function pokeRoamGeko() {
+    if (mode !== "roaming" || !roamRig || brain.action === "home") return;
+    roamRig.kick = pick([-1, 1]);
+    roamRig.tongueT = 0.44;
+    sayText(pick(BUILTIN_LINES.reactions), 2300);
+    spawnFlyingEmote();
+  }
+
+  function startRoaming() {
+    if (mode === "roaming") return;
+    clearTimeout(emergeDelayTimer);
+
+    const S = getRoamScale();
+    ensureRoamLayer();
+    roamRig.setScale(S);
+
+    // Parte esattamente dalla posizione corrente del Geko accanto alla C (senza tagli!)
+    let startX = window.innerWidth * 0.5;
+    let startY = window.innerHeight * 0.32;
+    let startHeading = -113 * Math.PI / 180;
+
+    const a = getHeroAnchors();
+    if (a && heroRig && heroStageEl) {
+      const stageR = heroStageEl.getBoundingClientRect();
+      startX = stageR.left + heroRig.spine[HEAD].x;
+      startY = stageR.top + heroRig.spine[HEAD].y;
+      startHeading = heroRig.heading;
+    }
+
+    if (heroSvgEl) heroSvgEl.style.opacity = "0";
+    if (heroStageEl) heroStageEl.classList.add("is-tucked");
+
+    selectedMood = VALID_MOODS.includes(cfg.defaultMood) ? cfg.defaultMood : "auto";
+    autoCycleIdx = 0;
+    activeEmotion = selectedMood === "auto" ? AUTO_CYCLE[0] : selectedMood;
+    autoMoodTimer = rand(15, 24);
+    roamAgeSec = 0;
+
+    roamRig.placeCurled(startX, startY, startHeading);
+    brain.popT = 0;
+    brain.endT = -1;
+    brain.homeClipX = null;
+    roamLayerEl.style.clipPath = "none";
+
+    mode = "roaming";
+    scanTargets();
+    showHudBar();
+    sayText(pick(BUILTIN_LINES.greetings), 2600);
+    spawnFlyingEmote();
+    decideNextRoamAction();
+    ensureLoop();
+  }
+
+  /* Richiamo morbido: rimette tutto a posto a cascata mentre il Geko CORRE
+     verso la "C" di GIP-ARC e ci si infila sotto (coda per ultima!),
+     oppure esce dal bordo schermo se il logo Hero non è visibile */
+  function sendHome(restoreLayout = true) {
+    if (mode !== "roaming" || !roamRig) return;
+    if (brain.action === "home") {
+      finishRoamingImmediate();
+      return;
+    }
+
+    if (restoreLayout && messedElements.size > 0) {
+      restoreAllMessedElements();
+    } else if (!restoreLayout) {
+      messedElements.clear();
+    }
+
+    sayText(pick(BUILTIN_LINES.goodbyes), 2100);
+    brain.action = "home";
+    brain.tidyQueue = [];
+    brain.targetEl = null;
+    brain.t = 0;
+    brain.dur = 4.2;
+    roamRig.yawT = 0;
+
+    const liveSlot = document.getElementById("hero-logo-slot");
+    const heroVisible =
+      currentRoute === "archivio" &&
+      liveSlot &&
+      !liveSlot.classList.contains("is-hidden") &&
+      window.scrollY <= 64;
+
+    if (heroVisible) {
+      ensureHeroStage(liveSlot);
+      if (heroSvgEl) heroSvgEl.style.opacity = "0";
+      const a = getHeroAnchors();
+      if (a) {
+        brain.homeTarget = {
+          approachX: a.baskViewportX,
+          approachY: a.baskViewportY,
+          underX: a.hideViewportX,
+          underY: a.hideViewportY,
+          clipX: a.cClipViewportX,
+          phase: "approach",
+          toHeroC: true
+        };
+        return;
+      }
+    }
+
+    // Altrimenti corre fuori dal bordo più vicino
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const margin = 175 * roamRig.S;
+    const goLeft = roamRig.pos.x < vw * 0.5;
+    brain.homeTarget = {
+      underX: goLeft ? -margin : vw + margin,
+      underY: clamp(roamRig.pos.y, 80, vh - 80),
+      phase: "exit",
+      toHeroC: false
+    };
+  }
+
+  function finishRoamingImmediate() {
+    const returnedToHeroC = Boolean(brain.homeTarget && brain.homeTarget.toHeroC);
     mode = "hidden";
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = 0;
     }
     clearTimeout(followEntryTimer);
-    clearTimeout(thoughtTimer);
     hideThought();
     removeHudBar();
 
+    if (roamLayerEl) {
+      roamLayerEl.remove();
+      roamLayerEl = null;
+      roamSvgEl = null;
+      roamRig = null;
+      roamView = null;
+    }
+
+    const liveSlot = document.getElementById("hero-logo-slot");
+    if (currentRoute === "archivio" && liveSlot) {
+      ensureHeroStage(liveSlot);
+      if (window.scrollY <= 48 && !liveSlot.classList.contains("is-hidden")) {
+        // Dopo essersi infilato sotto la C, risbuca silenzioso a prendere il sole al suo posto
+        clearTimeout(emergeDelayTimer);
+        emergeDelayTimer = setTimeout(() => {
+          if (mode !== "roaming" && currentRoute === "archivio" && window.scrollY <= 48) {
+            startEmerge();
+          }
+        }, returnedToHeroC ? 360 : 120);
+      } else {
+        if (heroSvgEl) heroSvgEl.style.opacity = "0";
+        if (heroStageEl) heroStageEl.classList.add("is-tucked");
+      }
+    }
+  }
+
+  function stopRoaming(restoreLayout = true) {
+    if (mode !== "roaming") return;
     if (restoreLayout) {
       restoreAllMessedElements();
     } else {
       messedElements.clear();
     }
-
-    if (actorEl) {
-      actorEl.classList.remove("is-roaming", "is-pouncing");
-    }
-
-    if (roamLayerEl) {
-      roamLayerEl.remove();
-      roamLayerEl = null;
-    }
-
-    // Se siamo in Archivio col logo hero visibile, torna pulito accanto alla C (silenzioso)
-    const liveSlot = document.getElementById("hero-logo-slot");
-    if (currentRoute === "archivio" && liveSlot) {
-      mountHeroInternal(liveSlot, window.scrollY <= 64);
-    } else {
-      if (actorEl) actorEl.remove();
-      actorEl = null;
-    }
+    finishRoamingImmediate();
   }
 
-  /* ================= INSEGUIMENTO CROSS-SEZIONE (NPC CHE TI RAGGIUNGE) ================= */
+  /* ================= INGRESSO CROSS-SEZIONE (SINISTRA / DESTRA / BASSO) ================= */
   function enterFromEdge(side) {
-    if (mode !== "roaming" || !actorEl) return;
+    if (mode !== "roaming" || !roamRig) return;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const entryY = Math.max(110, Math.min(vh - 110, roam.y || vh * 0.34));
+    const S = roamRig.S;
+    const entryY = clamp(roamRig.pos.y || vh * 0.34, 110, vh - 110);
 
-    if (side === "left") {
-      roam.x = -38;
-      roam.y = entryY;
-      roam.angle = 90;
-      roam.targetX = Math.min(vw * 0.32, 260);
-      roam.targetY = entryY + (Math.random() - 0.5) * 90;
-    } else if (side === "right") {
-      roam.x = vw + 38;
-      roam.y = entryY;
-      roam.angle = -90;
-      roam.targetX = Math.max(vw * 0.68, vw - 260);
-      roam.targetY = entryY + (Math.random() - 0.5) * 90;
-    } else {
-      // Ingresso dal basso (es. entrando dentro un progetto)
-      roam.x = Math.max(90, Math.min(vw - 90, roam.x || vw * 0.5));
-      roam.y = vh + 42;
-      roam.angle = 0;
-      roam.targetX = roam.x + (Math.random() - 0.5) * 120;
-      roam.targetY = Math.max(160, vh * 0.58);
+    if (roamLayerEl) {
+      roamLayerEl.style.opacity = "1";
+      roamLayerEl.style.clipPath = "none";
     }
 
-    roam.targetEl = null;
-    roam.speed = 230;
-    roam.state = "entering";
-    roam.stateTimer = 1.4;
-    renderActorTransform(roam.x, roam.y, roam.angle, 1, 1);
+    if (side === "left") {
+      roamRig.place(-95 * S, entryY, 0);
+      brain.tx = Math.min(vw * 0.32, 260);
+      brain.ty = clamp(entryY + rand(-55, 55), 95, vh - 85);
+    } else if (side === "right") {
+      roamRig.place(vw + 95 * S, entryY, Math.PI);
+      brain.tx = Math.max(vw * 0.68, vw - 260);
+      brain.ty = clamp(entryY + rand(-55, 55), 95, vh - 85);
+    } else {
+      const entryX = clamp(roamRig.pos.x || vw * 0.5, 90, vw - 90);
+      roamRig.place(entryX, vh + 95 * S, -Math.PI / 2);
+      brain.tx = clamp(entryX + rand(-90, 90), 80, vw - 80);
+      brain.ty = clamp(vh * 0.62, 150, vh - 110);
+    }
+
+    brain.action = "entering";
+    brain.speed = 1.65;
+    brain.t = 0;
+    brain.dur = 2.6;
+    scanTargets();
+    updateHudState();
     ensureLoop();
   }
 
-  function normalizeAngleDelta(deg) {
-    return ((deg + 180) % 360 + 360) % 360 - 180;
-  }
-
-  /* ================= LOOP ANIMAZIONE 60FPS ================= */
+  /* ================= LOOP PRINCIPALE 60FPS ================= */
   function tick(ts) {
     if (!lastTs) lastTs = ts;
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
 
-    if (!actorEl) {
-      rafId = 0;
-      return;
-    }
-
-    if (mode === "emerging") {
-      const a = getHeroAnchors();
-      if (!a) { rafId = 0; return; }
-      const dur = 1.15;
-      animT = Math.min(1, animT + dt / dur);
-      const p = easeOutCubic(animT);
-
-      heroX = a.hideX + (a.baskX - a.hideX) * p;
-      heroY = a.hideY + Math.sin(p * Math.PI) * -9;
-      const turnP = Math.max(0, (animT - 0.55) / 0.45);
-      // Si ferma con l'inclinazione naturale della foto di riferimento (~22°)
-      heroAngle = 90 + (22 - 90) * easeInOutCubic(turnP);
-
-      const scale = 0.76 + 0.24 * easeOutCubic(Math.min(1, animT * 1.6));
-      const opacity = Math.min(1, animT * 3.2);
-
-      walkPhase += dt * 15 * (1 - turnP * 0.65);
-      applyGaitPose(walkPhase, 1 - turnP * 0.85);
-      renderActorTransform(heroX, heroY, heroAngle, scale, opacity);
-
-      if (animT > 0.42 && heroStageEl) {
-        heroStageEl.classList.add("is-exposed");
+    /* ---- 1. MODALITÀ HERO (IDLE SILENZIOSO ACCANTO ALLA "C") ---- */
+    if (mode === "emerging" || mode === "basking" || mode === "retreating") {
+      if (!heroRig || !heroView || !heroStageEl) {
+        rafId = 0;
+        return;
       }
-
-      if (animT >= 1) {
-        mode = "basking";
-        animT = 0;
-        actorEl.classList.add("is-basking");
-        if (heroStageEl) heroStageEl.classList.add("is-exposed");
-        // NESSUN fumetto automatico in idle! Resta un vero Easter Egg silenzioso.
-      }
-    } else if (mode === "basking") {
-      animT += dt;
-      const a = getHeroAnchors();
-      if (a) {
-        heroX = a.baskX;
-        heroY = a.baskY;
-        renderActorTransform(heroX, heroY, 22, 1, 1);
-      }
-      applyIdleTail(animT);
-    } else if (mode === "retreating") {
       const a = getHeroAnchors();
       if (!a) {
-        mode = "hidden";
-        renderActorTransform(0, 0, -90, 0.7, 0);
         rafId = 0;
         return;
       }
-      const dur = 0.62;
-      animT = Math.min(1, animT + dt / dur);
+      heroRig.setScale(getHeroScale());
 
-      if (animT < 0.34) {
-        const tp = easeInOutCubic(animT / 0.34);
-        heroAngle = 22 + (-94 - 22) * tp;
-        walkPhase += dt * 18;
-        applyGaitPose(walkPhase, 0.8);
-        renderActorTransform(heroX, heroY, heroAngle, 1, 1);
+      // Sguardo sottile verso il cursore se vicino, restando 100% silenzioso
+      if (pointer.active && (performance.now() - pointer.lastMove) < 4000) {
+        const stageR = heroStageEl.getBoundingClientRect();
+        const hx = stageR.left + heroRig.spine[1].x;
+        const hy = stageR.top + heroRig.spine[1].y;
+        heroRig.gazeAngle = Math.atan2(pointer.y - hy, pointer.x - hx);
       } else {
-        const sp = easeInOutCubic((animT - 0.34) / 0.66);
-        heroX = a.baskX + (a.hideX - a.baskX) * sp;
-        heroY = a.baskY + Math.sin(sp * Math.PI) * 7;
-        heroAngle = -92;
-        const scale = 1 - 0.28 * sp;
-        const opacity = sp > 0.62 ? Math.max(0, 1 - (sp - 0.62) / 0.38) : 1;
-        walkPhase += dt * 22;
-        applyGaitPose(walkPhase, 1);
-        renderActorTransform(heroX, heroY, heroAngle, scale, opacity);
+        heroRig.gazeAngle = null;
       }
 
-      if (animT >= 1) {
-        mode = "hidden";
-        actorEl.classList.add("is-tucked");
-        renderActorTransform(a.hideX, a.hideY, -92, 0.72, 0);
-        rafId = 0;
-        return;
-      }
-    } else if (mode === "roaming") {
-      roam.stateTimer -= dt;
-      const now = performance.now();
-      const hasRecentMouse = roam.mouseActive && (now - roam.mouseLastMove) < 5500;
-
-      if (roam.pounceTimer > 0) {
-        roam.pounceTimer -= dt;
-        if (roam.pounceTimer <= 0 && actorEl) {
-          actorEl.classList.remove("is-pouncing");
-        }
-      }
-
-      if (roam.state === "pause") {
-        roam.speed = Math.max(0, roam.speed - dt * 320);
-        animT += dt;
-        applyIdleTail(animT);
-        if (roam.stateTimer <= 0) {
-          pickNextChaosAction();
-        }
-      } else {
-        const tx = roam.state === "chase" && hasRecentMouse ? roam.mouseX : roam.targetX;
-        const ty = roam.state === "chase" && hasRecentMouse ? roam.mouseY : roam.targetY;
-        const dx = tx - roam.x;
-        const dy = ty - roam.y;
-        const dist = Math.hypot(dx, dy);
-
-        const stopRadius = roam.state === "chase" ? 52 : (roam.state === "pounce" ? 28 : 30);
-
-        // Quando si avvicina al bersaglio in modalità pounce, spicca un piccolo balzo!
-        if (roam.state === "pounce" && dist < 92 && dist > 26 && roam.pounceTimer <= 0) {
-          actorEl.classList.add("is-pouncing");
-          roam.pounceTimer = 0.28;
-        }
-
-        if (dist < stopRadius || roam.stateTimer <= 0) {
-          if (roam.state === "pounce" && roam.targetEl && document.body.contains(roam.targetEl)) {
-            // Atterra sulla scritta/card e fa un piccolo disastro elastico!
-            const rad = (roam.angle - 90) * (Math.PI / 180);
-            disturbElement(roam.targetEl, rad, 1.35);
-            spawnImpactRing(roam.x, roam.y);
-            if (Math.random() < 0.72) showRandomThought(2700);
-          } else if (roam.state === "entering") {
-            showRandomThought(2400);
-            pickNextChaosAction();
-            renderActorTransform(roam.x, roam.y, roam.angle, 1, 1);
-            positionThoughtNearActor();
-            rafId = requestAnimationFrame(tick);
-            return;
-          } else if (Math.random() < 0.5) {
-            showRandomThought(2800);
-          }
-
-          roam.targetEl = null;
-          roam.state = "pause";
-          roam.stateTimer = 0.85 + Math.random() * 1.4;
-          animT = 0;
+      if (mode === "emerging") {
+        heroPhaseT += dt;
+        const dist = Math.hypot(a.baskX - heroRig.pos.x, a.baskY - heroRig.pos.y);
+        // Cammina fuori da sotto la C fino al punto sole
+        if (dist > 7 * heroRig.S && heroPhaseT < 1.35) {
+          applyHeroClip(true, a.cClipX);
+          heroRig.step(dt, { x: a.baskX, y: a.baskY, speed: 0.92 });
         } else {
-          const desiredAngle = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
-          const diff = normalizeAngleDelta(desiredAngle - roam.angle);
-          const turnRate = roam.state === "chase" || roam.state === "pounce" ? 340 : 220;
-          roam.angle += Math.max(-turnRate * dt, Math.min(turnRate * dt, diff));
-
-          const targetSpeed = roam.state === "entering"
-            ? 290
-            : (roam.state === "pounce" ? 255 : (roam.state === "chase" ? 235 : 155));
-          roam.speed += (targetSpeed - roam.speed) * Math.min(1, dt * 7);
-
-          const rad = (roam.angle - 90) * (Math.PI / 180);
-          const nextX = roam.x + Math.cos(rad) * roam.speed * dt;
-          const nextY = roam.y + Math.sin(rad) * roam.speed * dt;
-
-          if (roam.state === "entering") {
-            roam.x = nextX;
-            roam.y = Math.max(76, Math.min(window.innerHeight - 36, nextY));
-          } else {
-            roam.x = Math.max(36, Math.min(window.innerWidth - 36, nextX));
-            roam.y = Math.max(76, Math.min(window.innerHeight - 36, nextY));
-            bumpElementsUnderGeko();
+          // Tutta la coda è uscita dalla C: rilassa nella posa a J
+          const tailOut = heroRig.spine[N - 1].x > a.cClipX + 2;
+          if (tailOut) applyHeroClip(false);
+          heroRig.relaxToBask(dt, a.baskX, a.baskY, -113 * Math.PI / 180);
+          if (heroPhaseT > 1.85) {
+            mode = "basking";
+            applyHeroClip(false);
           }
+        }
+        heroView.draw(heroRig.pose());
+      } else if (mode === "basking") {
+        applyHeroClip(false);
+        heroRig.relaxToBask(dt, a.baskX, a.baskY, -113 * Math.PI / 180);
+        heroView.draw(heroRig.pose());
+      } else if (mode === "retreating") {
+        heroPhaseT += dt;
+        applyHeroClip(true, a.cClipX);
+        heroRig.step(dt, { x: a.hideX - 38 * heroRig.S, y: a.hideY, speed: 1.55 });
+        heroView.draw(heroRig.pose());
 
-          walkPhase += dt * (roam.speed * 0.14);
-          applyGaitPose(walkPhase, 1);
+        // Appena anche la punta della coda è passata dietro la C, spegne il loop
+        const allUnderC = heroRig.spine.every(pt => pt.x < a.cClipX - 2);
+        if (allUnderC || heroPhaseT > 1.15) {
+          mode = "hidden";
+          heroSvgEl.style.opacity = "0";
+          heroStageEl.classList.add("is-tucked");
+          rafId = 0;
+          return;
         }
       }
 
-      renderActorTransform(roam.x, roam.y, roam.angle, 1, 1);
-      positionThoughtNearActor();
-    } else {
-      rafId = 0;
+      rafId = requestAnimationFrame(tick);
       return;
     }
 
-    rafId = requestAnimationFrame(tick);
+    /* ---- 2. MODALITÀ ROAMING (EASTER EGG SVEGLIO) ---- */
+    if (mode === "roaming") {
+      if (!roamRig || !roamView) {
+        rafId = 0;
+        return;
+      }
+
+      roamAgeSec += dt;
+      roamRig.setScale(getRoamScale());
+      brain.popT = Math.min(1, brain.popT + dt / 0.42);
+      scanTimer += dt;
+      if (scanTimer > 0.55) scanTargets();
+
+      tickAutoMood(dt);
+      updateHudState();
+
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const S = roamRig.S;
+      const margin = 28 * S;
+
+      if (pointer.active && (performance.now() - pointer.lastMove) < 5000) {
+        roamRig.gazeAngle = Math.atan2(pointer.y - roamRig.spine[1].y, pointer.x - roamRig.spine[1].x);
+      } else {
+        roamRig.gazeAngle = null;
+      }
+
+      let stepTarget = null;
+      brain.t += dt;
+
+      if (brain.action === "home") {
+        roamRig.bounds = null;
+        const ht = brain.homeTarget;
+        if (!ht) {
+          finishRoamingImmediate();
+          return;
+        }
+        if (ht.toHeroC && ht.phase === "approach") {
+          const d = Math.hypot(ht.approachX - roamRig.pos.x, ht.approachY - roamRig.pos.y);
+          stepTarget = { x: ht.approachX, y: ht.approachY, speed: 1.65 };
+          if (d < 26 * S || brain.t > 2.6) {
+            ht.phase = "tuck";
+            brain.t = 0;
+            // Attiva la maschera sul bordo della C così sparisce testa -> corpo -> coda sotto la C!
+            if (roamLayerEl) {
+              roamLayerEl.style.clipPath = `inset(0px 0px 0px ${f(ht.clipX)}px)`;
+            }
+          }
+        } else if (ht.toHeroC && ht.phase === "tuck") {
+          stepTarget = { x: ht.underX - 45 * S, y: ht.underY, speed: 1.45 };
+          const allUnder = roamRig.spine.every(pt => pt.x < ht.clipX - 2);
+          if (allUnder || brain.t > 1.3) {
+            finishRoamingImmediate();
+            return;
+          }
+        } else {
+          // Uscita dal bordo schermo
+          stepTarget = { x: ht.underX, y: ht.underY, speed: 1.7 };
+          const allOut = roamRig.spine.every(pt => pt.x < -12 || pt.x > vw + 12 || pt.y < -12 || pt.y > vh + 12);
+          if (allOut || brain.t > 2.5) {
+            finishRoamingImmediate();
+            return;
+          }
+        }
+      } else if (brain.action === "entering") {
+        roamRig.bounds = null;
+        const d = Math.hypot(brain.tx - roamRig.pos.x, brain.ty - roamRig.pos.y);
+        stepTarget = { x: brain.tx, y: brain.ty, speed: brain.speed };
+        if (d < 22 * S || brain.t >= brain.dur) {
+          maybeChatter(0.45);
+          decideNextRoamAction();
+        }
+      } else if (brain.action === "tidy") {
+        roamRig.bounds = { x0: margin, y0: 66, x1: vw - margin, y1: vh - margin };
+        const el = brain.targetEl;
+        if (!el || !document.body.contains(el) || !messedElements.has(el)) {
+          stepNextTidyTarget();
+        } else {
+          const r = el.getBoundingClientRect();
+          brain.tx = clamp(r.left + r.width * 0.5, 42, vw - 42);
+          brain.ty = clamp(r.top + r.height * 0.5, 72, vh - 36);
+          const d = Math.hypot(brain.tx - roamRig.pos.x, brain.ty - roamRig.pos.y);
+          if (d < 26 * S || brain.t >= brain.dur) {
+            // Arrivato sul "giocattolo": piccolo colpetto col muso e lo raddrizza!
+            brain.tidyQueue.shift();
+            restoreSingleElement(el);
+            roamRig.tongueT = 0.44;
+            roamRig.yawT = rand(-0.4, 0.4);
+            if (Math.random() < 0.38) sayText(pick(BUILTIN_LINES.tidyStep), 1900);
+            brain.action = "pause";
+            brain.t = 0;
+            brain.dur = 0.45;
+            brain.after = () => stepNextTidyTarget();
+          } else {
+            stepTarget = { x: brain.tx, y: brain.ty, speed: 1.12 };
+          }
+        }
+      } else if (brain.action === "pounce") {
+        roamRig.bounds = { x0: margin, y0: 66, x1: vw - margin, y1: vh - margin };
+        if (isSafeZone()) {
+          decideNextRoamAction();
+        } else {
+          const d = Math.hypot(brain.tx - roamRig.pos.x, brain.ty - roamRig.pos.y);
+          stepTarget = { x: brain.tx, y: brain.ty, speed: brain.speed };
+          if (d < 22 * S || brain.t >= brain.dur) {
+            if (brain.targetEl && document.body.contains(brain.targetEl)) {
+              const h = roamRig.heading;
+              shoveElement(
+                brain.targetEl,
+                Math.cos(h) * rand(36, 82),
+                Math.sin(h) * rand(12, 32) + rand(-12, 12),
+                rand(-5.2, 5.2),
+                640
+              );
+              spawnImpactRing(roamRig.spine[0].x, roamRig.spine[0].y);
+              roamRig.kick = pick([-1, 1]);
+              maybeChatter(0.68);
+            }
+            enterPause(rand(0.75, 1.45));
+          }
+        }
+      } else if (brain.action === "chase") {
+        roamRig.bounds = { x0: margin, y0: 66, x1: vw - margin, y1: vh - margin };
+        const tx = clamp(pointer.x, margin, vw - margin);
+        const ty = clamp(pointer.y, 70, vh - margin);
+        const d = Math.hypot(tx - roamRig.pos.x, ty - roamRig.pos.y);
+        if (d < 32 * S || brain.t >= brain.dur) {
+          roamRig.tongueT = 0.44;
+          maybeChatter(0.32);
+          enterPause(rand(0.6, 1.3));
+        } else {
+          stepTarget = { x: tx, y: ty, speed: brain.speed };
+        }
+      } else if (brain.action === "go") {
+        roamRig.bounds = { x0: margin, y0: 66, x1: vw - margin, y1: vh - margin };
+        const d = Math.hypot(brain.tx - roamRig.pos.x, brain.ty - roamRig.pos.y);
+        if (d < 16 * S || brain.t >= brain.dur) {
+          const cb = brain.after;
+          enterPause(getEffectiveEmotion() === "quieto" ? rand(2.0, 3.8) : rand(0.65, 1.4));
+          if (cb) cb();
+        } else {
+          stepTarget = { x: brain.tx, y: brain.ty, speed: brain.speed };
+        }
+      } else {
+        // pause
+        roamRig.bounds = { x0: margin, y0: 66, x1: vw - margin, y1: vh - margin };
+        brain.lookT -= dt;
+        if (brain.lookT <= 0) {
+          brain.lookT = rand(0.55, 1.35);
+          if (pointer.active && Math.random() < 0.58) {
+            const lookErr = angDiff(roamRig.heading, Math.atan2(pointer.y - roamRig.pos.y, pointer.x - roamRig.pos.x));
+            roamRig.yawT = clamp(lookErr, -0.85, 0.85);
+          } else {
+            roamRig.yawT = rand(-0.7, 0.7);
+          }
+        }
+        if (brain.t >= brain.dur) {
+          const cb = brain.after;
+          brain.after = null;
+          if (cb) cb();
+          else decideNextRoamAction();
+        }
+      }
+
+      roamRig.step(dt, stepTarget);
+      if (brain.action !== "home" && brain.action !== "entering" && brain.action !== "tidy") {
+        brushElementsUnderSnout(roamAgeSec);
+      }
+
+      const pose = roamRig.pose();
+      roamView.draw(pose);
+
+      // Leggero stretch morbido da taglia Hero a taglia Roaming nei primi 0.42s
+      const ratioHero = getHeroScale() / getRoamScale();
+      const kScale = lerp(ratioHero, 1, outCubic(brain.popT));
+      if (kScale < 0.999) {
+        const h = pose.pts[HEAD];
+        roamView.root.setAttribute(
+          "transform",
+          `translate(${f(h.x)} ${f(h.y)}) scale(${f(kScale)}) translate(${f(-h.x)} ${f(-h.y)})`
+        );
+      } else {
+        roamView.root.removeAttribute("transform");
+      }
+
+      updateThoughtPosition();
+      rafId = requestAnimationFrame(tick);
+      return;
+    }
+
+    rafId = 0;
   }
 
   function ensureLoop() {
@@ -921,82 +2374,105 @@
     }
   }
 
-  /* ================= TRACKING CURSORE & ESC ================= */
+  /* ================= LISTENER GLOBALI (MOUSE, TOUCH, SCROLL ANTICIPATO, ESC) ================= */
   let globalListenersBound = false;
   function bindGlobalListeners() {
     if (globalListenersBound) return;
     globalListenersBound = true;
 
-    window.addEventListener("mousemove", (e) => {
-      roam.mouseX = e.clientX;
-      roam.mouseY = e.clientY;
-      roam.mouseActive = true;
-      roam.mouseLastMove = performance.now();
+    window.addEventListener("pointermove", (e) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
+      pointer.lastMove = performance.now();
+    }, { passive: true });
+
+    // Chiudi menu mood cliccando fuori; gestisci tap/click sul Geko sveglio
+    window.addEventListener("click", (e) => {
+      if (moodMenuOpen && hudBarEl && !hudBarEl.contains(e.target)) {
+        moodMenuOpen = false;
+        updateHudState();
+      }
+      if (mode === "roaming" && e.detail < 2 && isHitOnRoamGeko(e.clientX, e.clientY)) {
+        pokeRoamGeko();
+      }
+    });
+
+    window.addEventListener("dblclick", (e) => {
+      if (mode === "roaming" && isHitOnRoamGeko(e.clientX, e.clientY)) {
+        e.preventDefault();
+        sendHome(true);
+      }
+    });
+
+    // Mobile: tap su pagina in mood Giocoso attira il Geko; doppio tap sul Geko lo rimanda a casa
+    window.addEventListener("touchend", (e) => {
+      if (mode !== "roaming") return;
+      const touch = e.changedTouches && e.changedTouches[0];
+      if (!touch) return;
+      if (hudBarEl && hudBarEl.contains(e.target)) return;
+
+      pointer.x = touch.clientX;
+      pointer.y = touch.clientY;
+      pointer.active = true;
+      pointer.lastMove = performance.now();
+
+      if (isHitOnRoamGeko(touch.clientX, touch.clientY)) {
+        const now = performance.now();
+        const dtTap = now - lastTapTime;
+        const dist = Math.hypot(touch.clientX - lastTapX, touch.clientY - lastTapY);
+        if (dtTap > 0 && dtTap < 340 && dist < 36) {
+          e.preventDefault();
+          lastTapTime = 0;
+          sendHome(true);
+        } else {
+          lastTapTime = now;
+          lastTapX = touch.clientX;
+          lastTapY = touch.clientY;
+          pokeRoamGeko();
+        }
+      } else if (getEffectiveEmotion() === "giocoso" && brain.action !== "home" && brain.action !== "tidy") {
+        // Se tocchi lo schermo in mood Giocoso, corre curioso verso il punto toccato!
+        if (!isFullscreenViewerOpen()) {
+          brain.action = "go";
+          brain.tx = clamp(touch.clientX, 40, window.innerWidth - 40);
+          brain.ty = clamp(touch.clientY, 76, window.innerHeight - 40);
+          brain.speed = 1.75;
+          brain.t = 0;
+          brain.dur = 3.0;
+        }
+      }
+    }, { passive: false });
+
+    // Anticipa il rientro sotto la C appena inizia lo scroll (prima ancora che GIP-ARC scivoli nella topbar!)
+    window.addEventListener("scroll", () => {
+      if (!cfg.enabled || mode === "roaming" || currentRoute !== "archivio") return;
+      if (window.scrollY > 22 && (mode === "basking" || mode === "emerging")) {
+        startRetreat();
+      } else if (window.scrollY <= 16 && mode === "hidden" && heroSlotEl && !heroSlotEl.classList.contains("is-hidden")) {
+        startEmerge();
+      }
     }, { passive: true });
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && mode === "roaming") {
-        stopRoaming(true);
+      if (e.key !== "Escape") return;
+      if (moodMenuOpen) {
+        moodMenuOpen = false;
+        updateHudState();
+        return;
+      }
+      // Non rubare Esc a Lightbox o Visualizzatore Tavole/Book a schermo intero
+      if (isFullscreenViewerOpen()) return;
+      if (mode === "roaming") {
+        sendHome(true);
       }
     });
   }
 
-  /* ================= CREAZIONE ATTORE & MONTAGGIO HERO ================= */
-  function createActorEl() {
-    const el = document.createElement("div");
-    el.className = "geko-actor is-tucked";
-    el.innerHTML = `<div class="geko-actor-inner">${buildGekoSVG()}</div>`;
-
-    // Doppio clic → triggera Easter Egg caos (o se già attivo, rimette tutto a posto)
-    el.addEventListener("dblclick", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (mode === "roaming") stopRoaming(true);
-      else startRoaming();
-    });
-
-    // Singolo clic → fa qualcosa SOLO se l'Easter Egg è già attivo (mai in idle!)
-    el.addEventListener("click", (e) => {
-      if (mode !== "roaming") return;
-      e.stopPropagation();
-      showRandomThought(2800);
-      pickNextChaosAction();
-    });
-
-    return el;
-  }
-
-  function mountHeroInternal(slotEl, shouldEmergeNow) {
-    if (heroStageEl) {
-      heroStageEl.remove();
-      heroStageEl = null;
-    }
-    heroSlotEl = slotEl;
-    heroStageEl = document.createElement("div");
-    heroStageEl.className = "geko-hero-stage";
-    heroStageEl.setAttribute("aria-label", "Geko GIP-ARC");
-
-    if (!actorEl) actorEl = createActorEl();
-    actorEl.className = "geko-actor is-tucked";
-    heroStageEl.appendChild(actorEl);
-    heroSlotEl.appendChild(heroStageEl);
-
-    if (shouldEmergeNow) {
-      setTimeout(() => {
-        if (heroSlotEl && document.body.contains(heroSlotEl) && window.scrollY <= 64 && mode !== "roaming") {
-          startEmerge();
-        }
-      }, 340);
-    } else {
-      mode = "hidden";
-      renderActorTransform(0, 0, -92, 0.72, 0);
-    }
-  }
-
-  /* ================= API PUBBLICA & HANDOFF CROSS-SEZIONE ================= */
+  /* ================= API PUBBLICA & LIFECYCLE SEZIONI ================= */
   function destroy() {
     clearTimeout(followEntryTimer);
-    clearTimeout(thoughtTimer);
+    clearTimeout(emergeDelayTimer);
     clearTimeout(thoughtHideTimer);
     if (rafId) {
       cancelAnimationFrame(rafId);
@@ -1009,14 +2485,16 @@
     if (heroStageEl) {
       heroStageEl.remove();
       heroStageEl = null;
+      heroSvgEl = null;
+      heroRig = null;
+      heroView = null;
     }
     if (roamLayerEl) {
       roamLayerEl.remove();
       roamLayerEl = null;
-    }
-    if (actorEl) {
-      actorEl.remove();
-      actorEl = null;
+      roamSvgEl = null;
+      roamRig = null;
+      roamView = null;
     }
     heroSlotEl = null;
     mode = "hidden";
@@ -1026,10 +2504,6 @@
     onRouteChange("archivio", slotEl, siteCfg);
   }
 
-  /* Chiamata da site.js a ogni cambio vista/sezione:
-     - Se NON in Easter Egg: monta Geko silenzioso solo su Archivio, altrimenti pulisce.
-     - Se IN Easter Egg (roaming): il Geko resta vivo e TI SEGUE nella nuova sezione
-       entrando dal lato sinistro o destro in base alla direzione nella navbar! */
   function onRouteChange(nextRoute, slotEl, siteCfg) {
     cfg = getConfig(siteCfg);
     const prevRoute = currentRoute;
@@ -1042,16 +2516,17 @@
 
     bindGlobalListeners();
 
-    if (mode === "roaming" && actorEl) {
-      // Il vecchio DOM è stato sostituito: azzera la mappa di elementi scompigliati della vista precedente
+    if (mode === "roaming" && roamRig) {
+      // Il DOM di #app è stato rigenerato: pulisci riferimenti vecchi
       messedElements.clear();
+      brain.tidyQueue = [];
       heroSlotEl = slotEl || null;
+      updateHudState();
 
       if (prevRoute !== currentRoute) {
         hideThought();
         clearTimeout(followEntryTimer);
 
-        // Determina direzione spaziale: es. archivio(0) -> progetti(1) = sposti a destra -> geco arriva da SINISTRA!
         const prevIdx = Object.prototype.hasOwnProperty.call(ROUTE_ORDER, prevRoute) ? ROUTE_ORDER[prevRoute] : null;
         const nextIdx = Object.prototype.hasOwnProperty.call(ROUTE_ORDER, currentRoute) ? ROUTE_ORDER[currentRoute] : null;
         let entrySide = "left";
@@ -1060,35 +2535,55 @@
         } else if (prevIdx !== null && nextIdx !== null) {
           entrySide = nextIdx >= prevIdx ? "left" : "right";
         } else {
-          entrySide = roam.x < window.innerWidth / 2 ? "right" : "left";
+          entrySide = roamRig.pos.x < window.innerWidth / 2 ? "right" : "left";
         }
 
-        // Nasconde brevemente il geco fuori schermo (come se fosse rimasto nella pagina prima), poi ti raggiunge!
-        renderActorTransform(-200, -200, roam.angle, 1, 0);
+        if (roamLayerEl) roamLayerEl.style.opacity = "0";
         followEntryTimer = setTimeout(() => {
           if (mode === "roaming") {
             enterFromEdge(entrySide);
           }
-        }, 380);
+        }, 320);
       }
       return;
     }
 
-    // Modalità normale (Easter Egg NON attivo): compare SOLO in Archivio sotto la C
+    // Easter Egg NON attivo: compare silenzioso solo in Archivio sotto la C
     if (currentRoute === "archivio" && slotEl) {
-      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-      mountHeroInternal(slotEl, window.scrollY <= 64);
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      ensureHeroStage(slotEl);
+      clearTimeout(emergeDelayTimer);
+      if (window.scrollY <= 48 && !slotEl.classList.contains("is-hidden")) {
+        if (heroSvgEl) heroSvgEl.style.opacity = "0";
+        emergeDelayTimer = setTimeout(() => {
+          if (heroSlotEl && document.body.contains(heroSlotEl) && window.scrollY <= 48 && mode !== "roaming") {
+            startEmerge();
+          }
+        }, 280);
+      } else {
+        mode = "hidden";
+        if (heroSvgEl) heroSvgEl.style.opacity = "0";
+        if (heroStageEl) heroStageEl.classList.add("is-tucked");
+      }
     } else {
       destroy();
     }
   }
 
   function onScrollDock(willDock) {
-    if (!cfg.enabled || !actorEl || mode === "roaming") return;
+    if (!cfg.enabled || mode === "roaming") return;
     if (willDock) {
       startRetreat();
     } else if (mode === "hidden" || mode === "retreating") {
-      startEmerge();
+      clearTimeout(emergeDelayTimer);
+      emergeDelayTimer = setTimeout(() => {
+        if (mode !== "roaming" && currentRoute === "archivio" && window.scrollY <= 48) {
+          startEmerge();
+        }
+      }, 240);
     }
   }
 
@@ -1096,14 +2591,19 @@
     VECTOR_CATALOG,
     DEFAULT_THOUGHTS,
     DEFAULT_CONFIG,
+    MOOD_DEFS,
+    VALID_MOODS,
     getConfig,
     buildGekoSVG,
     renderThoughtContentHTML,
+    setMood,
+    getMood: () => ({ selected: selectedMood, effective: getEffectiveEmotion(), safeZone: isSafeZone() }),
     mountHero,
     onRouteChange,
     onScrollDock,
     startRoaming,
     stopRoaming,
+    sendHome,
     restoreAllMessedElements,
     destroy
   };
