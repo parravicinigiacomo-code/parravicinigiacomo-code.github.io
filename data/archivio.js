@@ -10,8 +10,10 @@ var SITE_CONFIG = {
     "archivio": "Archivio",
     "progetti": "Progetti",
     "viaggi": "Viaggi",
-    "lab": "Lab & Codice",
+    "making": "Making",
+    "coding": "Coding",
     "wip": "Quaderno / WIP",
+    "portfolio": "Portfolio",
     "cv": "CV / Info"
   },
   "intro_it": "Archivio aperto di progetti universitari, sperimentazioni digitali, appunti work-in-progress e fotografie di viaggio senza limiti di formato. Obbiettivo: lavagna pubblica di progetti finiti o lasciati a metà, senza aspettative o pretese.",
@@ -24,7 +26,140 @@ var SITE_CONFIG = {
   "featuredCoverRatio": "",
   "featuredHeight": 580,
   "featuredShowAbstract": true,
-  "cvAttivo": false
+  "cvAttivo": false,
+  "portfolioIds": [],
+  "categories": [
+    {
+      "key": "progetti",
+      "label": "Progetti",
+      "subtypes": [
+        "Universitario",
+        "Personale",
+        "Professionale",
+        "Concorso"
+      ]
+    },
+    {
+      "key": "viaggi",
+      "label": "Viaggi",
+      "subtypes": [
+        "Architettura",
+        "Culturale",
+        "Outdoor",
+        "Universitario",
+        "Vacanza",
+        "Professionale"
+      ]
+    },
+    {
+      "key": "making",
+      "label": "Making",
+      "subtypes": [
+        "Laser CNC",
+        "Stampa 3D",
+        "Elettronica",
+        "Modellistica",
+        "Meccanica",
+        "Bricolage",
+        "Prototipazione"
+      ]
+    },
+    {
+      "key": "coding",
+      "label": "Coding",
+      "subtypes": [
+        "App Mobile",
+        "Software",
+        "Web",
+        "Automazione",
+        "Plugin CAD",
+        "Interfacce",
+        "AI e Dati"
+      ]
+    }
+  ],
+  "suggestedTags": [
+    "Architettura",
+    "ULB",
+    "PoliMi",
+    "Erasmus",
+    "BIM",
+    "Parametrico",
+    "FabLab",
+    "Python"
+  ],
+  "geko": {
+    "enabled": true,
+    "thoughtsEnabled": true,
+    "thoughts": [
+      {
+        "type": "vector",
+        "value": "sun"
+      },
+      {
+        "type": "text",
+        "value": "Ops, era dritto questo?"
+      },
+      {
+        "type": "emoji",
+        "value": "🦎"
+      },
+      {
+        "type": "vector",
+        "value": "ruler"
+      },
+      {
+        "type": "text",
+        "value": "Scala 1:100 o 1:50?"
+      },
+      {
+        "type": "emoji",
+        "value": "💥"
+      },
+      {
+        "type": "vector",
+        "value": "bulb"
+      },
+      {
+        "type": "text",
+        "value": "Sposto tutto io!"
+      },
+      {
+        "type": "vector",
+        "value": "cube"
+      },
+      {
+        "type": "emoji",
+        "value": "📐"
+      },
+      {
+        "type": "vector",
+        "value": "coffee"
+      },
+      {
+        "type": "text",
+        "value": "Render al 99%..."
+      }
+    ]
+  },
+  "portfolioAttivo": false,
+  "cantiere": {
+    "global": true,
+    "title": "Sito in cantiere.",
+    "message": "Sto aggiornando l'archivio, riorganizzando i progetti e preparando nuovi contenuti. Torna a trovarmi tra poco.",
+    "eta": "",
+    "sections": {
+      "archivio": "active",
+      "progetti": "active",
+      "viaggi": "active",
+      "making": "active",
+      "coding": "active",
+      "wip": "active",
+      "portfolio": "active",
+      "cv": "active",
+      "mappamondo": "active"
+    }
+  }
 };
 
 var CV_DATA = {
