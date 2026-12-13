@@ -1,6 +1,7 @@
 /* ==========================================================================
    GIP-ARC — MOTORE ANTEPRIMA LIVE SCALATA (js/admin/admin-preview.js)
-   Contesto leggero (Marquee + fasce adiacenti) · Slider 60fps senza scatti
+   Contesto leggero (Marquee + fasce adiacenti) · Slider 60fps senza scatti ·
+   Tassonomia a 4 categorie, sottotipi dinamici e metadati per categoria
    ========================================================================== */
 
 (function (global) {
@@ -44,29 +45,44 @@
   }
 
   function updateConditionalPanels() {
-    const { state, $ } = getCore();
-    const layout = state.layout || $("p-layout").value || "hero";
+    const { state, $, normalizeCatKey } = getCore();
+    const layout = state.layout || $("p-layout")?.value || "hero";
     const hasCover = state.gallery.length > 0;
-    const anim = $("p-anim").value;
+    const anim = $("p-anim")?.value || "none";
 
-    $("p-contrasto-wrap").classList.toggle("is-hidden", layout !== "fullbleed");
-    $("p-cover-controls-wrap").classList.toggle("is-hidden", layout !== "hero" || !hasCover);
-    $("p-anim-extra-wrap").classList.toggle("is-hidden", !anim || anim === "none");
+    $("p-contrasto-wrap")?.classList.toggle("is-hidden", layout !== "fullbleed");
+    $("p-cover-controls-wrap")?.classList.toggle("is-hidden", layout !== "hero" || !hasCover);
+    $("p-anim-extra-wrap")?.classList.toggle("is-hidden", !anim || anim === "none");
 
-    const tipo = $("p-tipo").value;
-    const showLab = state.mode === "lab" || tipo === "Codice / App" || tipo === "Making";
-    $("panel-lab-extra").classList.toggle("is-hidden", !showLab);
+    const catKey = normalizeCatKey($("p-categoria")?.value) || "progetti";
 
-    const globeEnabled = $("p-globe-enabled").checked;
-    $("globe-coords-row").classList.toggle("is-hidden", !globeEnabled);
+    // Mostra/nasconde i campi metadati dinamici in base alla categoria selezionata
+    document.querySelectorAll("[data-meta-cats]").forEach(el => {
+      const allowed = String(el.dataset.metaCats || "")
+        .split(",")
+        .map(s => s.trim())
+        .filter(Boolean);
+      el.classList.toggle("is-hidden", !allowed.includes(catKey));
+    });
 
-    $("val-altezza").textContent = `${$("p-altezza").value}px`;
-    $("val-scala").textContent = `${Number($("p-scala").value).toFixed(2)}×`;
-    $("val-dim-cover").textContent = `${$("p-dim-cover").value}px`;
+    const lblStrumenti = $("lbl-strumenti");
+    if (lblStrumenti) {
+      lblStrumenti.textContent = catKey === "making" ? "Software" : "Software / Strumenti";
+    }
+
+    const showCodingExtra = catKey === "coding" || state.mode === "coding" || state.mode === "lab";
+    $("panel-lab-extra")?.classList.toggle("is-hidden", !showCodingExtra);
+
+    const globeEnabled = Boolean($("p-globe-enabled")?.checked);
+    $("globe-coords-row")?.classList.toggle("is-hidden", !globeEnabled);
+
+    if ($("val-altezza") && $("p-altezza")) $("val-altezza").textContent = `${$("p-altezza").value}px`;
+    if ($("val-scala") && $("p-scala")) $("val-scala").textContent = `${Number($("p-scala").value).toFixed(2)}×`;
+    if ($("val-dim-cover") && $("p-dim-cover")) $("val-dim-cover").textContent = `${$("p-dim-cover").value}px`;
   }
 
   function buildContextMarquee(currentItem) {
-    const { state, esc } = getCore();
+    const { state, esc, resolveTaxonomy } = getCore();
     const others = state.archivio.filter(x => !x.bozza && x.id !== currentItem.id);
     const items = [currentItem, ...others].slice(0, 10);
     if (!items.length) return "";
@@ -74,11 +90,13 @@
     const pills = items.map((it, idx) => {
       const isCur = idx === 0;
       const noTr = it.nonTradurreTitolo ? "notranslate" : "";
+      const tax = resolveTaxonomy(it);
+      const taxLabel = tax.sottotipo ? `${tax.categoria} · ${tax.sottotipo}` : tax.categoria;
       return `
         <span class="marquee-pill bg-${it.colore || "grigio"} ${isCur ? "pv-marquee-current" : ""}">
           <span class="marquee-date notranslate">${esc(it.data)}</span>
           <span class="${noTr}">${esc(it.titolo)}</span>
-          <span>· ${esc(it.tipo)}</span>
+          <span>· ${esc(taxLabel)}</span>
         </span>
       `;
     }).join("");
@@ -92,13 +110,15 @@
 
   function buildGhostBand(item, positionLabel) {
     if (!item) return "";
-    const { esc } = getCore();
+    const { esc, resolveTaxonomy } = getCore();
+    const tax = resolveTaxonomy(item);
     return `
       <div class="pv-ghost-band bg-${item.colore || "grigio"}">
         <div class="ticket" style="pointer-events:none;">
           <div class="ticket-date">${esc(item.data)}</div>
           <div class="ticket-tags">
-            <span class="tag-box">${esc(item.tipo)}</span>
+            <span class="tag-box">${esc(tax.categoria)}</span>
+            ${tax.sottotipo ? `<span class="tag-box">${esc(tax.sottotipo)}</span>` : ""}
             ${item.tema ? `<span class="tag-box">${esc(item.tema)}</span>` : ""}
           </div>
         </div>
@@ -108,8 +128,56 @@
     `;
   }
 
+  function buildDynamicMetaRows(item, tax) {
+    const { esc } = getCore();
+    const rows = [];
+    const addRow = (label, val, isLink = false) => {
+      const clean = String(val || "").trim();
+      if (!clean) return;
+      if (isLink && /^https?:\/\//i.test(clean)) {
+        const shortLabel = clean.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
+        rows.push(`
+          <div class="dash-row">
+            <span class="dash-label">${esc(label)}</span>
+            <span class="dash-val"><span style="text-decoration:underline;">${esc(shortLabel)} ↗</span></span>
+          </div>
+        `);
+      } else {
+        rows.push(`
+          <div class="dash-row">
+            <span class="dash-label">${esc(label)}</span>
+            <span class="dash-val">${esc(clean)}</span>
+          </div>
+        `);
+      }
+    };
+
+    if (tax.catKey === "viaggi") {
+      addRow("Luogo", item.luogo);
+      addRow("Attrezzatura", item.attrezzatura || item.strumenti);
+      addRow("Durata / Periodo", item.durata);
+    } else if (tax.catKey === "making") {
+      addRow("Materiali", item.materiali);
+      addRow("Macchine / Utensili", item.macchine);
+      addRow("Software", item.strumenti);
+      addRow("Luogo", item.luogo);
+    } else if (tax.catKey === "coding") {
+      addRow("Linguaggi / Stack", item.stack || item.strumenti);
+      addRow("Piattaforma", item.piattaforma);
+      addRow("Repository / Risorsa", item.repoUrl, true);
+    } else {
+      addRow("Luogo", item.luogo);
+      addRow("Software / Strumenti", item.strumenti);
+      addRow("Corso / Committente", item.committente);
+      addRow("Collaboratori", item.collaboratori);
+    }
+
+    return rows.join("");
+  }
+
   function buildBandMarkup(item, isDetail) {
-    const { state, esc, formatDownloadTitle, inferDownloadFormat } = getCore();
+    const { state, esc, formatDownloadTitle, inferDownloadFormat, resolveTaxonomy } = getCore();
+    const tax = resolveTaxonomy(item);
     const bgClass = `bg-${item.colore || "grigio"}`;
     const effectiveAnim = isDetail
       ? (!item.animaInDettaglio || item.animazione === "marquee-title" ? "none" : item.animazione)
@@ -129,7 +197,8 @@
       <div class="ticket">
         <div class="ticket-date notranslate">${esc(item.data)}</div>
         <div class="ticket-tags">
-          <span class="tag-box">${esc(item.tipo)}</span>
+          <span class="tag-box">${esc(tax.categoria)}</span>
+          ${tax.sottotipo ? `<span class="tag-box">${esc(tax.sottotipo)}</span>` : ""}
           ${item.tema ? `<span class="tag-box">${esc(item.tema)}</span>` : ""}
         </div>
       </div>
@@ -149,7 +218,6 @@
       : "";
 
     if (!isDetail) {
-      // Trova una fascia precedente e una successiva per il contesto visivo leggero
       const pub = state.archivio.filter(x => !x.bozza);
       const curIdx = pub.findIndex(x => x.id === item.id);
       const prevItem = curIdx > 0 ? pub[curIdx - 1] : null;
@@ -229,9 +297,15 @@
           <aside class="dashboard is-sticky">
             <div class="dash-row"><span class="dash-label">Stato</span><span class="dash-val"><span class="tag-box">${esc(item.stato)}</span></span></div>
             <div class="dash-row"><span class="dash-label">Data</span><span class="dash-val is-mono">${esc(item.data)}</span></div>
-            <div class="dash-row"><span class="dash-label">Tipo</span><span class="dash-val"><span class="tag-box">${esc(item.tipo)}</span>${item.tema ? `<span class="tag-box">${esc(item.tema)}</span>` : ""}</span></div>
-            ${item.luogo ? `<div class="dash-row"><span class="dash-label">Luogo</span><span class="dash-val">${esc(item.luogo)}</span></div>` : ""}
-            ${item.strumenti ? `<div class="dash-row"><span class="dash-label">Strumenti</span><span class="dash-val">${esc(item.strumenti)}</span></div>` : ""}
+            <div class="dash-row">
+              <span class="dash-label">Categoria</span>
+              <span class="dash-val">
+                <span class="tag-box">${esc(tax.categoria)}</span>
+                ${tax.sottotipo ? `<span class="tag-box">${esc(tax.sottotipo)}</span>` : ""}
+                ${item.tema ? `<span class="tag-box">${esc(item.tema)}</span>` : ""}
+              </span>
+            </div>
+            ${buildDynamicMetaRows(item, tax)}
           </aside>
         </div>
 
@@ -364,7 +438,7 @@
   }
 
   function renderSitePreview() {
-    const { state, $, esc, collectSiteConfigFromForm, DEFAULT_NAV_LABELS } = getCore();
+    const { state, $, esc, collectSiteConfigFromForm, resolveTaxonomy, DEFAULT_NAV_LABELS } = getCore();
     $("val-feat-height").textContent = `${$("s-feat-height").value}px`;
     const cfg = collectSiteConfigFromForm();
     const nav = { ...DEFAULT_NAV_LABELS, ...(cfg.navLabels || {}) };
@@ -383,8 +457,10 @@
           <a class="${state.spvMode === "home" ? "active" : ""}">${esc(nav.archivio)}</a>
           <a>${esc(nav.progetti)}</a>
           <a>${esc(nav.viaggi)}</a>
-          <a>${esc(nav.lab)}</a>
+          <a>${esc(nav.making)}</a>
+          <a>${esc(nav.coding)}</a>
           <a>${esc(nav.wip)}</a>
+          <a>${esc(nav.portfolio)}</a>
         </nav>
         <div class="topbar-right">
           <span class="lang-btn">IT</span>
@@ -458,7 +534,11 @@
       const eyebrow = cfg.heroEyebrow || `BY ${cfg.nome.toUpperCase()} — ARCHIVE & PLAYGROUND`;
 
       const marqueeHTML = publicItems.length
-        ? `<div class="marquee-bar"><div class="marquee-track" style="animation:none;">${publicItems.slice(0, 8).map(it => `<span class="marquee-pill bg-${it.colore || "grigio"}"><span class="marquee-date">${esc(it.data)}</span><span>${esc(it.titolo)}</span><span>· ${esc(it.tipo)}</span></span>`).join("")}</div></div>`
+        ? `<div class="marquee-bar"><div class="marquee-track" style="animation:none;">${publicItems.slice(0, 8).map(it => {
+            const tax = resolveTaxonomy(it);
+            const taxLabel = tax.sottotipo ? `${tax.categoria} · ${tax.sottotipo}` : tax.categoria;
+            return `<span class="marquee-pill bg-${it.colore || "grigio"}"><span class="marquee-date">${esc(it.data)}</span><span>${esc(it.titolo)}</span><span>· ${esc(taxLabel)}</span></span>`;
+          }).join("")}</div></div>`
         : "";
 
       let featHTML = "";
