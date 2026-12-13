@@ -15,7 +15,7 @@
 </head>
 <body class="admin-body">
 
-  <!-- TOPBAR -->
+  <!-- TOPBAR (5 TAB) -->
   <header class="admin-topbar">
     <a href="index.html#archivio" class="admin-brand-wrap notranslate">
       <span id="admin-brand-logo" aria-label="GIP-ARC"></span>
@@ -25,7 +25,8 @@
     <nav class="admin-tabs">
       <button class="admin-tab is-active" data-tab="editor">Editor Post</button>
       <button class="admin-tab" data-tab="posts">I miei post <span class="tab-pill-count" id="count-posts">0</span></button>
-      <button class="admin-tab" data-tab="site">Sito &amp; CV</button>
+      <button class="admin-tab" data-tab="site">Sito</button>
+      <button class="admin-tab" data-tab="cv">CV</button>
       <button class="admin-tab" data-tab="pins">Pin Mappamondo <span class="tab-pill-count" id="count-pins">0</span></button>
     </nav>
 
@@ -68,10 +69,16 @@
 
         <!-- Barra Stato & Pubblicazione -->
         <div class="post-action-bar">
-          <label class="switch-label" title="Se attivo, il post resta salvato ma nascosto dal sito pubblico e dal marquee">
-            <input type="checkbox" id="p-bozza">
-            <span>Bozza (nascosto)</span>
-          </label>
+          <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;">
+            <label class="switch-label" title="Se attivo, il post resta salvato ma nascosto dal sito pubblico e dal marquee">
+              <input type="checkbox" id="p-bozza">
+              <span>Bozza</span>
+            </label>
+            <label class="switch-label" title="Include questo post nella sezione dedicata Portfolio">
+              <input type="checkbox" id="p-in-portfolio">
+              <span>Portfolio</span>
+            </label>
+          </div>
           <div style="display:flex;gap:8px;align-items:center;">
             <span class="adm-card-sub" id="editing-indicator">Nuovo post</span>
             <button type="button" class="adm-btn is-danger is-sm" id="btn-clear-post">Pulisci campi</button>
@@ -141,7 +148,8 @@
               </div>
               <div class="field">
                 <label for="p-tema">Tema / Tag (opz.)</label>
-                <input type="text" class="adm-input" id="p-tema" name="giparc_post_theme_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Es. ULB, Erasmus">
+                <input type="text" class="adm-input" id="p-tema" list="p-tema-list" name="giparc_post_theme_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Es. ULB, Erasmus">
+                <datalist id="p-tema-list"></datalist>
               </div>
             </div>
 
@@ -491,7 +499,7 @@
   </section>
 
   <!-- ======================================================================
-       TAB 3: SITO & CV (WORKSTATION 50/50 CON ANTEPRIMA HOME SCALATA)
+       TAB 3: SITO (HOME, NAVBAR, IN EVIDENZA, PORTFOLIO & TASSONOMIA)
        ====================================================================== -->
   <section class="admin-view" id="view-site">
     <div class="workstation">
@@ -499,10 +507,10 @@
       <div class="ws-left">
         <div class="post-action-bar">
           <div>
-            <strong style="font-size:0.9rem;">Impostazioni Home, Navbar, Footer &amp; CV</strong>
+            <strong style="font-size:0.9rem;">Impostazioni Sito, Portfolio &amp; Tassonomia</strong>
             <div class="adm-card-sub">Anteprima reale a destra</div>
           </div>
-          <button type="button" class="adm-btn is-primary" id="btn-save-site">Salva Sito &amp; CV su GitHub</button>
+          <button type="button" class="adm-btn is-primary" id="btn-save-site">Salva Sito su GitHub</button>
         </div>
 
         <!-- 1. Identità, Eyebrow & Footer -->
@@ -659,52 +667,41 @@
           </label>
         </div>
 
-        <!-- 4. CV / Info -->
+        <!-- 4. Sezione Portfolio -->
         <div class="adm-card">
           <div class="adm-card-head">
-            <div class="adm-card-title">4. Sezione CV / Info</div>
-            <span class="adm-card-sub">Standby WIP o Pubblico</span>
+            <div class="adm-card-title">4. Sezione Portfolio</div>
+            <span class="adm-card-sub">Selezione curata</span>
           </div>
 
           <label class="switch-label" style="padding:10px 12px;background:#fafaf8;border:1px solid #e2e2dc;border-radius:10px;">
-            <input type="checkbox" id="s-cv-attivo">
-            <span>Attiva pagina CV completa (se spento mostra "Work in Progress")</span>
+            <input type="checkbox" id="s-portfolio-attivo">
+            <span>Attiva pagina Portfolio pubblica (se spento mostra "In allestimento")</span>
           </label>
 
-          <div id="cv-editor-fields" style="display:flex;flex-direction:column;gap:12px;">
-            <div class="field">
-              <label for="cv-intro">Introduzione CV</label>
-              <textarea class="adm-textarea" id="cv-intro" rows="3" autocomplete="off"></textarea>
-            </div>
-
-            <div class="field-grid-3">
-              <div class="field">
-                <label for="cv-pdf-url">URL PDF CV</label>
-                <input type="text" class="adm-input" id="cv-pdf-url" autocomplete="off" placeholder="https://...">
-              </div>
-              <div class="field">
-                <label for="cv-pdf-data">Data aggiornam.</label>
-                <input type="text" class="adm-input" id="cv-pdf-data" autocomplete="off" placeholder="12.2026">
-              </div>
-              <div class="field">
-                <label for="cv-pdf-peso">Peso PDF</label>
-                <input type="text" class="adm-input" id="cv-pdf-peso" autocomplete="off" placeholder="PDF · 1.2 MB">
-              </div>
-            </div>
-
-            <div id="cv-sections-list" style="display:flex;flex-direction:column;gap:10px;"></div>
-            <button type="button" class="adm-btn" id="btn-add-cv-sec">+ Aggiungi sezione CV</button>
+          <div class="field">
+            <label>Progetti inclusi e ordine di visualizzazione</label>
+            <div id="portfolio-manager-list" style="display:flex;flex-direction:column;gap:6px;"></div>
           </div>
+        </div>
+
+        <!-- 5. Gestore Tassonomia (Categorie, Sottotipi & Tag) -->
+        <div class="adm-card">
+          <div class="adm-card-head">
+            <div class="adm-card-title">5. Gestore Categorie, Sottotipi &amp; Tag</div>
+            <span class="adm-card-sub">Personalizzabile</span>
+          </div>
+          <div id="taxonomy-manager-mount"></div>
         </div>
       </div>
 
-      <!-- COLONNA DESTRA: ANTEPRIMA HOME / CV SCALATA 1440px -->
+      <!-- COLONNA DESTRA: ANTEPRIMA HOME / PORTFOLIO SCALATA 1440px -->
       <div class="ws-right">
         <div class="preview-bar">
           <div style="display:flex;gap:8px;align-items:center;">
             <div class="seg-group" id="spv-mode-switch">
               <button type="button" class="seg-btn is-active" data-spv-mode="home">Home &amp; In Evidenza</button>
-              <button type="button" class="seg-btn" data-spv-mode="cv">Pagina CV / Info</button>
+              <button type="button" class="seg-btn" data-spv-mode="portfolio">Sezione Portfolio</button>
             </div>
             <div class="seg-group" id="spv-device-switch">
               <button type="button" class="seg-btn is-active" data-spv-device="desktop">Desktop 1440</button>
@@ -725,7 +722,86 @@
   </section>
 
   <!-- ======================================================================
-       TAB 4: PIN MAPPAMONDO 3D
+       TAB 4: CV (WORKSTATION 50/50 DEDICATA CON ANTEPRIMA LIVE)
+       ====================================================================== -->
+  <section class="admin-view" id="view-cv">
+    <div class="workstation">
+
+      <div class="ws-left">
+        <div class="post-action-bar">
+          <div>
+            <strong style="font-size:0.9rem;">Gestione Pagina CV / Info</strong>
+            <div class="adm-card-sub">Standby WIP o Pubblico · Anteprima live a destra</div>
+          </div>
+          <button type="button" class="adm-btn is-primary" id="btn-save-cv">Salva CV su GitHub</button>
+        </div>
+
+        <div class="adm-card">
+          <div class="adm-card-head">
+            <div class="adm-card-title">Stato &amp; PDF Download</div>
+            <span class="adm-card-sub">CV / Info</span>
+          </div>
+
+          <label class="switch-label" style="padding:10px 12px;background:#fafaf8;border:1px solid #e2e2dc;border-radius:10px;">
+            <input type="checkbox" id="s-cv-attivo">
+            <span>Attiva pagina CV completa (se spento mostra "Work in Progress")</span>
+          </label>
+
+          <div class="field">
+            <label for="cv-intro">Introduzione CV</label>
+            <textarea class="adm-textarea" id="cv-intro" rows="3" autocomplete="off" data-lpignore="true"></textarea>
+          </div>
+
+          <div class="field-grid-3">
+            <div class="field">
+              <label for="cv-pdf-url">URL PDF CV</label>
+              <input type="text" class="adm-input" id="cv-pdf-url" name="giparc_cv_pdf_url_nf" autocomplete="new-password" data-lpignore="true" placeholder="https://...">
+            </div>
+            <div class="field">
+              <label for="cv-pdf-data">Data aggiornam.</label>
+              <input type="text" class="adm-input" id="cv-pdf-data" name="giparc_cv_pdf_date_nf" autocomplete="new-password" data-lpignore="true" placeholder="12.2026">
+            </div>
+            <div class="field">
+              <label for="cv-pdf-peso">Peso PDF</label>
+              <input type="text" class="adm-input" id="cv-pdf-peso" name="giparc_cv_pdf_size_nf" autocomplete="new-password" data-lpignore="true" placeholder="PDF · 1.2 MB">
+            </div>
+          </div>
+        </div>
+
+        <div class="adm-card">
+          <div class="adm-card-head">
+            <div class="adm-card-title">Sezioni Curriculum</div>
+            <button type="button" class="adm-btn is-sm" id="btn-add-cv-sec">+ Aggiungi sezione</button>
+          </div>
+          <div id="cv-sections-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+      </div>
+
+      <!-- COLONNA DESTRA: ANTEPRIMA CV DEDICATA -->
+      <div class="ws-right">
+        <div class="preview-bar">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <strong style="font-size:0.8rem;">Anteprima CV / Info</strong>
+            <div class="seg-group" id="cpv-device-switch">
+              <button type="button" class="seg-btn is-active" data-cpv-device="desktop">Desktop 1440</button>
+              <button type="button" class="seg-btn" data-cpv-device="mobile">Mobile 390</button>
+            </div>
+          </div>
+          <span class="zoom-pill" id="cpv-zoom-badge">100%</span>
+        </div>
+
+        <div class="preview-stage" id="cv-preview-stage">
+          <div class="preview-shell" id="cv-preview-shell">
+            <div class="preview-viewport" id="cv-preview-viewport"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       TAB 5: PIN MAPPAMONDO 3D
        ====================================================================== -->
   <section class="admin-view" id="view-pins">
     <div class="page-container">
@@ -783,6 +859,7 @@
   <script src="js/admin/admin-core.js"></script>
   <script src="js/admin/admin-editor.js"></script>
   <script src="js/admin/admin-preview.js"></script>
+  <script src="js/admin/admin-taxonomy.js"></script>
   <script src="js/admin/admin-ui.js"></script>
 </body>
 </html>
