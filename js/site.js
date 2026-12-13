@@ -11,6 +11,11 @@
   const PUBLIC_ITEMS = ALL_ITEMS.filter(item => !item.bozza);
   const BRAND_SVG = (window.GIPARC_BRAND && window.GIPARC_BRAND.svg) || "";
 
+  // 0. Controllo Cantiere Globale prima di montare il sito
+  if (window.GiparcCantiere && window.GiparcCantiere.checkPageGlobal(CONFIG)) {
+    return;
+  }
+
   const CATEGORY_KEYS = ["progetti", "viaggi", "making", "coding"];
   const DEFAULT_CATEGORY_LABELS = {
     progetti: "Progetti",
@@ -117,7 +122,7 @@
     return false;
   }
 
-  // Applica voci Navbar e Footer personalizzabili da SITE_CONFIG
+  // Applica voci Navbar, stati Cantiere e Footer personalizzabili da SITE_CONFIG
   function applySiteChrome() {
     const navLabels = CONFIG.navLabels || {};
     document.querySelectorAll("[data-nav]").forEach(el => {
@@ -129,6 +134,10 @@
         el.textContent = CATEGORY_LABELS[key];
       }
     });
+
+    if (window.GiparcCantiere) {
+      window.GiparcCantiere.applyNavbarStates(CONFIG, document);
+    }
 
     const validEmail = getValidEmail();
     const defaultLeft = `© ${CURRENT_YEAR} ${CONFIG.nome || "Giacomo Parravicini"}${CONFIG.citta ? " — " + CONFIG.citta : ""}`;
@@ -268,7 +277,6 @@
     const duration = 260;
     const startTime = performance.now();
 
-    // Nasconde entrambi i bersagli nello stesso frame in cui appare il layer volante
     topbar.classList.add("is-morphing");
     topbar.classList.toggle("hero-logo-visible", !toDocked);
     slot.classList.add("is-hidden");
@@ -561,6 +569,14 @@
     if (window.KineticEngine) KineticEngine.destroy(app);
     setActiveNav(section);
 
+    // Controllo Cantiere / Congelamento per singola sezione
+    if (!searchQuery && window.GiparcCantiere && window.GiparcCantiere.isSectionBlocked(section, CONFIG)) {
+      app.innerHTML = window.GiparcCantiere.buildSectionHTML(section, null, CONFIG);
+      window.scrollTo(0, 0);
+      syncLogoDock(true);
+      return;
+    }
+
     let baseItems = PUBLIC_ITEMS;
     if (!searchQuery) {
       if (CATEGORY_KEYS.includes(section)) {
@@ -614,7 +630,8 @@
       ${renderFeaturedBlock()}
     ` : "";
 
-    const openGlobeBtn = section === "viaggi" ? `
+    const globeHidden = window.GiparcCantiere && window.GiparcCantiere.getSectionStatus("mappamondo", CONFIG) === "hidden";
+    const openGlobeBtn = section === "viaggi" && !globeHidden ? `
       <a href="mappamondo.html" class="btn-black">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10"></circle>
@@ -925,6 +942,13 @@
     if (window.KineticEngine) KineticEngine.destroy(app);
     setActiveNav("portfolio");
 
+    if (window.GiparcCantiere && window.GiparcCantiere.isSectionBlocked("portfolio", CONFIG)) {
+      app.innerHTML = window.GiparcCantiere.buildSectionHTML("portfolio", null, CONFIG);
+      window.scrollTo(0, 0);
+      syncLogoDock(true);
+      return;
+    }
+
     if (CONFIG.portfolioAttivo !== true) {
       app.innerHTML = `
         <section class="wip-stage">
@@ -987,6 +1011,13 @@
     if (window.KineticEngine) KineticEngine.destroy(app);
     setActiveNav("cv");
     const validEmail = getValidEmail();
+
+    if (window.GiparcCantiere && window.GiparcCantiere.isSectionBlocked("cv", CONFIG)) {
+      app.innerHTML = window.GiparcCantiere.buildSectionHTML("cv", null, CONFIG);
+      window.scrollTo(0, 0);
+      syncLogoDock(true);
+      return;
+    }
 
     if (CONFIG.cvAttivo !== true) {
       app.innerHTML = `
