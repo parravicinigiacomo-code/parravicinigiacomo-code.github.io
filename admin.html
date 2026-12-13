@@ -11,6 +11,7 @@
 
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/cantiere.css">
   <link rel="stylesheet" href="css/admin.css">
 </head>
 <body class="admin-body">
@@ -31,11 +32,15 @@
     </nav>
 
     <div class="admin-top-actions">
-      <button class="gh-status-btn" id="btn-gh-config">
+      <button type="button" class="notify-status-btn" id="btn-notify-toggle" title="Ricevi una notifica sul PC appena GitHub Pages pubblica le modifiche">
+        <span class="notify-dot"></span>
+        <span class="notify-text">Attiva notifiche PC</span>
+      </button>
+      <button type="button" class="gh-status-btn" id="btn-gh-config">
         <span class="gh-dot" id="gh-dot"></span>
         <span id="gh-status-text">GitHub</span>
       </button>
-      <a href="index.html#archivio" target="_blank" class="btn-black">Apri Sito ↗</a>
+      <a href="index.html?preview=1#archivio" target="_blank" class="btn-black" title="Apre il sito con bypass anteprima (?preview=1)">Apri Sito ↗</a>
     </div>
   </header>
 
@@ -499,7 +504,7 @@
   </section>
 
   <!-- ======================================================================
-       TAB 3: SITO (HOME, NAVBAR, IN EVIDENZA, PORTFOLIO & TASSONOMIA)
+       TAB 3: SITO (CANTIERE, HOME, NAVBAR, IN EVIDENZA, PORTFOLIO & TASSONOMIA)
        ====================================================================== -->
   <section class="admin-view" id="view-site">
     <div class="workstation">
@@ -507,10 +512,51 @@
       <div class="ws-left">
         <div class="post-action-bar">
           <div>
-            <strong style="font-size:0.9rem;">Impostazioni Sito, Portfolio &amp; Tassonomia</strong>
+            <strong style="font-size:0.9rem;">Impostazioni Sito, Cantiere, Portfolio &amp; Tassonomia</strong>
             <div class="adm-card-sub">Anteprima reale a destra</div>
           </div>
           <button type="button" class="adm-btn is-primary" id="btn-save-site">Salva Sito su GitHub</button>
+        </div>
+
+        <!-- 0. Modalità Cantiere (Pulsante Rosso Globale + Singole Sezioni) -->
+        <div class="adm-card">
+          <div class="adm-card-head">
+            <div class="adm-card-title">0. Modalità Cantiere &amp; Stato Sezioni</div>
+            <span class="adm-card-sub">Bypass tuo: ?preview=1</span>
+          </div>
+
+          <input type="checkbox" id="s-cantiere-global" class="is-hidden">
+
+          <div class="cantiere-master-box" id="cantiere-master-box">
+            <div class="cantiere-master-head">
+              <div>
+                <div class="cantiere-master-status" id="cantiere-master-status">Sito pubblico online</div>
+                <div style="font-size:0.75rem;color:#555;margin-top:2px;">Blocca l'intero sito pubblico (Home + Mappamondo) con schermata lavori in corso.</div>
+              </div>
+              <button type="button" class="cantiere-master-btn" id="btn-toggle-cantiere-global">Metti sito in Cantiere</button>
+            </div>
+
+            <div class="field-grid-2">
+              <div class="field">
+                <label for="s-cantiere-title">Titolo schermata cantiere</label>
+                <input type="text" class="adm-input" id="s-cantiere-title" name="giparc_cnt_title_nf" autocomplete="new-password" data-lpignore="true" placeholder="Sito in cantiere.">
+              </div>
+              <div class="field">
+                <label for="s-cantiere-eta">Ritorno stimato (opzionale)</label>
+                <input type="text" class="adm-input" id="s-cantiere-eta" name="giparc_cnt_eta_nf" autocomplete="new-password" data-lpignore="true" placeholder="Es. Gennaio 2027 · A breve">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="s-cantiere-message">Messaggio visitatori</label>
+              <textarea class="adm-textarea" id="s-cantiere-message" rows="2" autocomplete="off" data-lpignore="true" placeholder="Sto aggiornando l'archivio e preparando nuovi contenuti..."></textarea>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Controllo singole sezioni / categorie</label>
+            <div class="cantiere-sec-list" id="cantiere-sections-list"></div>
+          </div>
         </div>
 
         <!-- 1. Identità, Eyebrow & Footer -->
@@ -553,7 +599,7 @@
           </div>
 
           <div class="field">
-            <label for="s-email">Email contatto (usata anche in CV WIP)</label>
+            <label for="s-email">Email contatto (usata anche in Cantiere e CV WIP)</label>
             <input type="email" class="adm-input" id="s-email" name="giparc_site_email_nf" autocomplete="new-password" data-lpignore="true" placeholder="nome@dominio.com">
           </div>
         </div>
@@ -695,13 +741,14 @@
         </div>
       </div>
 
-      <!-- COLONNA DESTRA: ANTEPRIMA HOME / PORTFOLIO SCALATA 1440px -->
+      <!-- COLONNA DESTRA: ANTEPRIMA HOME / PORTFOLIO / CANTIERE SCALATA 1440px -->
       <div class="ws-right">
         <div class="preview-bar">
           <div style="display:flex;gap:8px;align-items:center;">
             <div class="seg-group" id="spv-mode-switch">
-              <button type="button" class="seg-btn is-active" data-spv-mode="home">Home &amp; In Evidenza</button>
-              <button type="button" class="seg-btn" data-spv-mode="portfolio">Sezione Portfolio</button>
+              <button type="button" class="seg-btn is-active" data-spv-mode="home">Home</button>
+              <button type="button" class="seg-btn" data-spv-mode="portfolio">Portfolio</button>
+              <button type="button" class="seg-btn" data-spv-mode="cantiere">Cantiere</button>
             </div>
             <div class="seg-group" id="spv-device-switch">
               <button type="button" class="seg-btn is-active" data-spv-device="desktop">Desktop 1440</button>
@@ -810,7 +857,7 @@
           <strong style="font-size:0.94rem;">Pin salvati in data/viaggi.js</strong>
           <div class="adm-card-sub">Si aggiornano in automatico quando pubblichi un viaggio, oppure puoi rimuoverli qui</div>
         </div>
-        <a href="mappamondo.html" target="_blank" class="btn-black">Apri Mappamondo 3D ↗</a>
+        <a href="mappamondo.html?preview=1" target="_blank" class="btn-black">Apri Mappamondo 3D ↗</a>
       </div>
       <div class="pins-grid" id="pins-list"></div>
     </div>
@@ -850,16 +897,18 @@
 
   <div class="admin-toast" id="admin-toast"></div>
 
-  <!-- Libreria EXIF + Database + Brand + Animazioni + Moduli Admin -->
+  <!-- Libreria EXIF + Database + Brand + Cantiere + Animazioni + Moduli Admin -->
   <script src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
   <script src="data/archivio.js"></script>
   <script src="data/viaggi.js"></script>
   <script src="js/brand.js"></script>
+  <script src="js/cantiere.js"></script>
   <script src="js/animations.js"></script>
   <script src="js/admin/admin-core.js"></script>
   <script src="js/admin/admin-editor.js"></script>
   <script src="js/admin/admin-preview.js"></script>
   <script src="js/admin/admin-taxonomy.js"></script>
+  <script src="js/admin/admin-notify.js"></script>
   <script src="js/admin/admin-ui.js"></script>
 </body>
 </html>
