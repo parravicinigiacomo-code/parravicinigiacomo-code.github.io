@@ -1,6 +1,6 @@
 /* ==========================================================================
    GIP-ARC — GLOBE PINS, CLUSTERING & ANCHORED CARD UI (js/globe/globe-ui.js)
-   Gestisce micro-pin dinamici con ping, micro-separazione pin vicini,
+   Gestisce micro-pin dinamici con ping ancorati alle coordinate reali,
    card fotografica ancorata (anche senza foto), chip a capsula e ricerca live.
    ========================================================================== */
 
@@ -337,7 +337,7 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
     }
   }
 
-  /* ================= PROIEZIONE 2D PIN, MICRO-SEPARAZIONE & CARD ================= */
+  /* ================= PROIEZIONE 2D PIN (COORDINATE ESATTE) & CARD ================= */
   const projVec = new THREE.Vector3();
   const viewVec = new THREE.Vector3();
 
@@ -400,36 +400,7 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
       visiblePins.push(p);
     });
 
-    // Leggera separazione a schermo (max 14px) quando due pin sono molto vicini
-    const MIN_SEP = 22;
-    const MAX_DRIFT = 14;
-    for (let pass = 0; pass < 2; pass++) {
-      for (let i = 0; i < visiblePins.length; i++) {
-        for (let j = i + 1; j < visiblePins.length; j++) {
-          const a = visiblePins[i];
-          const b = visiblePins[j];
-          let dx = b.screenX - a.screenX;
-          let dy = b.screenY - a.screenY;
-          let dist = Math.hypot(dx, dy);
-          if (dist < MIN_SEP) {
-            if (dist < 0.5) {
-              const ang = (i * 1.7 + j * 2.3) % (Math.PI * 2);
-              dx = Math.cos(ang);
-              dy = Math.sin(ang);
-              dist = 1;
-            }
-            const push = (MIN_SEP - dist) * 0.5;
-            const ux = dx / dist;
-            const uy = dy / dist;
-            a.screenX = THREE.MathUtils.clamp(a.screenX - ux * push, a.rawX - MAX_DRIFT, a.rawX + MAX_DRIFT);
-            a.screenY = THREE.MathUtils.clamp(a.screenY - uy * push, a.rawY - MAX_DRIFT, a.rawY + MAX_DRIFT);
-            b.screenX = THREE.MathUtils.clamp(b.screenX + ux * push, b.rawX - MAX_DRIFT, b.rawX + MAX_DRIFT);
-            b.screenY = THREE.MathUtils.clamp(b.screenY + uy * push, b.rawY - MAX_DRIFT, b.rawY + MAX_DRIFT);
-          }
-        }
-      }
-    }
-
+    // Pin ancorati esattamente alle coordinate reali (nessuna repulsione artificiale)
     visiblePins.forEach((p) => {
       p.el.style.display = "flex";
       p.el.style.opacity = p.edgeAlpha.toFixed(3);
