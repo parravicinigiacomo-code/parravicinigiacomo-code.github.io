@@ -12,12 +12,36 @@
   const BRAND_SVG = (window.GIPARC_BRAND && window.GIPARC_BRAND.svg) || "";
 
   const CATEGORY_KEYS = ["progetti", "viaggi", "making", "coding"];
-  const CATEGORY_LABELS = {
+  const DEFAULT_CATEGORY_LABELS = {
     progetti: "Progetti",
     viaggi: "Viaggi",
     making: "Making",
     coding: "Coding"
   };
+
+  function normalizeCatKey(raw) {
+    const s = String(raw || "").trim().toLowerCase();
+    if (s.startsWith("prog")) return "progetti";
+    if (s.startsWith("viag")) return "viaggi";
+    if (s.startsWith("mak")) return "making";
+    if (s.startsWith("cod")) return "coding";
+    return "";
+  }
+
+  function buildCategoryLabels() {
+    const labels = { ...DEFAULT_CATEGORY_LABELS };
+    if (Array.isArray(CONFIG.categories)) {
+      CONFIG.categories.forEach(c => {
+        const key = normalizeCatKey(c && (c.key || c.label));
+        if (key && c && typeof c.label === "string" && c.label.trim()) {
+          labels[key] = c.label.trim();
+        }
+      });
+    }
+    return labels;
+  }
+
+  const CATEGORY_LABELS = buildCategoryLabels();
 
   let filterState = { anno: CURRENT_YEAR, cat: "all", sottotipo: "all", tema: "all" };
   let searchQuery = "";
@@ -51,17 +75,8 @@
   }
 
   /* ================= TASSONOMIA & RETROCOMPATIBILITÀ LEGACY ================= */
-  function normalizeCatKey(raw) {
-    const s = String(raw || "").trim().toLowerCase();
-    if (s.startsWith("prog")) return "progetti";
-    if (s.startsWith("viag")) return "viaggi";
-    if (s.startsWith("mak")) return "making";
-    if (s.startsWith("cod")) return "coding";
-    return "";
-  }
-
   function resolveTaxonomy(item) {
-    if (!item) return { catKey: "progetti", categoria: "Progetti", sottotipo: "" };
+    if (!item) return { catKey: "progetti", categoria: CATEGORY_LABELS.progetti, sottotipo: "" };
 
     const explicitKey = normalizeCatKey(item.categoria);
     if (explicitKey) {
@@ -74,20 +89,20 @@
 
     // Mapping automatico per i post legacy che hanno solo item.tipo
     const legacy = String(item.tipo || "").trim().toLowerCase();
-    if (legacy === "progetto uni") return { catKey: "progetti", categoria: "Progetti", sottotipo: "Universitario" };
-    if (legacy === "personale") return { catKey: "progetti", categoria: "Progetti", sottotipo: "Personale" };
-    if (legacy === "viaggio") return { catKey: "viaggi", categoria: "Viaggi", sottotipo: "" };
-    if (legacy === "making") return { catKey: "making", categoria: "Making", sottotipo: "" };
+    if (legacy === "progetto uni") return { catKey: "progetti", categoria: CATEGORY_LABELS.progetti, sottotipo: "Universitario" };
+    if (legacy === "personale") return { catKey: "progetti", categoria: CATEGORY_LABELS.progetti, sottotipo: "Personale" };
+    if (legacy === "viaggio") return { catKey: "viaggi", categoria: CATEGORY_LABELS.viaggi, sottotipo: "" };
+    if (legacy === "making") return { catKey: "making", categoria: CATEGORY_LABELS.making, sottotipo: "" };
     if (legacy.includes("codice") || legacy.includes("app") || legacy === "coding") {
-      return { catKey: "coding", categoria: "Coding", sottotipo: "Software" };
+      return { catKey: "coding", categoria: CATEGORY_LABELS.coding, sottotipo: "Software" };
     }
     if (legacy.includes("wip") || legacy.includes("idea")) {
-      return { catKey: "progetti", categoria: "Progetti", sottotipo: "Personale" };
+      return { catKey: "progetti", categoria: CATEGORY_LABELS.progetti, sottotipo: "Personale" };
     }
 
     return {
       catKey: "progetti",
-      categoria: "Progetti",
+      categoria: CATEGORY_LABELS.progetti,
       sottotipo: String(item.sottotipo || item.tipo || "").trim()
     };
   }
@@ -107,8 +122,11 @@
     const navLabels = CONFIG.navLabels || {};
     document.querySelectorAll("[data-nav]").forEach(el => {
       const key = el.dataset.nav;
-      if (key && typeof navLabels[key] === "string" && navLabels[key].trim()) {
+      if (!key) return;
+      if (typeof navLabels[key] === "string" && navLabels[key].trim()) {
         el.textContent = navLabels[key].trim();
+      } else if (CATEGORY_LABELS[key]) {
+        el.textContent = CATEGORY_LABELS[key];
       }
     });
 
@@ -617,7 +635,7 @@
       : `
           <select class="filter-select" id="f-cat">
             <option value="all">Categoria</option>
-            ${CATEGORY_KEYS.map(ck => `<option value="${ck}" ${filterState.cat === ck ? "selected" : ""}>${CATEGORY_LABELS[ck]}</option>`).join("")}
+            ${CATEGORY_KEYS.map(ck => `<option value="${ck}" ${filterState.cat === ck ? "selected" : ""}>${escapeHtml(CATEGORY_LABELS[ck])}</option>`).join("")}
           </select>
         `;
 
@@ -924,7 +942,7 @@
           </p>
           <div class="wip-actions">
             <a href="#archivio" class="btn-black">← Torna all'Archivio</a>
-            <a href="#progetti" class="btn-black" style="background:#fff;color:var(--ink);">Vai a Progetti →</a>
+            <a href="#progetti" class="btn-black" style="background:#fff;color:var(--ink);">Vai a ${escapeHtml(CATEGORY_LABELS.progetti)} →</a>
           </div>
         </section>
       `;
