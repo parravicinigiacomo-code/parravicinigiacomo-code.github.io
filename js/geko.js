@@ -145,7 +145,7 @@
   const MOOD_DEFS = {
     auto:      { id: "auto",      label: "Auto",      dot: "#e6e72a", desc: "Emozioni dinamiche" },
     quieto:    { id: "quieto",    label: "Quieto",    dot: "#81d4e6", desc: "Calmo, non sposta nulla" },
-    curioso:   { id: "curioso",   label: "Curioso",   dot: "#8fc74a", desc: "Esplora e annusa" },
+    curioso:   { id: "curioso",   label: "Curioso",   dot: "#8fc74a", desc: "Segue il cursore e annusa" },
     giocoso:   { id: "giocoso",   label: "Giocoso",   dot: "#f29f38", desc: "Insegue e scatta" },
     scatenato: { id: "scatenato", label: "Scatenato", dot: "#c7413d", desc: "Scompiglia la pagina" }
   };
@@ -257,13 +257,12 @@
     return WK[WK.length - 1][1];
   });
 
-  // 4 zampe in trotto diagonale (group 0: FL+BR, group 1: FR+BL)
-  // Geometria calibrata perché spalla/gomito/piede spingano sempre dall'esterno del corpo
+  // 4 zampe (anteriori idx=5, posteriori idx=10) con bersaglio proiettato in avanti-esterno (OnlyShoky)
   const LEGS = [
-    { idx: 5,  side: -1, fwd: 9.5,  lat: 17.8, l1: 11.2, l2: 12.0, group: 0, minFwd: -9.5,  maxFwd: 18.0 },
-    { idx: 5,  side:  1, fwd: 9.5,  lat: 17.8, l1: 11.2, l2: 12.0, group: 1, minFwd: -9.5,  maxFwd: 18.0 },
-    { idx: 10, side: -1, fwd: -4.2, lat: 17.6, l1: 12.0, l2: 13.4, group: 1, minFwd: -17.5, maxFwd: 10.5 },
-    { idx: 10, side:  1, fwd: -4.2, lat: 17.6, l1: 12.0, l2: 13.4, group: 0, minFwd: -17.5, maxFwd: 10.5 }
+    { idx: 5,  side: -1, angOff: 0.27 * Math.PI, reach: 20.5, l1: 11.4, l2: 12.2, group: 0, minFwd: -6.5,  maxFwd: 19.5 },
+    { idx: 5,  side:  1, angOff: 0.27 * Math.PI, reach: 20.5, l1: 11.4, l2: 12.2, group: 1, minFwd: -6.5,  maxFwd: 19.5 },
+    { idx: 10, side: -1, angOff: 0.54 * Math.PI, reach: 21.0, l1: 12.2, l2: 13.4, group: 1, minFwd: -16.5, maxFwd: 11.5 },
+    { idx: 10, side:  1, angOff: 0.54 * Math.PI, reach: 21.0, l1: 12.2, l2: 13.4, group: 0, minFwd: -16.5, maxFwd: 11.5 }
   ];
 
   // 3 polpastrelli tondi a ventaglio [angoloRad, lunghezza, raggioPolpastrello]
@@ -284,15 +283,16 @@
     constructor(S) {
       this.S = S;
       this.time = 0;
-      this.tailPhase = 0;   // fase integrata continua: elimina completamente il flicker della coda!
-      this.gaitPhase = 0;   // fase del passo legata allo spostamento effettivo
+      this.tailPhase = 0;   // fase integrata continua legata allo spostamento (sculettamento S-wave)
+      this.gaitPhase = 0;
       this.heading = 0;
       this.omega = 0;
       this.speed = 0;
       this.pos = { x: 0, y: 0 };
       this.spine = Array.from({ length: N }, () => ({ x: 0, y: 0 }));
+      // Ogni zampa mantiene: posizione resa (x,y), bersaglio piantato a terra (tx,ty), e flag passo
       this.feet = LEGS.map(() => ({
-        x: 0, y: 0, fx: 0, fy: 0, tx: 0, ty: 0, t: 1, dur: 0.18, on: false
+        x: 0, y: 0, tx: 0, ty: 0, lift: 0
       }));
       this.sway = 0;
       this.swayDir = 1;
@@ -322,8 +322,6 @@
       this.feet.forEach(ft => {
         ft.x = cx + (ft.x - cx) * ratio;
         ft.y = cy + (ft.y - cy) * ratio;
-        ft.fx = cx + (ft.fx - cx) * ratio;
-        ft.fy = cy + (ft.fy - cy) * ratio;
         ft.tx = cx + (ft.tx - cx) * ratio;
         ft.ty = cy + (ft.ty - cy) * ratio;
       });
@@ -353,12 +351,9 @@
         const p = this._ideal(i, 0);
         ft.x = p.x;
         ft.y = p.y;
-        ft.fx = p.x;
-        ft.fy = p.y;
         ft.tx = p.x;
         ft.ty = p.y;
-        ft.on = false;
-        ft.t = 1;
+        ft.lift = 0;
       });
     }
 
@@ -394,10 +389,10 @@
       }
 
       const SPL = [
-        [10.8, 18.2],
-        [11.2, 18.0],
-        [-8.2, 17.5],
-        [-6.8, 16.5]
+        [11.2, 18.4],
+        [11.6, 18.2],
+        [-7.8, 17.8],
+        [-6.6, 16.8]
       ];
       LEGS.forEach((L, i) => {
         const ax = this._axes(L.idx);
@@ -406,12 +401,9 @@
         const fy = p.y + ax.ty * SPL[i][0] * S + ax.ry * L.side * SPL[i][1] * S;
         this.feet[i].x = fx;
         this.feet[i].y = fy;
-        this.feet[i].fx = fx;
-        this.feet[i].fy = fy;
         this.feet[i].tx = fx;
         this.feet[i].ty = fy;
-        this.feet[i].on = false;
-        this.feet[i].t = 1;
+        this.feet[i].lift = 0;
       });
     }
 
@@ -452,27 +444,30 @@
       }
 
       const SPL = [
-        [10.8, 18.2],
-        [11.2, 18.0],
-        [-8.2, 17.5],
-        [-6.8, 16.5]
+        [11.2, 18.4],
+        [11.6, 18.2],
+        [-7.8, 17.8],
+        [-6.6, 16.8]
       ];
-      const footRate = Math.min(1, dt * 6.5);
+      const footRate = Math.min(1, dt * 6.8);
       LEGS.forEach((L, i) => {
         const ax = this._axes(L.idx);
         const p = sp[L.idx];
         const sideX = ax.rx * L.side;
         const sideY = ax.ry * L.side;
-        // Interpolazione in coordinate locali esterne (fwd, lat): la zampa non attraversa MAI la pancia!
         const dx = this.feet[i].x - p.x;
         const dy = this.feet[i].y - p.y;
         const curFwd = clamp((dx * ax.tx + dy * ax.ty) / S, L.minFwd, L.maxFwd);
-        const curLat = Math.max(13.5, (dx * sideX + dy * sideY) / S);
+        const curLat = Math.max(14.5, (dx * sideX + dy * sideY) / S);
         const nextFwd = lerp(curFwd, SPL[i][0], footRate);
         const nextLat = lerp(curLat, SPL[i][1], footRate);
-        this.feet[i].x = p.x + ax.tx * nextFwd * S + sideX * nextLat * S;
-        this.feet[i].y = p.y + ax.ty * nextFwd * S + sideY * nextLat * S;
-        this.feet[i].on = false;
+        const fx = p.x + ax.tx * nextFwd * S + sideX * nextLat * S;
+        const fy = p.y + ax.ty * nextFwd * S + sideY * nextLat * S;
+        this.feet[i].x = fx;
+        this.feet[i].y = fy;
+        this.feet[i].tx = fx;
+        this.feet[i].ty = fy;
+        this.feet[i].lift = 0;
       });
 
       this._tickLife(dt);
@@ -486,120 +481,76 @@
       const l = Math.hypot(tx, ty) || 1;
       tx /= l;
       ty /= l;
-      return { tx, ty, rx: -ty, ry: tx };
+      return { tx, ty, rx: -ty, ry: tx, ang: Math.atan2(ty, tx) };
     }
 
-    /* Punto di appoggio ideale lungo il segmento di spina, con anticipo in avanti */
+    /* Bersaglio ideale del piede stile OnlyShoky: proiettato in avanti-esterno rispetto alla spina */
     _ideal(i, leadDist = 0) {
       const L = LEGS[i];
       const S = this.S;
       const ax = this._axes(L.idx);
       const p = this.spine[L.idx];
-      const fwd = L.fwd * S + leadDist;
-      const lat = L.lat * S;
+      const a = ax.ang + L.angOff * L.side;
+      const dist = (WIDTH[L.idx] * 0.65 + L.reach) * S;
       return {
-        x: p.x + ax.tx * fwd + ax.rx * L.side * lat,
-        y: p.y + ax.ty * fwd + ax.ry * L.side * lat
+        x: p.x + Math.cos(a) * dist + ax.tx * leadDist,
+        y: p.y + Math.sin(a) * dist + ax.ty * leadDist
       };
     }
 
-    /* Valuta lo stato anatomico del piede i rispetto al suo segmento di spina */
-    _footLocal(i) {
+    _footLocal(i, useTarget = false) {
       const L = LEGS[i];
       const S = this.S;
       const ax = this._axes(L.idx);
       const p = this.spine[L.idx];
       const ft = this.feet[i];
-      const dx = ft.x - p.x;
-      const dy = ft.y - p.y;
+      const px = useTarget ? ft.tx : ft.x;
+      const py = useTarget ? ft.ty : ft.y;
+      const dx = px - p.x;
+      const dy = py - p.y;
       const localFwd = (dx * ax.tx + dy * ax.ty) / S;
       const localLat = (dx * (ax.rx * L.side) + dy * (ax.ry * L.side)) / S;
       return { localFwd, localLat };
     }
 
-    _foot(i) {
-      const ft = this.feet[i];
-      if (!ft.on) return { x: ft.x, y: ft.y };
-      const e = easeInOut(ft.t);
-      const L = LEGS[i];
-      const ax = this._axes(L.idx);
-      // Arco morbido verso l'esterno durante il sollevamento del piede (swing)
-      const swingOut = Math.sin(Math.PI * e) * 3.8 * this.S * L.side;
-      return {
-        x: lerp(ft.fx, ft.tx, e) + ax.rx * swingOut,
-        y: lerp(ft.fy, ft.ty, e) + ax.ry * swingOut
-      };
-    }
-
+    /* Passo FABRIK / OnlyShoky:
+       - Il piede resta ancorato al suolo (tx, ty) mentre il corpo avanza spinto dalle zampe.
+       - Appena la distanza dal bersaglio proiettato in avanti supera la soglia (o la zampa
+         sta rimanendo indietro / entrando sotto il fianco), il bersaglio scatta subito in avanti
+         e il piede converge con lerp esponenziale morbido (zero ritardi, zero trascinamento!). */
     _stepFeet(dt) {
       const S = this.S;
       const spd = this.speed / S;
+      const stepThreshold = clamp(16.5 + spd * 0.02, 16.5, 22.0) * S;
+      const lead = clamp(this.speed * 0.095, 0, 11.0 * S);
+      // Convergenza rapida e indipendente dal frame rate (equivalente al lerp 0.35..0.42 a 60fps di OnlyShoky)
+      const followRate = 1 - Math.exp(-dt * (20 + Math.min(12, spd * 0.05)));
 
-      // Avanza i passi attualmente in volo (swing)
-      this.feet.forEach(ft => {
-        if (ft.on) {
-          ft.t += dt / ft.dur;
-          if (ft.t >= 1) {
-            ft.on = false;
-            ft.t = 1;
-            ft.x = ft.tx;
-            ft.y = ft.ty;
-          }
+      for (let i = 0; i < 4; i++) {
+        const L = LEGS[i];
+        const ft = this.feet[i];
+        const desired = this._ideal(i, lead);
+        const distFromTarget = Math.hypot(desired.x - ft.tx, desired.y - ft.ty);
+        const loc = this._footLocal(i, true);
+        const outOfBounds =
+          loc.localLat < 12.5 ||
+          loc.localFwd < L.minFwd * 0.85 ||
+          loc.localFwd > L.maxFwd * 1.05;
+
+        // Alternanza diagonale gentile: se non è urgente, lascia completare il movimento all'altra coppia
+        const otherMoving = this.feet.some((of, j) => LEGS[j].group !== L.group && of.lift > 0.32);
+
+        if (outOfBounds || (distFromTarget > stepThreshold && !otherMoving) || distFromTarget > stepThreshold * 1.38) {
+          ft.tx = desired.x;
+          ft.ty = desired.y;
+          this.swayDir = L.group === 0 ? 1 : -1;
         }
-      });
 
-      // Valuta urgenza di ogni zampa attualmente piantata a terra (stance)
-      const cand = [0, 1, 2, 3]
-        .filter(i => !this.feet[i].on)
-        .map(i => {
-          const id = this._ideal(i, 0);
-          const d = Math.hypot(this.feet[i].x - id.x, this.feet[i].y - id.y);
-          const loc = this._footLocal(i);
-          const L = LEGS[i];
-          const urgent =
-            loc.localLat < 11.8 ||
-            loc.localFwd < L.minFwd * 0.90 ||
-            loc.localFwd > L.maxFwd * 0.98 ||
-            d > 15.5 * S;
-          return { i, d, urgent };
-        })
-        .sort((a, b) => (b.urgent - a.urgent) || (b.d - a.d));
-
-      const triggerDist = clamp(7.2 + spd * 0.014, 7.2, 10.2) * S;
-      const dur = clamp(0.26 - spd * 0.00055, 0.13, 0.25); // minimo 130ms (~8 frame a 60fps): mai spastico!
-      const lead = clamp(this.speed * dur * 0.58, 0, 10.5 * S);
-
-      const startStep = (idx, g) => {
-        const ft = this.feet[idx];
-        const target = this._ideal(idx, lead);
-        ft.fx = ft.x;
-        ft.fy = ft.y;
-        ft.dur = dur;
-        ft.t = 0;
-        ft.on = true;
-        ft.tx = target.x;
-        ft.ty = target.y;
-        this.swayDir = g === 0 ? 1 : -1;
-      };
-
-      for (const c of cand) {
-        if (this.feet[c.i].on) continue;
-        if (!c.urgent && c.d < triggerDist) break;
-        const g = LEGS[c.i].group;
-        if (!c.urgent && this.feet.some((ft, j) => ft.on && LEGS[j].group !== g)) continue;
-
-        startStep(c.i, g);
-
-        // Sincronizza la compagna diagonale dello stesso gruppo per un trotto ritmico e non scoordinato
-        for (let j = 0; j < 4; j++) {
-          if (j !== c.i && LEGS[j].group === g && !this.feet[j].on) {
-            const idJ = this._ideal(j, 0);
-            const dJ = Math.hypot(this.feet[j].x - idJ.x, this.feet[j].y - idJ.y);
-            if (dJ > triggerDist * 0.52) {
-              startStep(j, g);
-            }
-          }
-        }
+        // Convergenza fluida del piede verso il punto d'appoggio (tx, ty)
+        const remBefore = Math.hypot(ft.tx - ft.x, ft.ty - ft.y);
+        ft.x = lerp(ft.x, ft.tx, followRate);
+        ft.y = lerp(ft.y, ft.ty, followRate);
+        ft.lift = clamp(remBefore / (14 * S), 0, 1);
       }
     }
 
@@ -632,26 +583,24 @@
         const dy = tgt.y - pos.y;
         const dist = Math.hypot(dx, dy);
         const err = angDiff(this.heading, Math.atan2(dy, dx));
-        // Sterzata fluida e organica (mai scatti secchi)
-        const omMax = lerp(4.4, 2.5, clamp(this.speed / (220 * S), 0, 1));
-        this.omega += (clamp(err * 5.2, -omMax, omMax) - this.omega) * Math.min(1, dt * 8.0);
-        // Nelle curve strette rallenta naturalmente così le zampe fanno perno
+        const omMax = lerp(4.6, 2.7, clamp(this.speed / (220 * S), 0, 1));
+        this.omega += (clamp(err * 5.4, -omMax, omMax) - this.omega) * Math.min(1, dt * 8.5);
         const alignFactor = lerp(0.18, 1, Math.pow(Math.max(0, Math.cos(err)), 2.0));
-        wantV = CRUISE * S * (tgt.speed || 1) * alignFactor * clamp((dist - 5 * S) / (72 * S), 0.14, 1);
+        wantV = CRUISE * S * (tgt.speed || 1) * alignFactor * clamp((dist - 5 * S) / (68 * S), 0.14, 1);
       } else {
         this.omega -= this.omega * Math.min(1, dt * 8.5);
       }
 
       this.heading += this.omega * dt;
-      this.speed += (wantV - this.speed) * Math.min(1, dt * (wantV > this.speed ? 5.2 : 8.5));
+      this.speed += (wantV - this.speed) * Math.min(1, dt * (wantV > this.speed ? 5.5 : 8.5));
 
-      // Micro-modulazione della spinta legata al passo: si percepisce la spinta delle zampe!
-      const spf = clamp(this.speed / S / 145, 0, 1.35);
-      const strideLen = 20 * S;
-      this.gaitPhase += (this.speed * dt) / strideLen * TAU;
-      this.tailPhase += dt * (1.75 + 1.95 * Math.min(1.2, spf));
+      // Fase sculettamento e passo sincronizzati direttamente alla distanza percorsa!
+      const spf = clamp(this.speed / S / 135, 0, 1.35);
+      const ds = this.speed * dt;
+      this.gaitPhase += ds / (19 * S) * TAU;
+      this.tailPhase += ds / (15.5 * S) + dt * 1.15;
 
-      const stepSurge = 1 + 0.08 * Math.cos(this.gaitPhase * 2) * Math.min(1, spf);
+      const stepSurge = 1 + 0.07 * Math.cos(this.gaitPhase * 2) * Math.min(1, spf);
       pos.x += Math.cos(this.heading) * this.speed * stepSurge * dt;
       pos.y += Math.sin(this.heading) * this.speed * stepSurge * dt;
 
@@ -661,19 +610,19 @@
         pos.y = clamp(pos.y, b.y0, b.y1);
       }
 
-      // Ondulazione laterale a S (tipica del rettile: spalle e bacino in controfase)
+      // Ondulazione laterale rettiliana a S (spalle e bacino in controfase mentre avanza)
       const sp = this.spine;
-      this.sway += (this.swayDir - this.sway) * Math.min(1, dt * 7.2);
+      this.sway += (this.swayDir - this.sway) * Math.min(1, dt * 8.0);
       const swayAmt = Math.min(1, spf);
       const hx = Math.cos(this.heading);
       const hy = Math.sin(this.heading);
-      const lat = this.sway * 3.2 * S * swayAmt;
+      const lat = Math.sin(this.tailPhase) * 2.6 * S * swayAmt;
 
       sp[HEAD].x = pos.x - hy * lat;
       sp[HEAD].y = pos.y + hx * lat;
 
-      this.yaw += (this.yawT - this.yaw) * Math.min(1, dt * 6.5);
-      const yaw = this.yaw - this.sway * 0.16 * swayAmt + clamp(this.omega * 0.11, -0.28, 0.28);
+      this.yaw += (this.yawT - this.yaw) * Math.min(1, dt * 6.8);
+      const yaw = this.yaw - Math.sin(this.tailPhase) * 0.12 * swayAmt + clamp(this.omega * 0.11, -0.28, 0.28);
       const a1 = this.heading + yaw * 0.52;
       const a2 = this.heading + yaw;
       sp[1].x = sp[2].x + Math.cos(a1) * SEG * S;
@@ -681,24 +630,16 @@
       sp[0].x = sp[1].x + Math.cos(a2) * SEG * S * 0.95;
       sp[0].y = sp[1].y + Math.sin(a2) * SEG * S * 0.95;
 
-      // Catena vertebrale: tronco flessibile a S in sincronia col passo, coda morbida senza scatti
+      // Catena cinematica stile ChainService (OnlyShoky): ogni vertebra segue la precedente
       for (let i = HEAD + 1; i < N; i++) {
         const q = sp[i - 1];
         const p = sp[i];
         const r = sp[i - 2];
         let a = Math.atan2(p.y - q.y, p.x - q.x);
         const a0 = Math.atan2(q.y - r.y, q.x - r.x);
-
-        // Leggera curva a S sul tronco (nodi 3..10) guidata dallo sway delle zampe
-        let bendBias = 0;
-        if (i >= 4 && i <= 10) {
-          bendBias = this.sway * 0.045 * swayAmt * (i <= 7 ? 1 : -0.85);
-        }
-
-        const lim = i <= 5 ? 0.19 : (i <= TAIL0 ? 0.16 : 0.24);
-        const targetA = a0 + clamp(angDiff(a0, a) + bendBias, -lim, lim);
-        // Smorzamento morbido sulla coda per eliminare ogni micro-scatto
-        const smooth = i > TAIL0 ? Math.min(1, dt * 22) : 1;
+        const lim = i <= 5 ? 0.20 : (i <= TAIL0 ? 0.17 : 0.26);
+        const targetA = a0 + clamp(angDiff(a0, a), -lim, lim);
+        const smooth = i > TAIL0 ? Math.min(1, dt * 24) : 1;
         const finalA = a + angDiff(a, targetA) * smooth;
         p.x = q.x + Math.cos(finalA) * SEG * S;
         p.y = q.y + Math.sin(finalA) * SEG * S;
@@ -713,11 +654,12 @@
       const sp = this.spine;
       const t = this.time;
       const wv = (this.noWave ? 0 : 1) * (1 - this.baskCurl * 0.88);
-      const spf = clamp(this.speed / S / 145, 0, 1.2);
+      const moveAmt = clamp(this.speed / S / 120, 0, 1.25);
       const pts = sp.map(p => ({ x: p.x, y: p.y }));
 
-      // Coda con fase integrata continua (zero flicker / zero effetto serpente a sonagli!)
-      for (let i = TAIL0; i < N; i++) {
+      // Sculettamento naturale a S su bacino (i=7..10) e coda (i=11..23):
+      // anche quando cammina dritto la coda ondeggia sinuosa, mai rigida come un fuso!
+      for (let i = 7; i < N; i++) {
         const a = sp[i - 1];
         const b = sp[Math.min(i + 1, N - 1)];
         let tx = a.x - b.x;
@@ -725,11 +667,17 @@
         const l = Math.hypot(tx, ty) || 1;
         tx /= l;
         ty /= l;
-        const u = (i - TAIL0) / (N - 1 - TAIL0);
-        const wave = (1.35 + 1.85 * spf) * Math.pow(u, 1.45) * Math.sin(this.tailPhase - u * 2.4);
-        const counterSway = -this.sway * Math.min(1, spf) * 3.8 * Math.pow(u, 1.25);
-        const kickOff = this.kick * 6.5 * Math.pow(u, 1.3);
-        const off = S * (wv * (wave + counterSway) + kickOff);
+
+        let off = 0;
+        if (i < TAIL0) {
+          const bU = (i - 6) / (TAIL0 - 6);
+          off = S * wv * (1.85 * moveAmt * bU * Math.sin(this.tailPhase - bU * 0.7));
+        } else {
+          const u = (i - TAIL0) / (N - 1 - TAIL0);
+          const wave = (2.1 + 5.9 * moveAmt) * Math.pow(u, 1.08) * Math.sin(this.tailPhase - 0.7 - u * 2.85);
+          const kickOff = this.kick * 6.8 * Math.pow(u, 1.25);
+          off = S * (wv * wave + kickOff);
+        }
         pts[i].x += -ty * off;
         pts[i].y += tx * off;
       }
@@ -752,26 +700,30 @@
         w[i] = WIDTH[i] * S * bellyFactor;
       }
 
-      // IK zampe con vincolo anatomico rigido: il piede sta SEMPRE all'esterno del fianco!
+      // IK zampe con spalla sul bordo esterno (0.76*w) + vincolo esplicito sul gomito
+      // così né i piedi né i gomiti anteriori possono MAI finire sotto il corpo!
       const legs = LEGS.map((L, i) => {
         const Tt = T[L.idx];
         const Rr = R[L.idx];
         const origin = pts[L.idx];
         const sideX = Rr.x * L.side;
         const sideY = Rr.y * L.side;
+        const isFront = L.idx === 5;
 
+        // Spalla / anca sul bordo reale del fianco (mai dentro la pancia)
         const A = {
-          x: origin.x + sideX * w[L.idx] * 0.44,
-          y: origin.y + sideY * w[L.idx] * 0.44
+          x: origin.x + sideX * w[L.idx] * 0.76,
+          y: origin.y + sideY * w[L.idx] * 0.76
         };
 
-        const rawF = this._foot(i);
-        // Proietta il piede nel frame locale del segmento e impedisce che entri sotto il corpo
-        const rdx = rawF.x - origin.x;
-        const rdy = rawF.y - origin.y;
+        const ft = this.feet[i];
+        // Leggero arco verso l'esterno durante lo swing del piede
+        const swingOut = ft.lift * 2.8 * S;
+        const rdx = (ft.x + sideX * swingOut) - origin.x;
+        const rdy = (ft.y + sideY * swingOut) - origin.y;
         const locFwd = clamp(rdx * Tt.x + rdy * Tt.y, L.minFwd * S, L.maxFwd * S);
-        const minLat = Math.max(w[L.idx] + 5.2 * S, 12.2 * S);
-        const maxLat = (L.l1 + L.l2) * 0.94 * S;
+        const minLat = Math.max(w[L.idx] + 6.5 * S, 13.8 * S);
+        const maxLat = (L.l1 + L.l2) * 0.92 * S;
         const locLat = clamp(rdx * sideX + rdy * sideY, minLat, maxLat);
 
         const F0 = {
@@ -786,25 +738,35 @@
         const d0 = Math.hypot(dx, dy) || 1;
         const ux = dx / d0;
         const uy = dy / d0;
-        const d = clamp(d0, (l1 + l2) * 0.36, (l1 + l2) * 0.96);
+        const d = clamp(d0, (l1 + l2) * 0.42, (l1 + l2) * 0.95);
         const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
         const h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
 
-        // Anatomia reale senza singolarità (ZERO flip di 180° a metà passo!):
-        // - gomiti anteriori (idx === 5) piegano SEMPRE all'indietro (dot(p, Tt) < 0)
-        // - ginocchia posteriori (idx === 10) piegano SEMPRE in avanti (dot(p, Tt) > 0)
+        // Piega anatomica senza singolarità: gomiti anteriori indietro, ginocchia posteriori avanti
         let px = -uy;
         let py = ux;
-        const isFront = L.idx === 5;
         const dotT = px * Tt.x + py * Tt.y;
         if (isFront ? dotT > 0 : dotT < 0) {
           px = -px;
           py = -py;
         }
-        const E = { x: A.x + ux * a + px * h, y: A.y + uy * a + py * h };
+
+        let ex = A.x + ux * a + px * h;
+        let ey = A.y + uy * a + py * h;
+
+        // VINCOLO RIGIDO GOMITO ESTERNO: il gomito non può mai rientrare sotto il profilo del corpo!
+        const eLat = (ex - origin.x) * sideX + (ey - origin.y) * sideY;
+        const minElbowLat = w[L.idx] + 4.4 * S;
+        if (eLat < minElbowLat) {
+          const push = minElbowLat - eLat;
+          ex += sideX * push;
+          ey += sideY * push;
+        }
+
+        const E = { x: ex, y: ey };
         const F = { x: A.x + ux * d, y: A.y + uy * d };
         const fa = Math.atan2(F.y - E.y, F.x - E.x);
-        const ba = Math.atan2(Tt.y, Tt.x) + L.side * (isFront ? 0.22 : 0.45);
+        const ba = Math.atan2(Tt.y, Tt.x) + L.side * (isFront ? 0.24 : 0.48);
         return { A, E, F, dir: fa + angDiff(fa, ba) * 0.45 };
       });
 
@@ -1837,6 +1799,15 @@
     }
 
     if (emo === "curioso") {
+      const hasPtr = pointer.active && (now - pointer.lastMove) < 7500;
+      if (hasPtr && !isFullscreenViewerOpen()) {
+        brain.action = "followCursor";
+        brain.speed = 0.94;
+        brain.t = 0;
+        brain.dur = 6.5;
+        roamRig.yawT = 0;
+        return;
+      }
       if (roll < 0.58 && !isFullscreenViewerOpen()) {
         const t = pickInspectOrChaosTarget(false);
         if (t) {
@@ -2503,6 +2474,27 @@
             enterPause(rand(0.75, 1.45));
           }
         }
+      } else if (brain.action === "followCursor") {
+        roamRig.bounds = { x0: margin, y0: 66, x1: vw - margin, y1: vh - margin };
+        const ptrFresh = pointer.active && (performance.now() - pointer.lastMove) < 7500;
+        if (!ptrFresh || getEffectiveEmotion() !== "curioso" || isFullscreenViewerOpen()) {
+          decideNextRoamAction();
+        } else {
+          const tx = clamp(pointer.x, margin, vw - margin);
+          const ty = clamp(pointer.y, 70, vh - margin);
+          const snout = roamRig.spine[0];
+          const dSnout = Math.hypot(tx - snout.x, ty - snout.y);
+          if (dSnout > 62 * S) {
+            stepTarget = { x: tx, y: ty, speed: 0.94 };
+          } else {
+            // Si ferma a ~55-62px dal cursore guardandolo e annusandolo con la linguetta!
+            const lookErr = angDiff(roamRig.heading, Math.atan2(ty - roamRig.pos.y, tx - roamRig.pos.x));
+            roamRig.yawT = clamp(lookErr, -0.75, 0.75);
+            if (roamRig.tongueT <= 0 && Math.random() < dt * 0.95) {
+              roamRig.tongueT = 0.46;
+            }
+          }
+        }
       } else if (brain.action === "chase") {
         roamRig.bounds = { x0: margin, y0: 66, x1: vw - margin, y1: vh - margin };
         const tx = clamp(pointer.x, margin, vw - margin);
@@ -2517,6 +2509,10 @@
         }
       } else if (brain.action === "go") {
         roamRig.bounds = { x0: margin, y0: 66, x1: vw - margin, y1: vh - margin };
+        if (getEffectiveEmotion() === "curioso" && pointer.active && (performance.now() - pointer.lastMove) < 800 && !isFullscreenViewerOpen()) {
+          brain.action = "followCursor";
+          brain.t = 0;
+        }
         const d = Math.hypot(brain.tx - roamRig.pos.x, brain.ty - roamRig.pos.y);
         if (d < 16 * S || brain.t >= brain.dur) {
           const cb = brain.after;
@@ -2527,6 +2523,10 @@
         }
       } else {
         roamRig.bounds = { x0: margin, y0: 66, x1: vw - margin, y1: vh - margin };
+        if (getEffectiveEmotion() === "curioso" && pointer.active && (performance.now() - pointer.lastMove) < 800 && !isFullscreenViewerOpen()) {
+          brain.action = "followCursor";
+          brain.t = 0;
+        }
         brain.lookT -= dt;
         if (brain.lookT <= 0) {
           brain.lookT = rand(0.55, 1.35);
