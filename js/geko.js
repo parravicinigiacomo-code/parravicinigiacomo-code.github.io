@@ -457,13 +457,21 @@
         [-8.2, 17.5],
         [-6.8, 16.5]
       ];
+      const footRate = Math.min(1, dt * 6.5);
       LEGS.forEach((L, i) => {
         const ax = this._axes(L.idx);
         const p = sp[L.idx];
-        const tx = p.x + ax.tx * SPL[i][0] * S + ax.rx * L.side * SPL[i][1] * S;
-        const ty = p.y + ax.ty * SPL[i][0] * S + ax.ry * L.side * SPL[i][1] * S;
-        this.feet[i].x = lerp(this.feet[i].x, tx, Math.min(1, dt * 6));
-        this.feet[i].y = lerp(this.feet[i].y, ty, Math.min(1, dt * 6));
+        const sideX = ax.rx * L.side;
+        const sideY = ax.ry * L.side;
+        // Interpolazione in coordinate locali esterne (fwd, lat): la zampa non attraversa MAI la pancia!
+        const dx = this.feet[i].x - p.x;
+        const dy = this.feet[i].y - p.y;
+        const curFwd = clamp((dx * ax.tx + dy * ax.ty) / S, L.minFwd, L.maxFwd);
+        const curLat = Math.max(13.5, (dx * sideX + dy * sideY) / S);
+        const nextFwd = lerp(curFwd, SPL[i][0], footRate);
+        const nextLat = lerp(curLat, SPL[i][1], footRate);
+        this.feet[i].x = p.x + ax.tx * nextFwd * S + sideX * nextLat * S;
+        this.feet[i].y = p.y + ax.ty * nextFwd * S + sideY * nextLat * S;
         this.feet[i].on = false;
       });
 
@@ -516,7 +524,7 @@
       const L = LEGS[i];
       const ax = this._axes(L.idx);
       // Arco morbido verso l'esterno durante il sollevamento del piede (swing)
-      const swingOut = Math.sin(Math.PI * e) * 4.4 * this.S * L.side;
+      const swingOut = Math.sin(Math.PI * e) * 3.8 * this.S * L.side;
       return {
         x: lerp(ft.fx, ft.tx, e) + ax.rx * swingOut,
         y: lerp(ft.fy, ft.ty, e) + ax.ry * swingOut
@@ -548,30 +556,22 @@
           const d = Math.hypot(this.feet[i].x - id.x, this.feet[i].y - id.y);
           const loc = this._footLocal(i);
           const L = LEGS[i];
-          // Emergenza se il piede sta andando sotto il corpo o oltre il limite di spinta posteriore
           const urgent =
-            loc.localLat < 11.0 ||
-            loc.localFwd < L.minFwd * 0.88 ||
+            loc.localLat < 11.8 ||
+            loc.localFwd < L.minFwd * 0.90 ||
             loc.localFwd > L.maxFwd * 0.98 ||
-            d > 14.5 * S;
+            d > 15.5 * S;
           return { i, d, urgent };
         })
         .sort((a, b) => (b.urgent - a.urgent) || (b.d - a.d));
 
-      const triggerDist = clamp(6.6 + spd * 0.015, 6.6, 9.8) * S;
+      const triggerDist = clamp(7.2 + spd * 0.014, 7.2, 10.2) * S;
+      const dur = clamp(0.26 - spd * 0.00055, 0.13, 0.25); // minimo 130ms (~8 frame a 60fps): mai spastico!
+      const lead = clamp(this.speed * dur * 0.58, 0, 10.5 * S);
 
-      for (const c of cand) {
-        if (!c.urgent && c.d < triggerDist) break;
-        const g = LEGS[c.i].group;
-        // Normalmente alterna le coppie diagonali (trotto), ma in emergenza (curva stretta/scatto)
-        // permette comunque il riposizionamento immediato per non trascinare mai la zampa sotto il corpo!
-        if (!c.urgent && this.feet.some((ft, j) => ft.on && LEGS[j].group !== g)) continue;
-
-        const ft = this.feet[c.i];
-        const dur = clamp(0.24 - spd * 0.00062, 0.085, 0.22);
-        const lead = clamp(this.speed * dur * 0.72, 0, 11.5 * S);
-        const target = this._ideal(c.i, lead);
-
+      const startStep = (idx, g) => {
+        const ft = this.feet[idx];
+        const target = this._ideal(idx, lead);
         ft.fx = ft.x;
         ft.fy = ft.y;
         ft.dur = dur;
@@ -580,6 +580,26 @@
         ft.tx = target.x;
         ft.ty = target.y;
         this.swayDir = g === 0 ? 1 : -1;
+      };
+
+      for (const c of cand) {
+        if (this.feet[c.i].on) continue;
+        if (!c.urgent && c.d < triggerDist) break;
+        const g = LEGS[c.i].group;
+        if (!c.urgent && this.feet.some((ft, j) => ft.on && LEGS[j].group !== g)) continue;
+
+        startStep(c.i, g);
+
+        // Sincronizza la compagna diagonale dello stesso gruppo per un trotto ritmico e non scoordinato
+        for (let j = 0; j < 4; j++) {
+          if (j !== c.i && LEGS[j].group === g && !this.feet[j].on) {
+            const idJ = this._ideal(j, 0);
+            const dJ = Math.hypot(this.feet[j].x - idJ.x, this.feet[j].y - idJ.y);
+            if (dJ > triggerDist * 0.52) {
+              startStep(j, g);
+            }
+          }
+        }
       }
     }
 
@@ -770,18 +790,22 @@
         const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
         const h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
 
-        // Gomito anteriore piega indietro/esterno, ginocchio posteriore piega avanti/esterno
+        // Anatomia reale senza singolarità (ZERO flip di 180° a metà passo!):
+        // - gomiti anteriori (idx === 5) piegano SEMPRE all'indietro (dot(p, Tt) < 0)
+        // - ginocchia posteriori (idx === 10) piegano SEMPRE in avanti (dot(p, Tt) > 0)
         let px = -uy;
         let py = ux;
-        if (px * sideX + py * sideY < 0) {
+        const isFront = L.idx === 5;
+        const dotT = px * Tt.x + py * Tt.y;
+        if (isFront ? dotT > 0 : dotT < 0) {
           px = -px;
           py = -py;
         }
         const E = { x: A.x + ux * a + px * h, y: A.y + uy * a + py * h };
         const F = { x: A.x + ux * d, y: A.y + uy * d };
         const fa = Math.atan2(F.y - E.y, F.x - E.x);
-        const ba = Math.atan2(Tt.y, Tt.x);
-        return { A, E, F, dir: fa + angDiff(fa, ba) * 0.42 };
+        const ba = Math.atan2(Tt.y, Tt.x) + L.side * (isFront ? 0.22 : 0.45);
+        return { A, E, F, dir: fa + angDiff(fa, ba) * 0.45 };
       });
 
       // Occhi laterali espressivi
@@ -2313,15 +2337,25 @@
 
       if (mode === "emerging") {
         heroPhaseT += dt;
-        const dist = Math.hypot(a.baskX - heroRig.pos.x, a.baskY - heroRig.pos.y);
-        if (dist > 7 * heroRig.S && heroPhaseT < 1.55) {
+        const S = heroRig.S;
+        // Prima fase: esce da sotto la C curvando morbidamente verso l'alto-destra,
+        // poi gira verso il punto basking già orientato verso l'alto (zero rotazione secca sul posto!)
+        const midX = a.baskX + 12 * S;
+        const midY = a.baskY + 14 * S;
+        const distFinal = Math.hypot(a.baskX - heroRig.pos.x, a.baskY - heroRig.pos.y);
+
+        if (heroPhaseT < 0.72) {
           applyHeroClip(true, a.cClipX);
-          heroRig.step(dt, { x: a.baskX, y: a.baskY, speed: 0.90 });
+          heroRig.step(dt, { x: midX, y: midY, speed: 0.92 });
+        } else if (distFinal > 8 * S && heroPhaseT < 1.65) {
+          const tailOut = heroRig.spine[N - 1].x > a.cClipX + 2;
+          applyHeroClip(!tailOut, a.cClipX);
+          heroRig.step(dt, { x: a.baskX, y: a.baskY, speed: 0.78 });
         } else {
           const tailOut = heroRig.spine[N - 1].x > a.cClipX + 2;
           if (tailOut) applyHeroClip(false);
           heroRig.relaxToBask(dt, a.baskX, a.baskY, -113 * Math.PI / 180);
-          if (heroPhaseT > 2.05) {
+          if (heroPhaseT > 2.25) {
             mode = "basking";
             applyHeroClip(false);
           }
