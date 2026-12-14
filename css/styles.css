@@ -46,6 +46,18 @@ body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a, button, input, select, textarea, summary, [role="button"], svg {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a:focus:not(:focus-visible),
+button:focus:not(:focus-visible),
+[role="button"]:focus:not(:focus-visible),
+svg:focus:not(:focus-visible) {
+  outline: none;
 }
 
 #app {

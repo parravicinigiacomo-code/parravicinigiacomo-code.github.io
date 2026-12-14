@@ -1,9 +1,10 @@
 /* ==========================================================================
-   GIP-ARC — MOTORE PROCEDURALE GEKO NPC v2
-   Spina dorsale a 24 vertebre + cinematica inversa (IK) + trotto diagonale,
-   3 polpastrelli tondi per zampa (shape emoji reference), lingua rosso Kanal,
-   battito ciglia, 4 mood emotivi + Auto (con riordino autonomo "bambino sgridato"),
-   idle 100% silenzioso accanto alla "C" di GIP-ARC e follow cross-sezione.
+   GIP-ARC — MOTORE PROCEDURALE GEKO NPC v2.1
+   Spina dorsale a 24 vertebre + cinematica inversa (IK) + trotto diagonale
+   con piedi ancorati al suolo (stance/swing), vincolo anatomico anti-trascinamento,
+   fase coda integrata (zero flicker), 3 polpastrelli tondi per zampa, lingua
+   Rosso Kanal, 4 mood emotivi + Auto (con riordino autonomo), click-blocking
+   selettivo sul corpo e sincronia hover/tap con il logo GIP-ARC.
    File: js/geko.js
    ========================================================================== */
 
@@ -218,18 +219,14 @@
   }
 
   /* ==========================================================================
-     ANATOMIA & MOTORE PROCEDURALE (SPINA 24 NODI + IK ZAMPE + 3 DITA TONDE)
-     Calibrato sulla shape di riferimento: testa ampia a goccia, collo morbido,
-     pancia piena, lunga coda arricciata a J, 3 polpastrelli tondi per zampa,
-     occhi laterali espressivi con palpebra e lingua biforcuta Rosso Kanal.
+     ANATOMIA & MOTORE PROCEDURALE v2.1 (LOCOMOZIONE REALE & CODA SMOOTH)
      ========================================================================== */
   const N = 24;
   const SEG = 5.35;
   const HEAD = 2;
   const TAIL0 = 11;
-  const CRUISE = 152;
+  const CRUISE = 128; // base calibrata: stacco netto Quieto (0.50x) -> Curioso (0.88x) -> Giocoso (1.35x) -> Scatenato (1.65x)
 
-  // Semilarghezza lungo la spina [0..1] fedele alla reference
   const WK = [
     [0.00, 3.3],
     [0.035, 6.8],
@@ -260,15 +257,16 @@
     return WK[WK.length - 1][1];
   });
 
-  // 4 zampe in trotto diagonale (group 0: FL+HR, group 1: FR+HL)
+  // 4 zampe in trotto diagonale (group 0: FL+BR, group 1: FR+BL)
+  // Geometria calibrata perché spalla/gomito/piede spingano sempre dall'esterno del corpo
   const LEGS = [
-    { idx: 5,  side: -1, fwd: 9.2,  lat: 16.5, l1: 10.4, l2: 11.4, group: 0 },
-    { idx: 5,  side:  1, fwd: 9.2,  lat: 16.5, l1: 10.4, l2: 11.4, group: 1 },
-    { idx: 10, side: -1, fwd: -5.2, lat: 16.2, l1: 11.2, l2: 12.8, group: 1 },
-    { idx: 10, side:  1, fwd: -5.2, lat: 16.2, l1: 11.2, l2: 12.8, group: 0 }
+    { idx: 5,  side: -1, fwd: 9.5,  lat: 17.8, l1: 11.2, l2: 12.0, group: 0, minFwd: -9.5,  maxFwd: 18.0 },
+    { idx: 5,  side:  1, fwd: 9.5,  lat: 17.8, l1: 11.2, l2: 12.0, group: 1, minFwd: -9.5,  maxFwd: 18.0 },
+    { idx: 10, side: -1, fwd: -4.2, lat: 17.6, l1: 12.0, l2: 13.4, group: 1, minFwd: -17.5, maxFwd: 10.5 },
+    { idx: 10, side:  1, fwd: -4.2, lat: 17.6, l1: 12.0, l2: 13.4, group: 0, minFwd: -17.5, maxFwd: 10.5 }
   ];
 
-  // 3 polpastrelli tondi a ventaglio per ogni zampa [angoloRad, lunghezza, raggioPolpastrello]
+  // 3 polpastrelli tondi a ventaglio [angoloRad, lunghezza, raggioPolpastrello]
   const TOES = [
     [-0.70, 6.5, 2.30],
     [ 0.00, 7.6, 2.50],
@@ -286,13 +284,15 @@
     constructor(S) {
       this.S = S;
       this.time = 0;
+      this.tailPhase = 0;   // fase integrata continua: elimina completamente il flicker della coda!
+      this.gaitPhase = 0;   // fase del passo legata allo spostamento effettivo
       this.heading = 0;
       this.omega = 0;
       this.speed = 0;
       this.pos = { x: 0, y: 0 };
       this.spine = Array.from({ length: N }, () => ({ x: 0, y: 0 }));
       this.feet = LEGS.map(() => ({
-        x: 0, y: 0, fx: 0, fy: 0, tx: 0, ty: 0, t: 1, dur: 0.2, on: false
+        x: 0, y: 0, fx: 0, fy: 0, tx: 0, ty: 0, t: 1, dur: 0.18, on: false
       }));
       this.sway = 0;
       this.swayDir = 1;
@@ -305,7 +305,7 @@
       this.tongue = 0;
       this.gazeAngle = null;
       this.noWave = false;
-      this.baskCurl = 0; // 0 = locomozione libera, 1 = coda arricciata a J da basking
+      this.baskCurl = 0;
       this.bounds = null;
     }
 
@@ -350,15 +350,18 @@
         sp[i].y = sp[i - 1].y - dy * SEG * S;
       }
       this.feet.forEach((ft, i) => {
-        const p = this._ideal(i);
+        const p = this._ideal(i, 0);
         ft.x = p.x;
         ft.y = p.y;
+        ft.fx = p.x;
+        ft.fy = p.y;
+        ft.tx = p.x;
+        ft.ty = p.y;
         ft.on = false;
+        ft.t = 1;
       });
     }
 
-    /* Posiziona direttamente nella posa iconica a coda arricciata a J (reference emoji)
-       ancorata sul punto nuca (HEAD = 2) con orientamento testa `headAngle` */
     placeCurled(x, y, headAngle = -113 * Math.PI / 180) {
       const S = this.S;
       const sp = this.spine;
@@ -368,15 +371,13 @@
       this.speed = 0;
       this.baskCurl = 1;
 
-      // Costruiamo in coordinate relative al muso, poi trasliamo in modo che sp[HEAD] == (x,y)
-      const backAngle = headAngle + Math.PI; // direzione muso -> coda (~67°)
+      const backAngle = headAngle + Math.PI;
       const tmp = Array.from({ length: N }, () => ({ x: 0, y: 0 }));
       for (let i = 1; i < N; i++) {
         let localTurn = 0;
         if (i <= 10) {
           localTurn = (3.5 * Math.sin(i * 0.45)) * (Math.PI / 180);
         } else {
-          // Curvatura a J verso destra e verso l'alto (antioraria a schermo)
           const u = (i - 10) / (N - 1 - 10);
           localTurn = -(14 + 156 * Math.pow(u, 0.92)) * (Math.PI / 180);
         }
@@ -393,31 +394,38 @@
       }
 
       const SPL = [
-        [10.5, 17.5],
-        [11.0, 17.2],
-        [-8.5, 16.5],
-        [-7.0, 15.2]
+        [10.8, 18.2],
+        [11.2, 18.0],
+        [-8.2, 17.5],
+        [-6.8, 16.5]
       ];
       LEGS.forEach((L, i) => {
         const ax = this._axes(L.idx);
         const p = sp[L.idx];
-        this.feet[i].x = p.x + ax.tx * SPL[i][0] * S + ax.rx * L.side * SPL[i][1] * S;
-        this.feet[i].y = p.y + ax.ty * SPL[i][0] * S + ax.ry * L.side * SPL[i][1] * S;
+        const fx = p.x + ax.tx * SPL[i][0] * S + ax.rx * L.side * SPL[i][1] * S;
+        const fy = p.y + ax.ty * SPL[i][0] * S + ax.ry * L.side * SPL[i][1] * S;
+        this.feet[i].x = fx;
+        this.feet[i].y = fy;
+        this.feet[i].fx = fx;
+        this.feet[i].fy = fy;
+        this.feet[i].tx = fx;
+        this.feet[i].ty = fy;
         this.feet[i].on = false;
+        this.feet[i].t = 1;
       });
     }
 
-    /* Rilassa morbidamente coda e zampe verso la posa a J quando è fermo al sole */
     relaxToBask(dt, x, y, headAngle = -113 * Math.PI / 180) {
       this.time += dt;
+      this.tailPhase += dt * 1.1;
       const S = this.S;
       const sp = this.spine;
-      const k = Math.min(1, dt * 5.2);
+      const k = Math.min(1, dt * 5.0);
       this.pos.x = lerp(this.pos.x, x, k);
       this.pos.y = lerp(this.pos.y, y, k);
       this.heading += angDiff(this.heading, headAngle) * k;
       this.speed *= Math.max(0, 1 - dt * 10);
-      this.baskCurl = lerp(this.baskCurl, 1, Math.min(1, dt * 3.5));
+      this.baskCurl = lerp(this.baskCurl, 1, Math.min(1, dt * 3.2));
 
       const backAngle = this.heading + Math.PI;
       const tmp = Array.from({ length: N }, () => ({ x: 0, y: 0 }));
@@ -427,7 +435,7 @@
           localTurn = (3.5 * Math.sin(i * 0.45)) * (Math.PI / 180);
         } else {
           const u = (i - 10) / (N - 1 - 10);
-          const idleSway = Math.sin(this.time * 1.15 - u * 1.6) * 4.2 * u;
+          const idleSway = Math.sin(this.tailPhase - u * 1.4) * 3.8 * u;
           localTurn = -(14 + 156 * Math.pow(u, 0.92) + idleSway) * (Math.PI / 180);
         }
         const a = backAngle + localTurn;
@@ -438,16 +446,16 @@
       const offX = this.pos.x - tmp[HEAD].x;
       const offY = this.pos.y - tmp[HEAD].y;
       for (let i = 0; i < N; i++) {
-        const rate = i <= 10 ? k : Math.min(1, dt * (4.6 - (i - 10) * 0.14));
+        const rate = i <= 10 ? k : Math.min(1, dt * (4.4 - (i - 10) * 0.13));
         sp[i].x = lerp(sp[i].x, tmp[i].x + offX, rate);
         sp[i].y = lerp(sp[i].y, tmp[i].y + offY, rate);
       }
 
       const SPL = [
-        [10.5, 17.5],
-        [11.0, 17.2],
-        [-8.5, 16.5],
-        [-7.0, 15.2]
+        [10.8, 18.2],
+        [11.2, 18.0],
+        [-8.2, 17.5],
+        [-6.8, 16.5]
       ];
       LEGS.forEach((L, i) => {
         const ax = this._axes(L.idx);
@@ -473,15 +481,32 @@
       return { tx, ty, rx: -ty, ry: tx };
     }
 
-    _ideal(i) {
+    /* Punto di appoggio ideale lungo il segmento di spina, con anticipo in avanti */
+    _ideal(i, leadDist = 0) {
       const L = LEGS[i];
       const S = this.S;
       const ax = this._axes(L.idx);
       const p = this.spine[L.idx];
+      const fwd = L.fwd * S + leadDist;
+      const lat = L.lat * S;
       return {
-        x: p.x + ax.tx * L.fwd * S + ax.rx * L.side * L.lat * S,
-        y: p.y + ax.ty * L.fwd * S + ax.ry * L.side * L.lat * S
+        x: p.x + ax.tx * fwd + ax.rx * L.side * lat,
+        y: p.y + ax.ty * fwd + ax.ry * L.side * lat
       };
+    }
+
+    /* Valuta lo stato anatomico del piede i rispetto al suo segmento di spina */
+    _footLocal(i) {
+      const L = LEGS[i];
+      const S = this.S;
+      const ax = this._axes(L.idx);
+      const p = this.spine[L.idx];
+      const ft = this.feet[i];
+      const dx = ft.x - p.x;
+      const dy = ft.y - p.y;
+      const localFwd = (dx * ax.tx + dy * ax.ty) / S;
+      const localLat = (dx * (ax.rx * L.side) + dy * (ax.ry * L.side)) / S;
+      return { localFwd, localLat };
     }
 
     _foot(i) {
@@ -490,16 +515,19 @@
       const e = easeInOut(ft.t);
       const L = LEGS[i];
       const ax = this._axes(L.idx);
-      const lift = Math.sin(Math.PI * e) * 2.8 * this.S * L.side;
+      // Arco morbido verso l'esterno durante il sollevamento del piede (swing)
+      const swingOut = Math.sin(Math.PI * e) * 4.4 * this.S * L.side;
       return {
-        x: lerp(ft.fx, ft.tx, e) + ax.rx * lift,
-        y: lerp(ft.fy, ft.ty, e) + ax.ry * lift
+        x: lerp(ft.fx, ft.tx, e) + ax.rx * swingOut,
+        y: lerp(ft.fy, ft.ty, e) + ax.ry * swingOut
       };
     }
 
     _stepFeet(dt) {
       const S = this.S;
       const spd = this.speed / S;
+
+      // Avanza i passi attualmente in volo (swing)
       this.feet.forEach(ft => {
         if (ft.on) {
           ft.t += dt / ft.dur;
@@ -512,28 +540,45 @@
         }
       });
 
+      // Valuta urgenza di ogni zampa attualmente piantata a terra (stance)
       const cand = [0, 1, 2, 3]
         .filter(i => !this.feet[i].on)
         .map(i => {
-          const id = this._ideal(i);
-          return { i, id, d: Math.hypot(this.feet[i].x - id.x, this.feet[i].y - id.y) };
+          const id = this._ideal(i, 0);
+          const d = Math.hypot(this.feet[i].x - id.x, this.feet[i].y - id.y);
+          const loc = this._footLocal(i);
+          const L = LEGS[i];
+          // Emergenza se il piede sta andando sotto il corpo o oltre il limite di spinta posteriore
+          const urgent =
+            loc.localLat < 11.0 ||
+            loc.localFwd < L.minFwd * 0.88 ||
+            loc.localFwd > L.maxFwd * 0.98 ||
+            d > 14.5 * S;
+          return { i, d, urgent };
         })
-        .sort((a, b) => b.d - a.d);
+        .sort((a, b) => (b.urgent - a.urgent) || (b.d - a.d));
+
+      const triggerDist = clamp(6.6 + spd * 0.015, 6.6, 9.8) * S;
 
       for (const c of cand) {
-        if (c.d < 5.6 * S) break;
+        if (!c.urgent && c.d < triggerDist) break;
         const g = LEGS[c.i].group;
-        if (this.feet.some((ft, j) => ft.on && LEGS[j].group !== g)) continue;
+        // Normalmente alterna le coppie diagonali (trotto), ma in emergenza (curva stretta/scatto)
+        // permette comunque il riposizionamento immediato per non trascinare mai la zampa sotto il corpo!
+        if (!c.urgent && this.feet.some((ft, j) => ft.on && LEGS[j].group !== g)) continue;
+
         const ft = this.feet[c.i];
-        const dur = clamp(0.30 - spd * 0.0009, 0.10, 0.28);
-        const lead = this.speed * dur * 0.52;
+        const dur = clamp(0.24 - spd * 0.00062, 0.085, 0.22);
+        const lead = clamp(this.speed * dur * 0.72, 0, 11.5 * S);
+        const target = this._ideal(c.i, lead);
+
         ft.fx = ft.x;
         ft.fy = ft.y;
         ft.dur = dur;
         ft.t = 0;
         ft.on = true;
-        ft.tx = c.id.x + Math.cos(this.heading) * lead;
-        ft.ty = c.id.y + Math.sin(this.heading) * lead;
+        ft.tx = target.x;
+        ft.ty = target.y;
         this.swayDir = g === 0 ? 1 : -1;
       }
     }
@@ -548,18 +593,18 @@
 
       if (this.tongueT > 0) {
         this.tongueT = Math.max(0, this.tongueT - dt);
-        this.tongue = Math.sin(Math.PI * (1 - this.tongueT / 0.44));
+        this.tongue = Math.sin(Math.PI * (1 - this.tongueT / 0.46));
       } else {
         this.tongue = 0;
       }
-      this.kick *= Math.exp(-dt * 2.3);
+      this.kick *= Math.exp(-dt * 2.8);
     }
 
     step(dt, tgt) {
       const S = this.S;
       const pos = this.pos;
       this.time += dt;
-      this.baskCurl *= Math.max(0, 1 - dt * 4);
+      this.baskCurl *= Math.max(0, 1 - dt * 4.2);
 
       let wantV = 0;
       if (tgt) {
@@ -567,22 +612,28 @@
         const dy = tgt.y - pos.y;
         const dist = Math.hypot(dx, dy);
         const err = angDiff(this.heading, Math.atan2(dy, dx));
-        const omMax = lerp(6.8, 3.6, clamp(this.speed / (260 * S), 0, 1));
-        this.omega += (clamp(err * 6.4, -omMax, omMax) - this.omega) * Math.min(1, dt * 11);
-        wantV =
-          CRUISE *
-          S *
-          (tgt.speed || 1) *
-          lerp(0.12, 1, Math.pow(Math.max(0, Math.cos(err)), 1.5)) *
-          clamp((dist - 5 * S) / (76 * S), 0.14, 1);
+        // Sterzata fluida e organica (mai scatti secchi)
+        const omMax = lerp(4.4, 2.5, clamp(this.speed / (220 * S), 0, 1));
+        this.omega += (clamp(err * 5.2, -omMax, omMax) - this.omega) * Math.min(1, dt * 8.0);
+        // Nelle curve strette rallenta naturalmente così le zampe fanno perno
+        const alignFactor = lerp(0.18, 1, Math.pow(Math.max(0, Math.cos(err)), 2.0));
+        wantV = CRUISE * S * (tgt.speed || 1) * alignFactor * clamp((dist - 5 * S) / (72 * S), 0.14, 1);
       } else {
         this.omega -= this.omega * Math.min(1, dt * 8.5);
       }
 
       this.heading += this.omega * dt;
-      this.speed += (wantV - this.speed) * Math.min(1, dt * (wantV > this.speed ? 5.5 : 9.5));
-      pos.x += Math.cos(this.heading) * this.speed * dt;
-      pos.y += Math.sin(this.heading) * this.speed * dt;
+      this.speed += (wantV - this.speed) * Math.min(1, dt * (wantV > this.speed ? 5.2 : 8.5));
+
+      // Micro-modulazione della spinta legata al passo: si percepisce la spinta delle zampe!
+      const spf = clamp(this.speed / S / 145, 0, 1.35);
+      const strideLen = 20 * S;
+      this.gaitPhase += (this.speed * dt) / strideLen * TAU;
+      this.tailPhase += dt * (1.75 + 1.95 * Math.min(1.2, spf));
+
+      const stepSurge = 1 + 0.08 * Math.cos(this.gaitPhase * 2) * Math.min(1, spf);
+      pos.x += Math.cos(this.heading) * this.speed * stepSurge * dt;
+      pos.y += Math.sin(this.heading) * this.speed * stepSurge * dt;
 
       if (this.bounds) {
         const b = this.bounds;
@@ -590,35 +641,47 @@
         pos.y = clamp(pos.y, b.y0, b.y1);
       }
 
-      const spf = clamp(this.speed / S / 120, 0, 1);
+      // Ondulazione laterale a S (tipica del rettile: spalle e bacino in controfase)
       const sp = this.spine;
-      this.sway += (this.swayDir - this.sway) * Math.min(1, dt * 9.5);
+      this.sway += (this.swayDir - this.sway) * Math.min(1, dt * 7.2);
+      const swayAmt = Math.min(1, spf);
       const hx = Math.cos(this.heading);
       const hy = Math.sin(this.heading);
-      const lat = this.sway * 4.2 * S * spf;
+      const lat = this.sway * 3.2 * S * swayAmt;
 
       sp[HEAD].x = pos.x - hy * lat;
       sp[HEAD].y = pos.y + hx * lat;
 
-      this.yaw += (this.yawT - this.yaw) * Math.min(1, dt * 7.2);
-      const yaw = this.yaw - this.sway * 0.22 * spf + clamp(this.omega * 0.11, -0.34, 0.34);
-      const a1 = this.heading + yaw * 0.55;
+      this.yaw += (this.yawT - this.yaw) * Math.min(1, dt * 6.5);
+      const yaw = this.yaw - this.sway * 0.16 * swayAmt + clamp(this.omega * 0.11, -0.28, 0.28);
+      const a1 = this.heading + yaw * 0.52;
       const a2 = this.heading + yaw;
       sp[1].x = sp[2].x + Math.cos(a1) * SEG * S;
       sp[1].y = sp[2].y + Math.sin(a1) * SEG * S;
       sp[0].x = sp[1].x + Math.cos(a2) * SEG * S * 0.95;
       sp[0].y = sp[1].y + Math.sin(a2) * SEG * S * 0.95;
 
+      // Catena vertebrale: tronco flessibile a S in sincronia col passo, coda morbida senza scatti
       for (let i = HEAD + 1; i < N; i++) {
         const q = sp[i - 1];
         const p = sp[i];
         const r = sp[i - 2];
         let a = Math.atan2(p.y - q.y, p.x - q.x);
         const a0 = Math.atan2(q.y - r.y, q.x - r.x);
-        const lim = i <= 5 ? 0.22 : (i <= TAIL0 ? 0.17 : 0.33);
-        a = a0 + clamp(angDiff(a0, a), -lim, lim);
-        p.x = q.x + Math.cos(a) * SEG * S;
-        p.y = q.y + Math.sin(a) * SEG * S;
+
+        // Leggera curva a S sul tronco (nodi 3..10) guidata dallo sway delle zampe
+        let bendBias = 0;
+        if (i >= 4 && i <= 10) {
+          bendBias = this.sway * 0.045 * swayAmt * (i <= 7 ? 1 : -0.85);
+        }
+
+        const lim = i <= 5 ? 0.19 : (i <= TAIL0 ? 0.16 : 0.24);
+        const targetA = a0 + clamp(angDiff(a0, a) + bendBias, -lim, lim);
+        // Smorzamento morbido sulla coda per eliminare ogni micro-scatto
+        const smooth = i > TAIL0 ? Math.min(1, dt * 22) : 1;
+        const finalA = a + angDiff(a, targetA) * smooth;
+        p.x = q.x + Math.cos(finalA) * SEG * S;
+        p.y = q.y + Math.sin(finalA) * SEG * S;
       }
 
       this._stepFeet(dt);
@@ -630,9 +693,10 @@
       const sp = this.spine;
       const t = this.time;
       const wv = (this.noWave ? 0 : 1) * (1 - this.baskCurl * 0.88);
-      const spf = clamp(this.speed / S / 120, 0, 1);
+      const spf = clamp(this.speed / S / 145, 0, 1.2);
       const pts = sp.map(p => ({ x: p.x, y: p.y }));
 
+      // Coda con fase integrata continua (zero flicker / zero effetto serpente a sonagli!)
       for (let i = TAIL0; i < N; i++) {
         const a = sp[i - 1];
         const b = sp[Math.min(i + 1, N - 1)];
@@ -642,12 +706,10 @@
         tx /= l;
         ty /= l;
         const u = (i - TAIL0) / (N - 1 - TAIL0);
-        const off =
-          S *
-          (wv *
-            ((1.5 + 2.6 * spf) * Math.pow(u, 1.38) * Math.sin(t * (2.6 + 2.5 * spf) - i * 0.33) -
-              this.sway * spf * 5.6 * Math.pow(u, 1.2)) +
-            this.kick * 8.5 * Math.pow(u, 1.28));
+        const wave = (1.35 + 1.85 * spf) * Math.pow(u, 1.45) * Math.sin(this.tailPhase - u * 2.4);
+        const counterSway = -this.sway * Math.min(1, spf) * 3.8 * Math.pow(u, 1.25);
+        const kickOff = this.kick * 6.5 * Math.pow(u, 1.3);
+        const off = S * (wv * (wave + counterSway) + kickOff);
         pts[i].x += -ty * off;
         pts[i].y += tx * off;
       }
@@ -655,7 +717,7 @@
       const T = [];
       const R = [];
       const w = [];
-      const br = this.noWave ? 1 : (1 + 0.026 * Math.sin(t * 2.1));
+      const br = this.noWave ? 1 : (1 + 0.024 * Math.sin(t * 2.1));
       for (let i = 0; i < N; i++) {
         const a = pts[Math.max(i - 1, 0)];
         const b = pts[Math.min(i + 1, N - 1)];
@@ -666,19 +728,37 @@
         ty /= l;
         T[i] = { x: tx, y: ty };
         R[i] = { x: -ty, y: tx };
-        // Respiro morbido concentrato sul torace/pancia
         const bellyFactor = i >= 4 && i <= 11 ? br : 1;
         w[i] = WIDTH[i] * S * bellyFactor;
       }
 
+      // IK zampe con vincolo anatomico rigido: il piede sta SEMPRE all'esterno del fianco!
       const legs = LEGS.map((L, i) => {
         const Tt = T[L.idx];
         const Rr = R[L.idx];
+        const origin = pts[L.idx];
+        const sideX = Rr.x * L.side;
+        const sideY = Rr.y * L.side;
+
         const A = {
-          x: pts[L.idx].x + Rr.x * L.side * w[L.idx] * 0.42,
-          y: pts[L.idx].y + Rr.y * L.side * w[L.idx] * 0.42
+          x: origin.x + sideX * w[L.idx] * 0.44,
+          y: origin.y + sideY * w[L.idx] * 0.44
         };
-        const F0 = this._foot(i);
+
+        const rawF = this._foot(i);
+        // Proietta il piede nel frame locale del segmento e impedisce che entri sotto il corpo
+        const rdx = rawF.x - origin.x;
+        const rdy = rawF.y - origin.y;
+        const locFwd = clamp(rdx * Tt.x + rdy * Tt.y, L.minFwd * S, L.maxFwd * S);
+        const minLat = Math.max(w[L.idx] + 5.2 * S, 12.2 * S);
+        const maxLat = (L.l1 + L.l2) * 0.94 * S;
+        const locLat = clamp(rdx * sideX + rdy * sideY, minLat, maxLat);
+
+        const F0 = {
+          x: origin.x + Tt.x * locFwd + sideX * locLat,
+          y: origin.y + Tt.y * locFwd + sideY * locLat
+        };
+
         const l1 = L.l1 * S;
         const l2 = L.l2 * S;
         const dx = F0.x - A.x;
@@ -686,13 +766,14 @@
         const d0 = Math.hypot(dx, dy) || 1;
         const ux = dx / d0;
         const uy = dy / d0;
-        const d = Math.min(d0, (l1 + l2) * 0.998);
+        const d = clamp(d0, (l1 + l2) * 0.36, (l1 + l2) * 0.96);
         const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
         const h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+
+        // Gomito anteriore piega indietro/esterno, ginocchio posteriore piega avanti/esterno
         let px = -uy;
         let py = ux;
-        // Gomiti e ginocchia sempre piegati verso l'esterno come nella reference
-        if (px * Rr.x * L.side + py * Rr.y * L.side < 0) {
+        if (px * sideX + py * sideY < 0) {
           px = -px;
           py = -py;
         }
@@ -703,7 +784,7 @@
         return { A, E, F, dir: fa + angDiff(fa, ba) * 0.42 };
       });
 
-      // Occhi sporgenti sui lati della testa a goccia
+      // Occhi laterali espressivi
       const k = 0.48;
       const we = lerp(w[1], w[2], k) * 0.80;
       const ex = lerp(pts[1].x, pts[2].x, k);
@@ -738,13 +819,12 @@
           y: pts[0].y + T[0].y * w[0] * 0.78,
           dx: T[0].x,
           dy: T[0].y,
-          len: this.tongue * 11.5 * S
+          len: this.tongue * 12.2 * S
         }
       };
     }
   }
 
-  /* Catmull-Rom chiusa -> spline cubica continua */
   function closedSpline(o) {
     const n = o.length;
     let d = `M${f(o[0].x)} ${f(o[0].y)}`;
@@ -781,23 +861,21 @@
       this.S = S;
       this.root = mk("g", { class: "geko-v2-root" }, svg);
 
-      // Area touch/click ergonomica (>=44px anche su mobile) centrata sul corpo senza coprire il logo
+      // Area di tocco ergonomica compatta centrata sul corpo (non invade la pagina circostante)
       this.hitZone = mk("circle", {
         class: "geko-hit-zone",
         fill: "transparent"
       }, this.root);
 
-      // Lingua Rosso Kanal (sotto il muso)
       this.tongue = mk("path", {
         fill: "none",
         stroke: PALETTE.tongue,
-        "stroke-width": f(1.9 * S),
+        "stroke-width": f(2.0 * S),
         "stroke-linecap": "round",
         "stroke-linejoin": "round",
         visibility: "hidden"
       }, this.root);
 
-      // Zampe con braccio, avambraccio, palmo e 3 dita a polpastrello tondo
       this.legs = LEGS.map(() => ({
         upper: mk("path", {
           fill: "none",
@@ -823,7 +901,6 @@
         pads: TOES.map(() => mk("circle", { fill: PALETTE.body }, this.root))
       }));
 
-      // Corpo continuo testa-collo-dorso-coda
       this.body = mk("path", {
         fill: PALETTE.body,
         stroke: PALETTE.body,
@@ -831,7 +908,6 @@
         "stroke-linejoin": "round"
       }, this.root);
 
-      // Calotte oculari sporgenti + sclera bianca + pupilla + riflesso + palpebra
       this.eyes = [0, 1].map(() => ({
         socket: mk("circle", { fill: PALETTE.body }, this.root),
         white: mk("circle", { fill: PALETTE.eyeWhite }, this.root),
@@ -844,7 +920,7 @@
     syncScale(S) {
       if (Math.abs(S - this.S) < 0.001) return;
       this.S = S;
-      this.tongue.setAttribute("stroke-width", f(1.9 * S));
+      this.tongue.setAttribute("stroke-width", f(2.0 * S));
       this.body.setAttribute("stroke-width", f(0.8 * S));
       this.legs.forEach(v => {
         v.upper.setAttribute("stroke-width", f(6.9 * S));
@@ -861,7 +937,7 @@
       if (this.hitZone && mid) {
         this.hitZone.setAttribute("cx", f(mid.x));
         this.hitZone.setAttribute("cy", f(mid.y));
-        this.hitZone.setAttribute("r", f(Math.max(26, 42 * S)));
+        this.hitZone.setAttribute("r", f(Math.max(24, 34 * S)));
       }
 
       p.legs.forEach((L, i) => {
@@ -921,7 +997,7 @@
         const a = Math.atan2(tg.dy, tg.dx);
         let d = `M${f(tg.x)} ${f(tg.y)}L${f(x1)} ${f(y1)}`;
         for (const s of [-0.55, 0.55]) {
-          d += `M${f(x1)} ${f(y1)}l${f(Math.cos(a + s) * 3.2 * S)} ${f(Math.sin(a + s) * 3.2 * S)}`;
+          d += `M${f(x1)} ${f(y1)}l${f(Math.cos(a + s) * 3.3 * S)} ${f(Math.sin(a + s) * 3.3 * S)}`;
         }
         this.tongue.setAttribute("d", d);
         this.tongue.setAttribute("visibility", "visible");
@@ -969,7 +1045,7 @@
   }
 
   /* ==========================================================================
-     STATO RUNTIME SINGLETON (HERO IDLE + ROAMING NPC + MOOD + HUD)
+     STATO RUNTIME SINGLETON (HERO IDLE + ROAMING NPC + MOOD + HUD + LOGO SYNC)
      ========================================================================== */
   const reducedMotion = Boolean(
     global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -978,41 +1054,37 @@
   let cfg = DEFAULT_CONFIG;
   let currentRoute = "archivio";
 
-  // Hero stage (ancorato a #hero-logo-slot)
   let heroSlotEl = null;
   let heroStageEl = null;
   let heroSvgEl = null;
   let heroRig = null;
   let heroView = null;
 
-  // Roam overlay fullscreen
   let roamLayerEl = null;
   let roamSvgEl = null;
   let roamRig = null;
   let roamView = null;
 
-  // Fumetto & HUD
   let thoughtEl = null;
   let hudBarEl = null;
   let moodMenuOpen = false;
 
-  // "hidden" | "emerging" | "basking" | "retreating" | "roaming"
-  let mode = "hidden";
+  let mode = "hidden"; // "hidden" | "emerging" | "basking" | "retreating" | "roaming"
   let heroPhaseT = 0;
   let rafId = 0;
   let lastTs = 0;
   let thoughtHideTimer = 0;
   let followEntryTimer = 0;
   let emergeDelayTimer = 0;
+  let logoPulseTimer = 0;
+  let lastIdleTongueTime = 0;
 
-  // Selettore mood: "auto" | "quieto" | "curioso" | "giocoso" | "scatenato"
   let selectedMood = "auto";
-  let activeEmotion = "curioso"; // emozione corrente effettiva
+  let activeEmotion = "curioso";
   let autoMoodTimer = 18;
   const AUTO_CYCLE = ["curioso", "giocoso", "scatenato", "quieto"];
   let autoCycleIdx = 0;
 
-  // Puntatore mouse / touch
   const pointer = {
     x: -999,
     y: -999,
@@ -1020,12 +1092,10 @@
     lastMove: 0
   };
 
-  // Doppio tap mobile
   let lastTapTime = 0;
   let lastTapX = 0;
   let lastTapY = 0;
 
-  // Cervello roaming
   const brain = {
     action: "pause", // "pause" | "go" | "chase" | "pounce" | "tidy" | "entering" | "home"
     t: 0,
@@ -1038,12 +1108,9 @@
     after: null,
     tidyQueue: [],
     homeTarget: null,
-    homeClipX: null,
-    popT: 1,
-    endT: -1
+    popT: 1
   };
 
-  // Cache elementi pagina e mappa elementi spostati (usa CSS translate/rotate!)
   const CHAOS_SELECTOR = [
     "#app .band-title",
     "#app .compact-title",
@@ -1069,18 +1136,79 @@
 
   let targetCache = [];
   let scanTimer = 99;
-  const messedElements = new Map(); // el -> { x, y, r, tr, tl, ro, lastBrush }
+  const messedElements = new Map();
 
+  // Scala Hero desktop +25% (0.72 -> 0.90), mobile invariato (0.50)
   function getHeroScale() {
-    return window.innerWidth <= 780 ? 0.50 : 0.72;
+    return window.innerWidth <= 780 ? 0.50 : 0.90;
   }
 
   function getRoamScale() {
     return window.innerWidth <= 780 ? 0.96 : 1.08;
   }
 
-  /* Verifica se siamo in una zona protetta (Portfolio, CV, Lightbox, Tavola Zoom/Pan, Book Fullscreen)
-     dove il Geko fa solo compagnia curiosa senza scompigliare nulla */
+  /* ================= SINCRONIA SCRITTA GIP-ARC <-> GEKO ================= */
+  function syncBrandAwakeClass(isAwake) {
+    document.body.classList.toggle("geko-is-awake", Boolean(isAwake));
+    document.querySelectorAll(".giparc-trigger").forEach(el => {
+      el.classList.toggle("is-geko-awake", Boolean(isAwake));
+    });
+  }
+
+  function setHeroLogoLinked(active) {
+    const heroLink = document.getElementById("hero-logo-inline");
+    if (heroLink) {
+      heroLink.classList.toggle("is-geko-linked", Boolean(active));
+    }
+  }
+
+  function pulseHeroLogoMobile(durationMs = 680) {
+    setHeroLogoLinked(true);
+    clearTimeout(logoPulseTimer);
+    logoPulseTimer = setTimeout(() => {
+      setHeroLogoLinked(false);
+    }, durationMs);
+  }
+
+  function flickIdleTongue() {
+    if (!heroRig || (mode !== "basking" && mode !== "emerging")) return;
+    const now = performance.now();
+    if (now - lastIdleTongueTime < 520) return;
+    lastIdleTongueTime = now;
+    heroRig.tongueT = 0.46;
+    if (reducedMotion && heroView) {
+      heroRig.tongue = 0.9;
+      heroView.draw(heroRig.pose());
+      setTimeout(() => {
+        if (heroRig && heroView && mode === "basking") {
+          heroRig.tongue = 0;
+          heroView.draw(heroRig.pose());
+        }
+      }, 360);
+    }
+  }
+
+  function bindHeroLogoLink(slotEl) {
+    const heroLink = slotEl && slotEl.querySelector("#hero-logo-inline");
+    if (!heroLink || heroLink.dataset.gekoBound === "1") return;
+    heroLink.dataset.gekoBound = "1";
+
+    // Desktop: passaggio sulla scritta GIP-ARC -> il geco tira fuori la linguetta!
+    heroLink.addEventListener("mouseenter", () => {
+      if (mode === "basking" || mode === "emerging") {
+        flickIdleTongue();
+      }
+    });
+
+    // Mobile: tap sulla scritta GIP-ARC -> anima la scritta + linguetta del geco
+    heroLink.addEventListener("touchend", () => {
+      pulseHeroLogoMobile(680);
+      if (mode === "basking" || mode === "emerging") {
+        flickIdleTongue();
+      }
+    }, { passive: true });
+  }
+
   function isSafeZone() {
     if (currentRoute === "portfolio" || currentRoute === "cv") return true;
     const lb = document.getElementById("lightbox");
@@ -1117,17 +1245,15 @@
     const isMobile = window.innerWidth <= 780;
     const S = getHeroScale();
 
-    // Bordo destro della C (linea della "roccia" sotto cui sparisce/emerge il geco)
     const cClipX = (svgR.left - stageR.left) + svgR.width * 0.91;
     const hideX = cClipX - 78 * S;
-    const hideY = (svgR.top - stageR.top) + svgR.height * 0.56;
+    const hideY = (svgR.top - stageR.top) + svgR.height * 0.54;
 
-    const baskOffset = isMobile ? 20 : 38;
+    const baskOffset = isMobile ? 20 : 46;
     const rawBaskX = (svgR.left - stageR.left) + svgR.width + baskOffset;
-    // Evita overflow orizzontale su mobile (coda a J si estende ~58*S a destra della nuca)
-    const maxBaskX = (window.innerWidth - stageR.left) - (isMobile ? 34 : 58);
+    const maxBaskX = (window.innerWidth - stageR.left) - (isMobile ? 34 : 68);
     const baskX = Math.min(rawBaskX, maxBaskX);
-    const baskY = (svgR.top - stageR.top) + svgR.height * (isMobile ? 0.34 : 0.36);
+    const baskY = (svgR.top - stageR.top) + svgR.height * (isMobile ? 0.34 : 0.31);
 
     return {
       cClipX,
@@ -1135,7 +1261,7 @@
       hideX,
       hideY,
       hideViewportX: svgR.left + svgR.width * 0.91 - 85 * S,
-      hideViewportY: svgR.top + svgR.height * 0.56,
+      hideViewportY: svgR.top + svgR.height * 0.54,
       baskX,
       baskY,
       baskViewportX: stageR.left + baskX,
@@ -1147,7 +1273,7 @@
   function applyHeroClip(active, cClipX) {
     if (!heroStageEl) return;
     if (active && typeof cClipX === "number") {
-      heroStageEl.style.clipPath = `inset(-120px -260px -140px ${f(cClipX)}px)`;
+      heroStageEl.style.clipPath = `inset(-120px -280px -140px ${f(cClipX)}px)`;
       heroStageEl.classList.remove("is-exposed");
     } else {
       heroStageEl.style.clipPath = "none";
@@ -1184,7 +1310,6 @@
   }
 
   function sayItem(thoughtObj, durationMs) {
-    // REGOLA ASSOLUTA: MAI fumetti fuori dalla modalità roaming (idle 100% silenzioso)
     if (mode !== "roaming" || !cfg.thoughtsEnabled || !roamRig) return;
     if (!thoughtObj) return;
 
@@ -1387,7 +1512,7 @@
     if (!roamRig || isSafeZone()) return;
     const emo = getEffectiveEmotion();
     if (emo !== "scatenato" && emo !== "giocoso") return;
-    if (roamRig.speed < 48 * roamRig.S) return;
+    if (roamRig.speed < 44 * roamRig.S) return;
 
     const snout = roamRig.spine[0];
     const mult = emo === "scatenato" ? 1 : 0.45;
@@ -1430,12 +1555,9 @@
       }
     });
 
-    // Quelli fuori visuale vengono sistemati silenziosamente
     offScreen.forEach(el => restoreSingleElement(el));
-
     if (!onScreen.length) return false;
 
-    // Ordina per vicinanza al geco così cammina da un "giocattolo" all'altro in modo naturale
     brain.tidyQueue = onScreen;
     sayText(pick(BUILTIN_LINES.tidyStart), 2900);
     stepNextTidyTarget();
@@ -1454,7 +1576,6 @@
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       if (r.bottom < 40 || r.top > vh - 10) {
-        // È uscito dallo schermo durante lo scroll: raddrizzalo e passa al prossimo
         brain.tidyQueue.shift();
         restoreSingleElement(nextEl);
         continue;
@@ -1463,13 +1584,12 @@
       brain.targetEl = nextEl;
       brain.tx = clamp(r.left + r.width * 0.5, 42, vw - 42);
       brain.ty = clamp(r.top + r.height * 0.5, 74, vh - 36);
-      brain.speed = 1.05;
+      brain.speed = 0.92;
       brain.t = 0;
-      brain.dur = 5.5;
+      brain.dur = 5.8;
       roamRig.yawT = 0;
       return;
     }
-    // Finito di rimettere a posto tutto!
     brain.action = "pause";
     brain.t = 0;
     brain.dur = rand(1.6, 2.8);
@@ -1497,8 +1617,6 @@
 
     if (mode !== "roaming" || brain.action === "home" || brain.action === "entering") return;
 
-    // Quando passa a Quieto (in Auto dopo Scatenato, o scelto dall'utente) e c'è disordine:
-    // va lì e rimette a posto autonomamente un pezzo alla volta!
     if (nowEffective === "quieto" && messedElements.size > 0 && (prevEffective === "scatenato" || !fromAuto)) {
       if (startAutonomousTidying()) return;
     }
@@ -1515,7 +1633,6 @@
     if (autoMoodTimer <= 0) {
       autoCycleIdx = (autoCycleIdx + 1) % AUTO_CYCLE.length;
       const nextEmo = AUTO_CYCLE[autoCycleIdx];
-      // Scatenato dura un po' meno così non stanca, Quieto/Curioso un po' di più
       autoMoodTimer = nextEmo === "scatenato" ? rand(13, 20) : rand(17, 28);
       setMood(nextEmo, true);
     }
@@ -1634,7 +1751,6 @@
     const padX = clamp(vw * 0.08, 36, 90);
     const padY = 82;
     if (preferMargins) {
-      // Bordi tranquilli per mood Quieto / Safe Zone
       const side = Math.random();
       if (side < 0.45) {
         return { x: rand(34, Math.min(140, vw * 0.25)), y: rand(padY, vh - 70) };
@@ -1662,7 +1778,7 @@
     brain.after = null;
     if (roamRig) {
       const emo = getEffectiveEmotion();
-      if (Math.random() < (emo === "curioso" ? 0.72 : 0.42)) roamRig.tongueT = 0.44;
+      if (Math.random() < (emo === "curioso" ? 0.72 : 0.42)) roamRig.tongueT = 0.46;
       if (emo === "giocoso" || emo === "scatenato") {
         if (Math.random() < 0.42) roamRig.kick = pick([-1, 1]);
       }
@@ -1685,32 +1801,31 @@
         brain.action = "go";
         brain.tx = s.x;
         brain.ty = s.y;
-        brain.speed = 0.66;
-        brain.dur = 5.5;
+        brain.speed = 0.50; // passo lento e rilassato
+        brain.dur = 6.2;
         brain.t = 0;
         brain.after = () => maybeChatter(0.12);
         roamRig.yawT = 0;
         return;
       }
-      enterPause(rand(2.2, 4.2));
+      enterPause(rand(2.4, 4.4));
       return;
     }
 
     if (emo === "curioso") {
-      // Si avvicina a titoli/foto per annusarli e osservarli, senza spostarli!
       if (roll < 0.58 && !isFullscreenViewerOpen()) {
         const t = pickInspectOrChaosTarget(false);
         if (t) {
           brain.action = "go";
           brain.tx = t.x;
           brain.ty = t.y;
-          brain.speed = 0.96;
-          brain.dur = 4.6;
+          brain.speed = 0.88; // camminata esplorativa chiara e cadenzata
+          brain.dur = 5.0;
           brain.t = 0;
           brain.after = () => {
             if (roamRig) {
-              roamRig.tongueT = 0.44;
-              roamRig.yawT = rand(-0.65, 0.65);
+              roamRig.tongueT = 0.46;
+              roamRig.yawT = rand(-0.62, 0.62);
             }
             maybeChatter(0.28);
           };
@@ -1721,8 +1836,8 @@
       brain.action = "go";
       brain.tx = s.x;
       brain.ty = s.y;
-      brain.speed = 0.95;
-      brain.dur = 4.5;
+      brain.speed = 0.88;
+      brain.dur = 5.0;
       brain.t = 0;
       brain.after = () => maybeChatter(0.22);
       return;
@@ -1731,9 +1846,9 @@
     if (emo === "giocoso") {
       if (hasRecentPtr && roll < 0.48) {
         brain.action = "chase";
-        brain.speed = 1.68;
+        brain.speed = 1.35; // scatto vivace ma con falcata leggibile
         brain.t = 0;
-        brain.dur = rand(2.0, 3.4);
+        brain.dur = rand(2.2, 3.6);
         roamRig.yawT = 0;
         return;
       }
@@ -1742,9 +1857,9 @@
         brain.action = "go";
         brain.tx = s.x;
         brain.ty = s.y;
-        brain.speed = 1.72;
+        brain.speed = 1.38;
         brain.t = 0;
-        brain.dur = 3.6;
+        brain.dur = 4.0;
         brain.after = () => {
           if (roamRig) roamRig.kick = pick([-1, 1]);
           maybeChatter(0.38);
@@ -1755,7 +1870,7 @@
       return;
     }
 
-    // emo === "scatenato" (fuori dalle zone protette)
+    // emo === "scatenato"
     if (!isSafeZone() && roll < 0.62 && messedElements.size < 12) {
       const t = pickInspectOrChaosTarget(true);
       if (t) {
@@ -1763,32 +1878,33 @@
         brain.targetEl = t.el;
         brain.tx = t.x;
         brain.ty = t.y;
-        brain.speed = 1.55;
+        brain.speed = 1.62; // chiaramente più veloce di Giocoso, ma ancora fluido!
         brain.t = 0;
-        brain.dur = 4.0;
+        brain.dur = 4.2;
         roamRig.yawT = 0;
         return;
       }
     }
     if (hasRecentPtr && roll < 0.80) {
       brain.action = "chase";
-      brain.speed = 1.85;
+      brain.speed = 1.65;
       brain.t = 0;
-      brain.dur = rand(1.8, 3.0);
+      brain.dur = rand(2.0, 3.2);
       return;
     }
     const s = randomScreenSpot(false);
     brain.action = "go";
     brain.tx = s.x;
     brain.ty = s.y;
-    brain.speed = 1.85;
+    brain.speed = 1.65;
     brain.t = 0;
-    brain.dur = 3.5;
+    brain.dur = 3.8;
     brain.after = () => maybeChatter(0.5);
   }
 
-  /* ================= EMERGE / RETREAT HERO (IDLE SILENZIOSO) ================= */
+  /* ================= EMERGE / RETREAT HERO (IDLE SILENZIOSO + SYNC LOGO) ================= */
   function ensureHeroStage(slotEl) {
+    bindHeroLogoLink(slotEl);
     if (heroStageEl && heroSlotEl === slotEl && document.body.contains(heroStageEl)) {
       return;
     }
@@ -1807,8 +1923,29 @@
     heroRig = new Rig(S);
     heroView = new View(heroSvgEl, S);
 
+    const rootG = heroView.root;
+
+    // Desktop hover sul Geko -> linguetta discreta + scritta GIP-ARC si anima insieme!
+    rootG.addEventListener("mouseenter", () => {
+      if (mode === "basking" || mode === "emerging") {
+        setHeroLogoLinked(true);
+        flickIdleTongue();
+      }
+    });
+    rootG.addEventListener("mouseleave", () => {
+      setHeroLogoLinked(false);
+    });
+
+    // Singolo click sul Geko in Hero -> blocca eventuale click sotto e fa linguetta (zero fumetti!)
+    rootG.addEventListener("click", (e) => {
+      if (mode !== "basking" && mode !== "emerging") return;
+      e.preventDefault();
+      e.stopPropagation();
+      flickIdleTongue();
+    });
+
     // Doppio clic desktop -> sveglia Easter Egg
-    heroSvgEl.addEventListener("dblclick", (e) => {
+    rootG.addEventListener("dblclick", (e) => {
       e.preventDefault();
       e.stopPropagation();
       if (mode === "basking" || mode === "emerging") {
@@ -1816,23 +1953,25 @@
       }
     });
 
-    // Doppio tap mobile -> sveglia Easter Egg (singolo tap NON fa nulla in idle!)
-    heroSvgEl.addEventListener("touchend", (e) => {
+    // Mobile: 1 tap -> linguetta + anima scritta GIP-ARC; 2 tap -> sveglia Easter Egg
+    rootG.addEventListener("touchend", (e) => {
       if (mode !== "basking" && mode !== "emerging") return;
       const touch = e.changedTouches && e.changedTouches[0];
       if (!touch) return;
+      e.preventDefault();
+      e.stopPropagation();
       const now = performance.now();
       const dtTap = now - lastTapTime;
       const dist = Math.hypot(touch.clientX - lastTapX, touch.clientY - lastTapY);
-      if (dtTap > 0 && dtTap < 340 && dist < 32) {
-        e.preventDefault();
-        e.stopPropagation();
+      if (dtTap > 0 && dtTap < 340 && dist < 34) {
         lastTapTime = 0;
         startRoaming();
       } else {
         lastTapTime = now;
         lastTapX = touch.clientX;
         lastTapY = touch.clientY;
+        flickIdleTongue();
+        pulseHeroLogoMobile(680);
       }
     }, { passive: false });
 
@@ -1869,6 +2008,7 @@
   function startRetreat() {
     if (!heroRig || !heroView || mode === "roaming" || mode === "hidden" || mode === "retreating") return;
     hideThought();
+    setHeroLogoLinked(false);
     const a = getHeroAnchors();
     if (!a || reducedMotion) {
       mode = "hidden";
@@ -1883,7 +2023,7 @@
     ensureLoop();
   }
 
-  /* ================= ROAMING OVERLAY: WAKE, POKE, HOME ================= */
+  /* ================= ROAMING OVERLAY: CLICK-BLOCKING SELETTIVO, WAKE, POKE, HOME ================= */
   function ensureRoamLayer() {
     if (roamLayerEl && document.body.contains(roamLayerEl)) return roamLayerEl;
     roamLayerEl = document.createElement("div");
@@ -1893,20 +2033,66 @@
     const S = getRoamScale();
     roamRig = new Rig(S);
     roamView = new View(roamSvgEl, S);
+
+    // Eventi legati DIRETTAMENTE alla sagoma del Geko sveglio:
+    // intercettano click/tap SOLO quando clicchi sul Geko e impediscono di aprire link/card sottostanti!
+    const rootG = roamView.root;
+
+    rootG.addEventListener("pointerdown", (e) => {
+      if (mode !== "roaming") return;
+      e.stopPropagation();
+    });
+
+    rootG.addEventListener("mousedown", (e) => {
+      if (mode !== "roaming") return;
+      e.preventDefault();
+      e.stopPropagation();
+    });
+
+    rootG.addEventListener("click", (e) => {
+      if (mode !== "roaming") return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.detail < 2) {
+        pokeRoamGeko();
+      }
+    });
+
+    rootG.addEventListener("dblclick", (e) => {
+      if (mode !== "roaming") return;
+      e.preventDefault();
+      e.stopPropagation();
+      sendHome(true);
+    });
+
+    rootG.addEventListener("touchend", (e) => {
+      if (mode !== "roaming") return;
+      const touch = e.changedTouches && e.changedTouches[0];
+      if (!touch) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const now = performance.now();
+      const dtTap = now - lastTapTime;
+      const dist = Math.hypot(touch.clientX - lastTapX, touch.clientY - lastTapY);
+      if (dtTap > 0 && dtTap < 340 && dist < 38) {
+        lastTapTime = 0;
+        sendHome(true);
+      } else {
+        lastTapTime = now;
+        lastTapX = touch.clientX;
+        lastTapY = touch.clientY;
+        pokeRoamGeko();
+      }
+    }, { passive: false });
+
     document.body.appendChild(roamLayerEl);
     return roamLayerEl;
-  }
-
-  function isHitOnRoamGeko(clientX, clientY) {
-    if (mode !== "roaming" || !roamRig) return false;
-    const r = 20 * roamRig.S;
-    return roamRig.spine.some(pt => Math.hypot(pt.x - clientX, pt.y - clientY) < r);
   }
 
   function pokeRoamGeko() {
     if (mode !== "roaming" || !roamRig || brain.action === "home") return;
     roamRig.kick = pick([-1, 1]);
-    roamRig.tongueT = 0.44;
+    roamRig.tongueT = 0.46;
     sayText(pick(BUILTIN_LINES.reactions), 2300);
     spawnFlyingEmote();
   }
@@ -1914,12 +2100,12 @@
   function startRoaming() {
     if (mode === "roaming") return;
     clearTimeout(emergeDelayTimer);
+    setHeroLogoLinked(false);
 
     const S = getRoamScale();
     ensureRoamLayer();
     roamRig.setScale(S);
 
-    // Parte esattamente dalla posizione corrente del Geko accanto alla C (senza tagli!)
     let startX = window.innerWidth * 0.5;
     let startY = window.innerHeight * 0.32;
     let startHeading = -113 * Math.PI / 180;
@@ -1943,11 +2129,10 @@
 
     roamRig.placeCurled(startX, startY, startHeading);
     brain.popT = 0;
-    brain.endT = -1;
-    brain.homeClipX = null;
     roamLayerEl.style.clipPath = "none";
 
     mode = "roaming";
+    syncBrandAwakeClass(true); // La scritta GIP-ARC rimane animata finché il Geko è in giro!
     scanTargets();
     showHudBar();
     sayText(pick(BUILTIN_LINES.greetings), 2600);
@@ -1956,9 +2141,6 @@
     ensureLoop();
   }
 
-  /* Richiamo morbido: rimette tutto a posto a cascata mentre il Geko CORRE
-     verso la "C" di GIP-ARC e ci si infila sotto (coda per ultima!),
-     oppure esce dal bordo schermo se il logo Hero non è visibile */
   function sendHome(restoreLayout = true) {
     if (mode !== "roaming" || !roamRig) return;
     if (brain.action === "home") {
@@ -1977,7 +2159,7 @@
     brain.tidyQueue = [];
     brain.targetEl = null;
     brain.t = 0;
-    brain.dur = 4.2;
+    brain.dur = 4.6;
     roamRig.yawT = 0;
 
     const liveSlot = document.getElementById("hero-logo-slot");
@@ -2005,7 +2187,6 @@
       }
     }
 
-    // Altrimenti corre fuori dal bordo più vicino
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const margin = 175 * roamRig.S;
@@ -2021,6 +2202,7 @@
   function finishRoamingImmediate() {
     const returnedToHeroC = Boolean(brain.homeTarget && brain.homeTarget.toHeroC);
     mode = "hidden";
+    syncBrandAwakeClass(false);
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = 0;
@@ -2041,7 +2223,6 @@
     if (currentRoute === "archivio" && liveSlot) {
       ensureHeroStage(liveSlot);
       if (window.scrollY <= 48 && !liveSlot.classList.contains("is-hidden")) {
-        // Dopo essersi infilato sotto la C, risbuca silenzioso a prendere il sole al suo posto
         clearTimeout(emergeDelayTimer);
         emergeDelayTimer = setTimeout(() => {
           if (mode !== "roaming" && currentRoute === "archivio" && window.scrollY <= 48) {
@@ -2094,9 +2275,9 @@
     }
 
     brain.action = "entering";
-    brain.speed = 1.65;
+    brain.speed = 1.45;
     brain.t = 0;
-    brain.dur = 2.6;
+    brain.dur = 2.8;
     scanTargets();
     updateHudState();
     ensureLoop();
@@ -2105,7 +2286,7 @@
   /* ================= LOOP PRINCIPALE 60FPS ================= */
   function tick(ts) {
     if (!lastTs) lastTs = ts;
-    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    const dt = Math.min(0.04, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
 
     /* ---- 1. MODALITÀ HERO (IDLE SILENZIOSO ACCANTO ALLA "C") ---- */
@@ -2121,7 +2302,6 @@
       }
       heroRig.setScale(getHeroScale());
 
-      // Sguardo sottile verso il cursore se vicino, restando 100% silenzioso
       if (pointer.active && (performance.now() - pointer.lastMove) < 4000) {
         const stageR = heroStageEl.getBoundingClientRect();
         const hx = stageR.left + heroRig.spine[1].x;
@@ -2134,16 +2314,14 @@
       if (mode === "emerging") {
         heroPhaseT += dt;
         const dist = Math.hypot(a.baskX - heroRig.pos.x, a.baskY - heroRig.pos.y);
-        // Cammina fuori da sotto la C fino al punto sole
-        if (dist > 7 * heroRig.S && heroPhaseT < 1.35) {
+        if (dist > 7 * heroRig.S && heroPhaseT < 1.55) {
           applyHeroClip(true, a.cClipX);
-          heroRig.step(dt, { x: a.baskX, y: a.baskY, speed: 0.92 });
+          heroRig.step(dt, { x: a.baskX, y: a.baskY, speed: 0.90 });
         } else {
-          // Tutta la coda è uscita dalla C: rilassa nella posa a J
           const tailOut = heroRig.spine[N - 1].x > a.cClipX + 2;
           if (tailOut) applyHeroClip(false);
           heroRig.relaxToBask(dt, a.baskX, a.baskY, -113 * Math.PI / 180);
-          if (heroPhaseT > 1.85) {
+          if (heroPhaseT > 2.05) {
             mode = "basking";
             applyHeroClip(false);
           }
@@ -2156,12 +2334,11 @@
       } else if (mode === "retreating") {
         heroPhaseT += dt;
         applyHeroClip(true, a.cClipX);
-        heroRig.step(dt, { x: a.hideX - 38 * heroRig.S, y: a.hideY, speed: 1.55 });
+        heroRig.step(dt, { x: a.hideX - 38 * heroRig.S, y: a.hideY, speed: 1.42 });
         heroView.draw(heroRig.pose());
 
-        // Appena anche la punta della coda è passata dietro la C, spegne il loop
         const allUnderC = heroRig.spine.every(pt => pt.x < a.cClipX - 2);
-        if (allUnderC || heroPhaseT > 1.15) {
+        if (allUnderC || heroPhaseT > 1.25) {
           mode = "hidden";
           heroSvgEl.style.opacity = "0";
           heroStageEl.classList.add("is-tucked");
@@ -2213,27 +2390,25 @@
         }
         if (ht.toHeroC && ht.phase === "approach") {
           const d = Math.hypot(ht.approachX - roamRig.pos.x, ht.approachY - roamRig.pos.y);
-          stepTarget = { x: ht.approachX, y: ht.approachY, speed: 1.65 };
-          if (d < 26 * S || brain.t > 2.6) {
+          stepTarget = { x: ht.approachX, y: ht.approachY, speed: 1.42 };
+          if (d < 26 * S || brain.t > 2.8) {
             ht.phase = "tuck";
             brain.t = 0;
-            // Attiva la maschera sul bordo della C così sparisce testa -> corpo -> coda sotto la C!
             if (roamLayerEl) {
               roamLayerEl.style.clipPath = `inset(0px 0px 0px ${f(ht.clipX)}px)`;
             }
           }
         } else if (ht.toHeroC && ht.phase === "tuck") {
-          stepTarget = { x: ht.underX - 45 * S, y: ht.underY, speed: 1.45 };
+          stepTarget = { x: ht.underX - 45 * S, y: ht.underY, speed: 1.32 };
           const allUnder = roamRig.spine.every(pt => pt.x < ht.clipX - 2);
-          if (allUnder || brain.t > 1.3) {
+          if (allUnder || brain.t > 1.45) {
             finishRoamingImmediate();
             return;
           }
         } else {
-          // Uscita dal bordo schermo
-          stepTarget = { x: ht.underX, y: ht.underY, speed: 1.7 };
+          stepTarget = { x: ht.underX, y: ht.underY, speed: 1.48 };
           const allOut = roamRig.spine.every(pt => pt.x < -12 || pt.x > vw + 12 || pt.y < -12 || pt.y > vh + 12);
-          if (allOut || brain.t > 2.5) {
+          if (allOut || brain.t > 2.7) {
             finishRoamingImmediate();
             return;
           }
@@ -2257,10 +2432,9 @@
           brain.ty = clamp(r.top + r.height * 0.5, 72, vh - 36);
           const d = Math.hypot(brain.tx - roamRig.pos.x, brain.ty - roamRig.pos.y);
           if (d < 26 * S || brain.t >= brain.dur) {
-            // Arrivato sul "giocattolo": piccolo colpetto col muso e lo raddrizza!
             brain.tidyQueue.shift();
             restoreSingleElement(el);
-            roamRig.tongueT = 0.44;
+            roamRig.tongueT = 0.46;
             roamRig.yawT = rand(-0.4, 0.4);
             if (Math.random() < 0.38) sayText(pick(BUILTIN_LINES.tidyStep), 1900);
             brain.action = "pause";
@@ -2268,7 +2442,7 @@
             brain.dur = 0.45;
             brain.after = () => stepNextTidyTarget();
           } else {
-            stepTarget = { x: brain.tx, y: brain.ty, speed: 1.12 };
+            stepTarget = { x: brain.tx, y: brain.ty, speed: 0.96 };
           }
         }
       } else if (brain.action === "pounce") {
@@ -2301,7 +2475,7 @@
         const ty = clamp(pointer.y, 70, vh - margin);
         const d = Math.hypot(tx - roamRig.pos.x, ty - roamRig.pos.y);
         if (d < 32 * S || brain.t >= brain.dur) {
-          roamRig.tongueT = 0.44;
+          roamRig.tongueT = 0.46;
           maybeChatter(0.32);
           enterPause(rand(0.6, 1.3));
         } else {
@@ -2318,7 +2492,6 @@
           stepTarget = { x: brain.tx, y: brain.ty, speed: brain.speed };
         }
       } else {
-        // pause
         roamRig.bounds = { x0: margin, y0: 66, x1: vw - margin, y1: vh - margin };
         brain.lookT -= dt;
         if (brain.lookT <= 0) {
@@ -2346,7 +2519,6 @@
       const pose = roamRig.pose();
       roamView.draw(pose);
 
-      // Leggero stretch morbido da taglia Hero a taglia Roaming nei primi 0.42s
       const ratioHero = getHeroScale() / getRoamScale();
       const kScale = lerp(ratioHero, 1, outCubic(brain.popT));
       if (kScale < 0.999) {
@@ -2374,7 +2546,7 @@
     }
   }
 
-  /* ================= LISTENER GLOBALI (MOUSE, TOUCH, SCROLL ANTICIPATO, ESC) ================= */
+  /* ================= LISTENER GLOBALI (MOUSE, TOUCH, SCROLL, ESC) ================= */
   let globalListenersBound = false;
   function bindGlobalListeners() {
     if (globalListenersBound) return;
@@ -2387,64 +2559,38 @@
       pointer.lastMove = performance.now();
     }, { passive: true });
 
-    // Chiudi menu mood cliccando fuori; gestisci tap/click sul Geko sveglio
     window.addEventListener("click", (e) => {
       if (moodMenuOpen && hudBarEl && !hudBarEl.contains(e.target)) {
         moodMenuOpen = false;
         updateHudState();
       }
-      if (mode === "roaming" && e.detail < 2 && isHitOnRoamGeko(e.clientX, e.clientY)) {
-        pokeRoamGeko();
-      }
     });
 
-    window.addEventListener("dblclick", (e) => {
-      if (mode === "roaming" && isHitOnRoamGeko(e.clientX, e.clientY)) {
-        e.preventDefault();
-        sendHome(true);
-      }
-    });
-
-    // Mobile: tap su pagina in mood Giocoso attira il Geko; doppio tap sul Geko lo rimanda a casa
+    // Mobile: tap fuori dal geco in mood Giocoso attira il geco verso il punto toccato
     window.addEventListener("touchend", (e) => {
       if (mode !== "roaming") return;
       const touch = e.changedTouches && e.changedTouches[0];
       if (!touch) return;
       if (hudBarEl && hudBarEl.contains(e.target)) return;
+      if (roamLayerEl && roamLayerEl.contains(e.target)) return;
 
       pointer.x = touch.clientX;
       pointer.y = touch.clientY;
       pointer.active = true;
       pointer.lastMove = performance.now();
 
-      if (isHitOnRoamGeko(touch.clientX, touch.clientY)) {
-        const now = performance.now();
-        const dtTap = now - lastTapTime;
-        const dist = Math.hypot(touch.clientX - lastTapX, touch.clientY - lastTapY);
-        if (dtTap > 0 && dtTap < 340 && dist < 36) {
-          e.preventDefault();
-          lastTapTime = 0;
-          sendHome(true);
-        } else {
-          lastTapTime = now;
-          lastTapX = touch.clientX;
-          lastTapY = touch.clientY;
-          pokeRoamGeko();
-        }
-      } else if (getEffectiveEmotion() === "giocoso" && brain.action !== "home" && brain.action !== "tidy") {
-        // Se tocchi lo schermo in mood Giocoso, corre curioso verso il punto toccato!
+      if (getEffectiveEmotion() === "giocoso" && brain.action !== "home" && brain.action !== "tidy") {
         if (!isFullscreenViewerOpen()) {
           brain.action = "go";
           brain.tx = clamp(touch.clientX, 40, window.innerWidth - 40);
           brain.ty = clamp(touch.clientY, 76, window.innerHeight - 40);
-          brain.speed = 1.75;
+          brain.speed = 1.40;
           brain.t = 0;
-          brain.dur = 3.0;
+          brain.dur = 3.2;
         }
       }
-    }, { passive: false });
+    }, { passive: true });
 
-    // Anticipa il rientro sotto la C appena inizia lo scroll (prima ancora che GIP-ARC scivoli nella topbar!)
     window.addEventListener("scroll", () => {
       if (!cfg.enabled || mode === "roaming" || currentRoute !== "archivio") return;
       if (window.scrollY > 22 && (mode === "basking" || mode === "emerging")) {
@@ -2461,7 +2607,6 @@
         updateHudState();
         return;
       }
-      // Non rubare Esc a Lightbox o Visualizzatore Tavole/Book a schermo intero
       if (isFullscreenViewerOpen()) return;
       if (mode === "roaming") {
         sendHome(true);
@@ -2474,6 +2619,9 @@
     clearTimeout(followEntryTimer);
     clearTimeout(emergeDelayTimer);
     clearTimeout(thoughtHideTimer);
+    clearTimeout(logoPulseTimer);
+    syncBrandAwakeClass(false);
+    setHeroLogoLinked(false);
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = 0;
@@ -2517,10 +2665,11 @@
     bindGlobalListeners();
 
     if (mode === "roaming" && roamRig) {
-      // Il DOM di #app è stato rigenerato: pulisci riferimenti vecchi
       messedElements.clear();
       brain.tidyQueue = [];
       heroSlotEl = slotEl || null;
+      if (slotEl) bindHeroLogoLink(slotEl);
+      syncBrandAwakeClass(true); // Mantiene animata la scritta GIP-ARC anche dopo il re-render!
       updateHudState();
 
       if (prevRoute !== currentRoute) {
@@ -2548,7 +2697,6 @@
       return;
     }
 
-    // Easter Egg NON attivo: compare silenzioso solo in Archivio sotto la C
     if (currentRoute === "archivio" && slotEl) {
       if (rafId) {
         cancelAnimationFrame(rafId);

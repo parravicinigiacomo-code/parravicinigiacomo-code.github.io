@@ -331,13 +331,27 @@
 .giparc-logo .giparc-letter:nth-child(6) { transition-delay: 90ms; }
 .giparc-logo .giparc-letter:nth-child(7) { transition-delay: 108ms; }
 
-.giparc-trigger:hover .giparc-letter:nth-child(1) { transform: translateX(-4.2px) skewX(-11deg); }
-.giparc-trigger:hover .giparc-letter:nth-child(2) { transform: translateX(-2.6px) skewX(-11deg); }
-.giparc-trigger:hover .giparc-letter:nth-child(3) { transform: translateX(-1.1px) skewX(-11deg); }
-.giparc-trigger:hover .giparc-letter:nth-child(4) { transform: translateX(0.3px)  skewX(-11deg); }
-.giparc-trigger:hover .giparc-letter:nth-child(5) { transform: translateX(1.7px)  skewX(-11deg); }
-.giparc-trigger:hover .giparc-letter:nth-child(6) { transform: translateX(3.2px)  skewX(-11deg); }
-.giparc-trigger:hover .giparc-letter:nth-child(7) { transform: translateX(4.8px)  skewX(-11deg); }
+.giparc-trigger:hover .giparc-letter:nth-child(1),
+.giparc-trigger.is-geko-linked .giparc-letter:nth-child(1),
+.giparc-trigger.is-geko-awake .giparc-letter:nth-child(1) { transform: translateX(-4.2px) skewX(-11deg); }
+.giparc-trigger:hover .giparc-letter:nth-child(2),
+.giparc-trigger.is-geko-linked .giparc-letter:nth-child(2),
+.giparc-trigger.is-geko-awake .giparc-letter:nth-child(2) { transform: translateX(-2.6px) skewX(-11deg); }
+.giparc-trigger:hover .giparc-letter:nth-child(3),
+.giparc-trigger.is-geko-linked .giparc-letter:nth-child(3),
+.giparc-trigger.is-geko-awake .giparc-letter:nth-child(3) { transform: translateX(-1.1px) skewX(-11deg); }
+.giparc-trigger:hover .giparc-letter:nth-child(4),
+.giparc-trigger.is-geko-linked .giparc-letter:nth-child(4),
+.giparc-trigger.is-geko-awake .giparc-letter:nth-child(4) { transform: translateX(0.3px)  skewX(-11deg); }
+.giparc-trigger:hover .giparc-letter:nth-child(5),
+.giparc-trigger.is-geko-linked .giparc-letter:nth-child(5),
+.giparc-trigger.is-geko-awake .giparc-letter:nth-child(5) { transform: translateX(1.7px)  skewX(-11deg); }
+.giparc-trigger:hover .giparc-letter:nth-child(6),
+.giparc-trigger.is-geko-linked .giparc-letter:nth-child(6),
+.giparc-trigger.is-geko-awake .giparc-letter:nth-child(6) { transform: translateX(3.2px)  skewX(-11deg); }
+.giparc-trigger:hover .giparc-letter:nth-child(7),
+.giparc-trigger.is-geko-linked .giparc-letter:nth-child(7),
+.giparc-trigger.is-geko-awake .giparc-letter:nth-child(7) { transform: translateX(4.8px)  skewX(-11deg); }
 
 /* ----------------- 5. ACCESSIBILITÀ (REDUCED MOTION) ----------------- */
 

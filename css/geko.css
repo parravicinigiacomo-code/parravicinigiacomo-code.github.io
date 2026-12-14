@@ -66,14 +66,16 @@
   filter: drop-shadow(0 0 1.2px rgba(255, 255, 255, 0.94));
 }
 
-/* Solo il corpo/hit-zone del Geko in Hero intercetta doppio clic / doppio tap,
-   lasciando sempre cliccabile il logo GIP-ARC */
-.geko-hero-svg .geko-v2-root {
+/* Solo il corpo/hit-zone del Geko (sia in Hero sia in Roaming) intercetta clic e tap:
+   così cliccare il Geko NON apre mai il progetto/link sotto, mentre il resto della pagina resta navigabile */
+.geko-hero-svg .geko-v2-root,
+.geko-roam-svg .geko-v2-root {
   pointer-events: all;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .geko-hero-stage.is-tucked .geko-v2-root {
@@ -395,11 +397,11 @@
 /* Anteprima statica Geko dentro Studio Admin (anteprima Home 1:1) */
 .adm-preview-geko-badge {
   position: absolute;
-  right: -66px;
+  right: -82px;
   top: 50%;
-  width: 58px;
-  height: 68px;
-  transform: translateY(-48%);
+  width: 72px;
+  height: 84px;
+  transform: translateY(-50%);
   pointer-events: none;
 }
 
