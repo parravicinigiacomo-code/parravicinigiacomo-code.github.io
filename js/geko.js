@@ -225,7 +225,7 @@
   const SEG = 5.35;
   const HEAD = 2;
   const TAIL0 = 11;
-  const CRUISE = 128; // base calibrata: stacco netto Quieto (0.50x) -> Curioso (0.88x) -> Giocoso (1.35x) -> Scatenato (1.65x)
+  const CRUISE = 176; // velocità generale aumentata (+37%), stacco netto tra i 4 mood
 
   const WK = [
     [0.00, 3.3],
@@ -257,12 +257,76 @@
     return WK[WK.length - 1][1];
   });
 
-  // 4 zampe (anteriori idx=5, posteriori idx=10) con bersaglio proiettato in avanti-esterno (OnlyShoky)
+  // Vincolo distanza esatto da OnlyShoky UtilsService.constrainDistance
+  function constrainDistance(point, anchor, dist) {
+    const dx = point.x - anchor.x;
+    const dy = point.y - anchor.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 0.0001) return { x: anchor.x + dist, y: anchor.y };
+    return {
+      x: anchor.x + (dx / d) * dist,
+      y: anchor.y + (dy / d) * dist
+    };
+  }
+
+  // Catena zampa persistente 1:1 da OnlyShoky ArmModel.fabrikResolve (3 giunti: 0=foot, 1=elbow, 2=shoulder)
+  class ArmModel {
+    constructor(l1, l2) {
+      this.l1 = l1; // shoulder -> elbow
+      this.l2 = l2; // elbow -> foot
+      this.joints = [
+        { x: 0, y: 0 }, // 0: foot
+        { x: 0, y: 0 }, // 1: elbow / knee
+        { x: 0, y: 0 }  // 2: shoulder / hip
+      ];
+    }
+
+    reset(shoulder, elbow, foot) {
+      this.joints[2].x = shoulder.x; this.joints[2].y = shoulder.y;
+      this.joints[1].x = elbow.x;    this.joints[1].y = elbow.y;
+      this.joints[0].x = foot.x;     this.joints[0].y = foot.y;
+    }
+
+    scaleAround(cx, cy, ratio) {
+      this.joints.forEach(j => {
+        j.x = cx + (j.x - cx) * ratio;
+        j.y = cy + (j.y - cy) * ratio;
+      });
+    }
+
+    fabrikResolve(targetFoot, anchorShoulder, S, poleBias) {
+      const l1 = this.l1 * S;
+      const l2 = this.l2 * S;
+      const j = this.joints;
+
+      // Leggero pole-bias continuo sul gomito PRIMA del pass FABRIK:
+      // mantiene la piega anatomica naturale (mai schiacciata dritta) preservando 100% la continuità del frame precedente!
+      if (poleBias) {
+        j[1].x += poleBias.x;
+        j[1].y += poleBias.y;
+      }
+
+      // Forward pass (foot -> elbow -> shoulder)
+      j[0].x = targetFoot.x;
+      j[0].y = targetFoot.y;
+      j[1] = constrainDistance(j[1], j[0], l2);
+      j[2] = constrainDistance(j[2], j[1], l1);
+
+      // Backward pass (shoulder -> elbow -> foot)
+      j[2].x = anchorShoulder.x;
+      j[2].y = anchorShoulder.y;
+      j[1] = constrainDistance(j[1], j[2], l1);
+      j[0] = constrainDistance(j[0], j[1], l2);
+    }
+  }
+
+  // Parametri esatti OnlyShoky riscalati alla nostra anatomia (ratio ~1 : 6.6)
+  // anteriori: angle = ±PI/4 (45° avanti-esterno), posteriori: angle = ±PI/3 (60° avanti-esterno)
   const LEGS = [
-    { idx: 5,  side: -1, angOff: 0.27 * Math.PI, reach: 20.5, l1: 11.4, l2: 12.2, group: 0, minFwd: -6.5,  maxFwd: 19.5 },
-    { idx: 5,  side:  1, angOff: 0.27 * Math.PI, reach: 20.5, l1: 11.4, l2: 12.2, group: 1, minFwd: -6.5,  maxFwd: 19.5 },
-    { idx: 10, side: -1, angOff: 0.54 * Math.PI, reach: 21.0, l1: 12.2, l2: 13.4, group: 1, minFwd: -16.5, maxFwd: 11.5 },
-    { idx: 10, side:  1, angOff: 0.54 * Math.PI, reach: 21.0, l1: 12.2, l2: 13.4, group: 0, minFwd: -16.5, maxFwd: 11.5 }
+    { idx: 5,  side: -1, angOff: Math.PI / 4, reach: 13.0, l1: 11.4, l2: 11.6, group: 0 },
+    { idx: 5,  side:  1, angOff: Math.PI / 4, reach: 13.0, l1: 11.4, l2: 11.6, group: 1 },
+    { idx: 10, side: -1, angOff: Math.PI / 3, reach: 13.2, l1: 12.0, l2: 12.2, group: 1 },
+    { idx: 10, side:  1, angOff: Math.PI / 3, reach: 13.2, l1: 12.0, l2: 12.2, group: 0 }
   ];
 
   // 3 polpastrelli tondi a ventaglio [angoloRad, lunghezza, raggioPolpastrello]
@@ -283,17 +347,15 @@
     constructor(S) {
       this.S = S;
       this.time = 0;
-      this.tailPhase = 0;   // fase integrata continua legata allo spostamento (sculettamento S-wave)
+      this.tailPhase = 0;
       this.gaitPhase = 0;
       this.heading = 0;
       this.omega = 0;
       this.speed = 0;
       this.pos = { x: 0, y: 0 };
       this.spine = Array.from({ length: N }, () => ({ x: 0, y: 0 }));
-      // Ogni zampa mantiene: posizione resa (x,y), bersaglio piantato a terra (tx,ty), e flag passo
-      this.feet = LEGS.map(() => ({
-        x: 0, y: 0, tx: 0, ty: 0, lift: 0
-      }));
+      this.arms = LEGS.map(L => new ArmModel(L.l1, L.l2));
+      this.desiredArms = LEGS.map(() => ({ x: 0, y: 0 }));
       this.sway = 0;
       this.swayDir = 1;
       this.yaw = 0;
@@ -319,11 +381,51 @@
         this.spine[i].x = cx + (this.spine[i].x - cx) * ratio;
         this.spine[i].y = cy + (this.spine[i].y - cy) * ratio;
       }
-      this.feet.forEach(ft => {
-        ft.x = cx + (ft.x - cx) * ratio;
-        ft.y = cy + (ft.y - cy) * ratio;
-        ft.tx = cx + (ft.tx - cx) * ratio;
-        ft.ty = cy + (ft.ty - cy) * ratio;
+      this.arms.forEach((arm, i) => {
+        arm.scaleAround(cx, cy, ratio);
+        this.desiredArms[i].x = cx + (this.desiredArms[i].x - cx) * ratio;
+        this.desiredArms[i].y = cy + (this.desiredArms[i].y - cy) * ratio;
+      });
+    }
+
+    _axes(idx) {
+      const a = this.spine[Math.max(0, idx - 1)];
+      const b = this.spine[Math.min(N - 1, idx + 1)];
+      let tx = a.x - b.x;
+      let ty = a.y - b.y;
+      const l = Math.hypot(tx, ty) || 1;
+      tx /= l;
+      ty /= l;
+      return { tx, ty, rx: -ty, ry: tx, ang: Math.atan2(ty, tx) };
+    }
+
+    // Esatto getPos(bodyIndex, angleOffset, lengthOffset) di OnlyShoky
+    _getBodyPos(idx, angleOffset, lengthOffset) {
+      const S = this.S;
+      const ax = this._axes(idx);
+      const p = this.spine[idx];
+      const a = ax.ang + angleOffset;
+      const r = (WIDTH[idx] + lengthOffset) * S;
+      return {
+        x: p.x + Math.cos(a) * r,
+        y: p.y + Math.sin(a) * r
+      };
+    }
+
+    _resetArmsToIdeal() {
+      const S = this.S;
+      LEGS.forEach((L, i) => {
+        const ax = this._axes(L.idx);
+        const shoulder = this._getBodyPos(L.idx, (Math.PI / 2) * L.side, -2.2);
+        const foot = this._getBodyPos(L.idx, L.angOff * L.side, L.reach);
+        const isFront = L.idx === 5;
+        const elbow = {
+          x: (shoulder.x + foot.x) * 0.5 + ax.rx * L.side * 4.5 * S + ax.tx * (isFront ? -4.5 : 4.5) * S,
+          y: (shoulder.y + foot.y) * 0.5 + ax.ry * L.side * 4.5 * S + ax.ty * (isFront ? -4.5 : 4.5) * S
+        };
+        this.arms[i].reset(shoulder, elbow, foot);
+        this.desiredArms[i].x = foot.x;
+        this.desiredArms[i].y = foot.y;
       });
     }
 
@@ -347,14 +449,7 @@
         sp[i].x = sp[i - 1].x - dx * SEG * S;
         sp[i].y = sp[i - 1].y - dy * SEG * S;
       }
-      this.feet.forEach((ft, i) => {
-        const p = this._ideal(i, 0);
-        ft.x = p.x;
-        ft.y = p.y;
-        ft.tx = p.x;
-        ft.ty = p.y;
-        ft.lift = 0;
-      });
+      this._resetArmsToIdeal();
     }
 
     placeCurled(x, y, headAngle = -113 * Math.PI / 180) {
@@ -397,13 +492,20 @@
       LEGS.forEach((L, i) => {
         const ax = this._axes(L.idx);
         const p = sp[L.idx];
-        const fx = p.x + ax.tx * SPL[i][0] * S + ax.rx * L.side * SPL[i][1] * S;
-        const fy = p.y + ax.ty * SPL[i][0] * S + ax.ry * L.side * SPL[i][1] * S;
-        this.feet[i].x = fx;
-        this.feet[i].y = fy;
-        this.feet[i].tx = fx;
-        this.feet[i].ty = fy;
-        this.feet[i].lift = 0;
+        const shoulder = this._getBodyPos(L.idx, (Math.PI / 2) * L.side, -2.2);
+        const foot = {
+          x: p.x + ax.tx * SPL[i][0] * S + ax.rx * L.side * SPL[i][1] * S,
+          y: p.y + ax.ty * SPL[i][0] * S + ax.ry * L.side * SPL[i][1] * S
+        };
+        const isFront = L.idx === 5;
+        const elbow = {
+          x: (shoulder.x + foot.x) * 0.5 + ax.rx * L.side * 4.5 * S + ax.tx * (isFront ? -5 : 5) * S,
+          y: (shoulder.y + foot.y) * 0.5 + ax.ry * L.side * 4.5 * S + ax.ty * (isFront ? -5 : 5) * S
+        };
+        this.arms[i].reset(shoulder, elbow, foot);
+        this.arms[i].fabrikResolve(foot, shoulder, S, null);
+        this.desiredArms[i].x = foot.x;
+        this.desiredArms[i].y = foot.y;
       });
     }
 
@@ -449,108 +551,70 @@
         [-7.8, 17.8],
         [-6.6, 16.8]
       ];
-      const footRate = Math.min(1, dt * 6.8);
+      const footRate = 1 - Math.exp(-dt * 8.5);
       LEGS.forEach((L, i) => {
         const ax = this._axes(L.idx);
         const p = sp[L.idx];
-        const sideX = ax.rx * L.side;
-        const sideY = ax.ry * L.side;
-        const dx = this.feet[i].x - p.x;
-        const dy = this.feet[i].y - p.y;
-        const curFwd = clamp((dx * ax.tx + dy * ax.ty) / S, L.minFwd, L.maxFwd);
-        const curLat = Math.max(14.5, (dx * sideX + dy * sideY) / S);
-        const nextFwd = lerp(curFwd, SPL[i][0], footRate);
-        const nextLat = lerp(curLat, SPL[i][1], footRate);
-        const fx = p.x + ax.tx * nextFwd * S + sideX * nextLat * S;
-        const fy = p.y + ax.ty * nextFwd * S + sideY * nextLat * S;
-        this.feet[i].x = fx;
-        this.feet[i].y = fy;
-        this.feet[i].tx = fx;
-        this.feet[i].ty = fy;
-        this.feet[i].lift = 0;
+        const shoulder = this._getBodyPos(L.idx, (Math.PI / 2) * L.side, -2.2);
+        const targetFoot = {
+          x: p.x + ax.tx * SPL[i][0] * S + ax.rx * L.side * SPL[i][1] * S,
+          y: p.y + ax.ty * SPL[i][0] * S + ax.ry * L.side * SPL[i][1] * S
+        };
+        const curFoot = this.arms[i].joints[0];
+        const nextFoot = {
+          x: lerp(curFoot.x, targetFoot.x, footRate),
+          y: lerp(curFoot.y, targetFoot.y, footRate)
+        };
+        const isFront = L.idx === 5;
+        const pole = {
+          x: (ax.rx * L.side * 1.4 + ax.tx * (isFront ? -1.4 : 1.4)) * S,
+          y: (ax.ry * L.side * 1.4 + ax.ty * (isFront ? -1.4 : 1.4)) * S
+        };
+        this.arms[i].fabrikResolve(nextFoot, shoulder, S, pole);
+        this.desiredArms[i].x = this.arms[i].joints[0].x;
+        this.desiredArms[i].y = this.arms[i].joints[0].y;
       });
 
       this._tickLife(dt);
     }
 
-    _axes(idx) {
-      const a = this.spine[Math.max(0, idx - 1)];
-      const b = this.spine[Math.min(N - 1, idx + 1)];
-      let tx = a.x - b.x;
-      let ty = a.y - b.y;
-      const l = Math.hypot(tx, ty) || 1;
-      tx /= l;
-      ty /= l;
-      return { tx, ty, rx: -ty, ry: tx, ang: Math.atan2(ty, tx) };
-    }
-
-    /* Bersaglio ideale del piede stile OnlyShoky: proiettato in avanti-esterno rispetto alla spina */
-    _ideal(i, leadDist = 0) {
-      const L = LEGS[i];
+    /* Risoluzione 1:1 da OnlyShoky updateLizard():
+       - desiredPos proiettato avanti-esterno (PI/4 anteriori, PI/3 posteriori)
+       - se dist(desiredPos, desiredArms[i]) > soglia -> desiredArms[i] = desiredPos
+       - fabrikResolve(lerp(foot, desiredArms[i], 0.4), shoulderAnchor) */
+    _updateArmsFABRIK(dt) {
       const S = this.S;
-      const ax = this._axes(L.idx);
-      const p = this.spine[L.idx];
-      const a = ax.ang + L.angOff * L.side;
-      const dist = (WIDTH[L.idx] * 0.65 + L.reach) * S;
-      return {
-        x: p.x + Math.cos(a) * dist + ax.tx * leadDist,
-        y: p.y + Math.sin(a) * dist + ax.ty * leadDist
-      };
-    }
-
-    _footLocal(i, useTarget = false) {
-      const L = LEGS[i];
-      const S = this.S;
-      const ax = this._axes(L.idx);
-      const p = this.spine[L.idx];
-      const ft = this.feet[i];
-      const px = useTarget ? ft.tx : ft.x;
-      const py = useTarget ? ft.ty : ft.y;
-      const dx = px - p.x;
-      const dy = py - p.y;
-      const localFwd = (dx * ax.tx + dy * ax.ty) / S;
-      const localLat = (dx * (ax.rx * L.side) + dy * (ax.ry * L.side)) / S;
-      return { localFwd, localLat };
-    }
-
-    /* Passo FABRIK / OnlyShoky:
-       - Il piede resta ancorato al suolo (tx, ty) mentre il corpo avanza spinto dalle zampe.
-       - Appena la distanza dal bersaglio proiettato in avanti supera la soglia (o la zampa
-         sta rimanendo indietro / entrando sotto il fianco), il bersaglio scatta subito in avanti
-         e il piede converge con lerp esponenziale morbido (zero ritardi, zero trascinamento!). */
-    _stepFeet(dt) {
-      const S = this.S;
-      const spd = this.speed / S;
-      const stepThreshold = clamp(16.5 + spd * 0.02, 16.5, 22.0) * S;
-      const lead = clamp(this.speed * 0.095, 0, 11.0 * S);
-      // Convergenza rapida e indipendente dal frame rate (equivalente al lerp 0.35..0.42 a 60fps di OnlyShoky)
-      const followRate = 1 - Math.exp(-dt * (20 + Math.min(12, spd * 0.05)));
+      const stepDist = 27.5 * S; // equivalente a 200 in OnlyShoky (200 * 0.14)
+      // 0.4 per frame a 60fps -> frame-rate independent: 1 - (1 - 0.4)^(dt * 60)
+      const alpha = 1 - Math.pow(0.6, dt * 60);
 
       for (let i = 0; i < 4; i++) {
         const L = LEGS[i];
-        const ft = this.feet[i];
-        const desired = this._ideal(i, lead);
-        const distFromTarget = Math.hypot(desired.x - ft.tx, desired.y - ft.ty);
-        const loc = this._footLocal(i, true);
-        const outOfBounds =
-          loc.localLat < 12.5 ||
-          loc.localFwd < L.minFwd * 0.85 ||
-          loc.localFwd > L.maxFwd * 1.05;
+        const ax = this._axes(L.idx);
+        const isFront = L.idx === 5;
+        const desiredPos = this._getBodyPos(L.idx, L.angOff * L.side, L.reach);
+        const curDesired = this.desiredArms[i];
 
-        // Alternanza diagonale gentile: se non è urgente, lascia completare il movimento all'altra coppia
-        const otherMoving = this.feet.some((of, j) => LEGS[j].group !== L.group && of.lift > 0.32);
-
-        if (outOfBounds || (distFromTarget > stepThreshold && !otherMoving) || distFromTarget > stepThreshold * 1.38) {
-          ft.tx = desired.x;
-          ft.ty = desired.y;
+        if (Math.hypot(desiredPos.x - curDesired.x, desiredPos.y - curDesired.y) > stepDist) {
+          curDesired.x = desiredPos.x;
+          curDesired.y = desiredPos.y;
           this.swayDir = L.group === 0 ? 1 : -1;
         }
 
-        // Convergenza fluida del piede verso il punto d'appoggio (tx, ty)
-        const remBefore = Math.hypot(ft.tx - ft.x, ft.ty - ft.y);
-        ft.x = lerp(ft.x, ft.tx, followRate);
-        ft.y = lerp(ft.y, ft.ty, followRate);
-        ft.lift = clamp(remBefore / (14 * S), 0, 1);
+        const headJoint = this.arms[i].joints[0];
+        const targetFoot = {
+          x: lerp(headJoint.x, curDesired.x, alpha),
+          y: lerp(headJoint.y, curDesired.y, alpha)
+        };
+        const shoulderAnchor = this._getBodyPos(L.idx, (Math.PI / 2) * L.side, -2.2);
+
+        // Leggero bias continuo esterno sul gomito (anteriore: fuori-indietro, posteriore: fuori-avanti)
+        const pole = {
+          x: (ax.rx * L.side * 1.6 + ax.tx * (isFront ? -1.4 : 1.5)) * S,
+          y: (ax.ry * L.side * 1.6 + ax.ty * (isFront ? -1.4 : 1.5)) * S
+        };
+
+        this.arms[i].fabrikResolve(targetFoot, shoulderAnchor, S, pole);
       }
     }
 
@@ -583,26 +647,24 @@
         const dy = tgt.y - pos.y;
         const dist = Math.hypot(dx, dy);
         const err = angDiff(this.heading, Math.atan2(dy, dx));
-        const omMax = lerp(4.6, 2.7, clamp(this.speed / (220 * S), 0, 1));
-        this.omega += (clamp(err * 5.4, -omMax, omMax) - this.omega) * Math.min(1, dt * 8.5);
-        const alignFactor = lerp(0.18, 1, Math.pow(Math.max(0, Math.cos(err)), 2.0));
-        wantV = CRUISE * S * (tgt.speed || 1) * alignFactor * clamp((dist - 5 * S) / (68 * S), 0.14, 1);
+        const omMax = lerp(5.2, 3.1, clamp(this.speed / (260 * S), 0, 1));
+        this.omega += (clamp(err * 5.8, -omMax, omMax) - this.omega) * Math.min(1, dt * 9.0);
+        const alignFactor = lerp(0.20, 1, Math.pow(Math.max(0, Math.cos(err)), 1.9));
+        wantV = CRUISE * S * (tgt.speed || 1) * alignFactor * clamp((dist - 5 * S) / (68 * S), 0.16, 1);
       } else {
         this.omega -= this.omega * Math.min(1, dt * 8.5);
       }
 
       this.heading += this.omega * dt;
-      this.speed += (wantV - this.speed) * Math.min(1, dt * (wantV > this.speed ? 5.5 : 8.5));
+      this.speed += (wantV - this.speed) * Math.min(1, dt * (wantV > this.speed ? 6.0 : 9.0));
 
-      // Fase sculettamento e passo sincronizzati direttamente alla distanza percorsa!
-      const spf = clamp(this.speed / S / 135, 0, 1.35);
+      const spf = clamp(this.speed / S / 170, 0, 1.35);
       const ds = this.speed * dt;
       this.gaitPhase += ds / (19 * S) * TAU;
-      this.tailPhase += ds / (15.5 * S) + dt * 1.15;
+      this.tailPhase += ds / (16.0 * S) + dt * 1.15;
 
-      const stepSurge = 1 + 0.07 * Math.cos(this.gaitPhase * 2) * Math.min(1, spf);
-      pos.x += Math.cos(this.heading) * this.speed * stepSurge * dt;
-      pos.y += Math.sin(this.heading) * this.speed * stepSurge * dt;
+      pos.x += Math.cos(this.heading) * this.speed * dt;
+      pos.y += Math.sin(this.heading) * this.speed * dt;
 
       if (this.bounds) {
         const b = this.bounds;
@@ -610,19 +672,18 @@
         pos.y = clamp(pos.y, b.y0, b.y1);
       }
 
-      // Ondulazione laterale rettiliana a S (spalle e bacino in controfase mentre avanza)
       const sp = this.spine;
       this.sway += (this.swayDir - this.sway) * Math.min(1, dt * 8.0);
       const swayAmt = Math.min(1, spf);
       const hx = Math.cos(this.heading);
       const hy = Math.sin(this.heading);
-      const lat = Math.sin(this.tailPhase) * 2.6 * S * swayAmt;
+      const lat = Math.sin(this.tailPhase) * 2.4 * S * swayAmt;
 
       sp[HEAD].x = pos.x - hy * lat;
       sp[HEAD].y = pos.y + hx * lat;
 
-      this.yaw += (this.yawT - this.yaw) * Math.min(1, dt * 6.8);
-      const yaw = this.yaw - Math.sin(this.tailPhase) * 0.12 * swayAmt + clamp(this.omega * 0.11, -0.28, 0.28);
+      this.yaw += (this.yawT - this.yaw) * Math.min(1, dt * 7.0);
+      const yaw = this.yaw - Math.sin(this.tailPhase) * 0.11 * swayAmt + clamp(this.omega * 0.10, -0.28, 0.28);
       const a1 = this.heading + yaw * 0.52;
       const a2 = this.heading + yaw;
       sp[1].x = sp[2].x + Math.cos(a1) * SEG * S;
@@ -630,14 +691,14 @@
       sp[0].x = sp[1].x + Math.cos(a2) * SEG * S * 0.95;
       sp[0].y = sp[1].y + Math.sin(a2) * SEG * S * 0.95;
 
-      // Catena cinematica stile ChainService (OnlyShoky): ogni vertebra segue la precedente
+      // Catena vertebrale stile ChainService (OnlyShoky)
       for (let i = HEAD + 1; i < N; i++) {
         const q = sp[i - 1];
         const p = sp[i];
         const r = sp[i - 2];
         let a = Math.atan2(p.y - q.y, p.x - q.x);
         const a0 = Math.atan2(q.y - r.y, q.x - r.x);
-        const lim = i <= 5 ? 0.20 : (i <= TAIL0 ? 0.17 : 0.26);
+        const lim = i <= 5 ? 0.21 : (i <= TAIL0 ? 0.18 : 0.27);
         const targetA = a0 + clamp(angDiff(a0, a), -lim, lim);
         const smooth = i > TAIL0 ? Math.min(1, dt * 24) : 1;
         const finalA = a + angDiff(a, targetA) * smooth;
@@ -645,7 +706,8 @@
         p.y = q.y + Math.sin(finalA) * SEG * S;
       }
 
-      this._stepFeet(dt);
+      // Aggiorna le 4 zampe col vero FABRIK di OnlyShoky!
+      this._updateArmsFABRIK(dt);
       this._tickLife(dt);
     }
 
@@ -654,11 +716,10 @@
       const sp = this.spine;
       const t = this.time;
       const wv = (this.noWave ? 0 : 1) * (1 - this.baskCurl * 0.88);
-      const moveAmt = clamp(this.speed / S / 120, 0, 1.25);
+      const moveAmt = clamp(this.speed / S / 150, 0, 1.25);
       const pts = sp.map(p => ({ x: p.x, y: p.y }));
 
-      // Sculettamento naturale a S su bacino (i=7..10) e coda (i=11..23):
-      // anche quando cammina dritto la coda ondeggia sinuosa, mai rigida come un fuso!
+      // Sculettamento naturale a S su bacino e coda (anche andando dritto)
       for (let i = 7; i < N; i++) {
         const a = sp[i - 1];
         const b = sp[Math.min(i + 1, N - 1)];
@@ -671,10 +732,10 @@
         let off = 0;
         if (i < TAIL0) {
           const bU = (i - 6) / (TAIL0 - 6);
-          off = S * wv * (1.85 * moveAmt * bU * Math.sin(this.tailPhase - bU * 0.7));
+          off = S * wv * (1.8 * moveAmt * bU * Math.sin(this.tailPhase - bU * 0.7));
         } else {
           const u = (i - TAIL0) / (N - 1 - TAIL0);
-          const wave = (2.1 + 5.9 * moveAmt) * Math.pow(u, 1.08) * Math.sin(this.tailPhase - 0.7 - u * 2.85);
+          const wave = (2.1 + 5.8 * moveAmt) * Math.pow(u, 1.08) * Math.sin(this.tailPhase - 0.7 - u * 2.85);
           const kickOff = this.kick * 6.8 * Math.pow(u, 1.25);
           off = S * (wv * wave + kickOff);
         }
@@ -700,74 +761,17 @@
         w[i] = WIDTH[i] * S * bellyFactor;
       }
 
-      // IK zampe con spalla sul bordo esterno (0.76*w) + vincolo esplicito sul gomito
-      // così né i piedi né i gomiti anteriori possono MAI finire sotto il corpo!
+      // Lettura DIRETTA dei giunti FABRIK (zero clamp sul piede, zero triangoli ricalcolati da zero!)
       const legs = LEGS.map((L, i) => {
+        const arm = this.arms[i];
         const Tt = T[L.idx];
-        const Rr = R[L.idx];
-        const origin = pts[L.idx];
-        const sideX = Rr.x * L.side;
-        const sideY = Rr.y * L.side;
         const isFront = L.idx === 5;
-
-        // Spalla / anca sul bordo reale del fianco (mai dentro la pancia)
-        const A = {
-          x: origin.x + sideX * w[L.idx] * 0.76,
-          y: origin.y + sideY * w[L.idx] * 0.76
-        };
-
-        const ft = this.feet[i];
-        // Leggero arco verso l'esterno durante lo swing del piede
-        const swingOut = ft.lift * 2.8 * S;
-        const rdx = (ft.x + sideX * swingOut) - origin.x;
-        const rdy = (ft.y + sideY * swingOut) - origin.y;
-        const locFwd = clamp(rdx * Tt.x + rdy * Tt.y, L.minFwd * S, L.maxFwd * S);
-        const minLat = Math.max(w[L.idx] + 6.5 * S, 13.8 * S);
-        const maxLat = (L.l1 + L.l2) * 0.92 * S;
-        const locLat = clamp(rdx * sideX + rdy * sideY, minLat, maxLat);
-
-        const F0 = {
-          x: origin.x + Tt.x * locFwd + sideX * locLat,
-          y: origin.y + Tt.y * locFwd + sideY * locLat
-        };
-
-        const l1 = L.l1 * S;
-        const l2 = L.l2 * S;
-        const dx = F0.x - A.x;
-        const dy = F0.y - A.y;
-        const d0 = Math.hypot(dx, dy) || 1;
-        const ux = dx / d0;
-        const uy = dy / d0;
-        const d = clamp(d0, (l1 + l2) * 0.42, (l1 + l2) * 0.95);
-        const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
-        const h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
-
-        // Piega anatomica senza singolarità: gomiti anteriori indietro, ginocchia posteriori avanti
-        let px = -uy;
-        let py = ux;
-        const dotT = px * Tt.x + py * Tt.y;
-        if (isFront ? dotT > 0 : dotT < 0) {
-          px = -px;
-          py = -py;
-        }
-
-        let ex = A.x + ux * a + px * h;
-        let ey = A.y + uy * a + py * h;
-
-        // VINCOLO RIGIDO GOMITO ESTERNO: il gomito non può mai rientrare sotto il profilo del corpo!
-        const eLat = (ex - origin.x) * sideX + (ey - origin.y) * sideY;
-        const minElbowLat = w[L.idx] + 4.4 * S;
-        if (eLat < minElbowLat) {
-          const push = minElbowLat - eLat;
-          ex += sideX * push;
-          ey += sideY * push;
-        }
-
-        const E = { x: ex, y: ey };
-        const F = { x: A.x + ux * d, y: A.y + uy * d };
+        const A = { x: arm.joints[2].x, y: arm.joints[2].y }; // shoulder
+        const E = { x: arm.joints[1].x, y: arm.joints[1].y }; // elbow / knee
+        const F = { x: arm.joints[0].x, y: arm.joints[0].y }; // foot
         const fa = Math.atan2(F.y - E.y, F.x - E.x);
-        const ba = Math.atan2(Tt.y, Tt.x) + L.side * (isFront ? 0.24 : 0.48);
-        return { A, E, F, dir: fa + angDiff(fa, ba) * 0.45 };
+        const ba = Math.atan2(Tt.y, Tt.x) + L.side * (isFront ? 0.22 : 0.45);
+        return { A, E, F, dir: fa + angDiff(fa, ba) * 0.42 };
       });
 
       // Occhi laterali espressivi
