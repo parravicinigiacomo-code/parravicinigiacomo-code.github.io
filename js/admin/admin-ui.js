@@ -168,6 +168,52 @@
     if (rerender) Preview.renderSitePreview();
   }
 
+  let postsOrderSnapshot = null;
+
+  function setDirty(scope, isDirty) {
+    const map = {
+      editor: "editor-dirty-pill",
+      site: "site-dirty-pill",
+      cv: "cv-dirty-pill"
+    };
+    const pill = $(map[scope]);
+    if (pill) pill.classList.toggle("is-hidden", !isDirty);
+  }
+
+  function switchSiteSubtab(subId) {
+    const bar = $("site-subtabs");
+    if (!bar) return;
+    bar.querySelectorAll("[data-site-subtab]").forEach(btn => {
+      btn.classList.toggle("is-active", btn.dataset.siteSubtab === subId);
+    });
+    document.querySelectorAll(".site-subpane").forEach(pane => {
+      pane.classList.toggle("is-active", pane.id === `site-subpane-${subId}`);
+    });
+    if (subId === "cantiere") {
+      setSitePreviewMode("cantiere", true);
+    } else if (subId === "identity" || subId === "home" || subId === "geko") {
+      setSitePreviewMode("home", true);
+    }
+  }
+
+  function setMobilePane(viewId, pane) {
+    const section = $(viewId);
+    if (!section) return;
+    const ws = section.querySelector(".workstation");
+    if (ws) ws.setAttribute("data-mobile-pane", pane);
+    const bar = section.querySelector(".mobile-ws-bar");
+    if (bar) {
+      bar.querySelectorAll("[data-ws-pane]").forEach(b => {
+        b.classList.toggle("is-active", b.dataset.wsPane === pane);
+      });
+    }
+    if (pane === "preview") {
+      if (viewId === "view-editor") Preview.renderPostPreview(true);
+      if (viewId === "view-site") Preview.renderSitePreview();
+      if (viewId === "view-cv") Preview.renderCvPreview();
+    }
+  }
+
   function switchEditorSubtab(subId) {
     state.editorSubtab = subId;
     $("editor-subtabs").querySelectorAll(".subtab-btn").forEach(btn => {
@@ -188,10 +234,10 @@
     if (isEdit) {
       $("ecb-title").textContent = titleText || $("p-titolo").value.trim() || $("p-id").value;
       $("editing-indicator").textContent = "Modifica in corso";
-      $("btn-clear-post").textContent = "Annulla modifica";
+      $("btn-clear-post").textContent = "Annulla";
     } else {
       $("editing-indicator").textContent = "Nuovo post";
-      $("btn-clear-post").textContent = "Pulisci campi";
+      $("btn-clear-post").textContent = "Pulisci";
     }
   }
 
@@ -566,9 +612,13 @@
     syncEditingContextUI();
     renderGalleryUI();
     renderDownloadsUI();
-    if (AdminMedia) AdminMedia.renderAll();
+    if (AdminMedia) {
+      AdminMedia.renderAll();
+      AdminMedia.syncFoldPanels();
+    }
     switchEditorSubtab("content");
     setMode("progetto", true);
+    setDirty("editor", false);
   }
 
   function loadPostIntoEditor(item) {
@@ -685,9 +735,13 @@
     syncEditingContextUI(item.titolo);
     renderGalleryUI();
     renderDownloadsUI();
-    if (AdminMedia) AdminMedia.renderAll();
+    if (AdminMedia) {
+      AdminMedia.renderAll();
+      AdminMedia.syncFoldPanels();
+    }
     switchEditorSubtab("content");
     setMode(detectedMode, false);
+    setDirty("editor", false);
     switchTab("editor");
   }
 
@@ -831,6 +885,7 @@
       }
 
       state.isEditingExisting = true;
+      setDirty("editor", false);
       syncEditingContextUI(title);
       renderPostsList();
       renderPinsList();
@@ -840,7 +895,7 @@
       renderGalleryUI();
       renderDownloadsUI();
       if (AdminMedia) AdminMedia.renderAll();
-      showToast(postObj.bozza ? "Bozza salvata su GitHub!" : "Post pubblicato su GitHub! Verifica live avviata...", "ok");
+      showToast(postObj.bozza ? "Bozza salvata!" : "Post pubblicato! Verifica live avviata...", "ok");
 
       if (Notify) {
         Notify.watchDeploy({
@@ -855,13 +910,16 @@
       showToast(err.message || "Errore durante la pubblicazione", "error");
     } finally {
       btn.disabled = false;
-      btn.textContent = "Pubblica su GitHub";
+      btn.textContent = "Pubblica";
     }
   }
 
   /* ================= 5. TAB 2: I MIEI POST ================= */
   function renderPostsList() {
-    $("count-posts").textContent = String(state.archivio.length);
+    const countStr = String(state.archivio.length);
+    $("count-posts").textContent = countStr;
+    if ($("m-count-posts")) $("m-count-posts").textContent = countStr;
+
     const q = ($("posts-search").value || "").trim().toLowerCase();
     const status = $("posts-filter-status").value;
     const pfIds = Array.isArray(state.siteConfig.portfolioIds) ? state.siteConfig.portfolioIds : [];
@@ -891,7 +949,6 @@
       const inPf = Boolean(item.inPortfolio || pfIds.includes(item.id));
       const metaParts = [item.data, tax.categoria, tax.sottotipo, item.tema].filter(Boolean);
       if (statoNorm !== "Completato") metaParts.push(statoNorm);
-      if (item.animazione && item.animazione !== "none") metaParts.push(`anim: ${item.animazione}`);
 
       return `
         <div class="post-row">
@@ -900,16 +957,16 @@
           <div style="min-width:0;">
             <div class="post-row-title">
               <span>${esc(item.titolo)}</span>
-              ${item.bozza ? `<span class="draft-tag">Bozza</span>` : ""}
-              ${inPf ? `<span class="draft-tag" style="background:#e9f6ee;color:#145c36;border-color:#9bd2b3;">Portfolio</span>` : ""}
+              ${item.bozza ? `<span class="draft-tag">Bozza</span>` : `<span class="post-badge-pub">Pubblicato</span>`}
+              ${inPf ? `<span class="post-badge-pf">Portfolio</span>` : ""}
             </div>
             <div class="post-row-meta">
               ${metaParts.map(esc).join(" · ")}
             </div>
           </div>
           <div class="post-row-actions">
-            <button type="button" class="adm-btn is-sm" data-move-up="${realIdx}" title="Sposta su">↑</button>
-            <button type="button" class="adm-btn is-sm" data-move-dn="${realIdx}" title="Sposta giù">↓</button>
+            <button type="button" class="adm-btn is-sm" data-move-up="${realIdx}" ${realIdx === 0 ? "disabled" : ""} title="Sposta su">↑</button>
+            <button type="button" class="adm-btn is-sm" data-move-dn="${realIdx}" ${realIdx === state.archivio.length - 1 ? "disabled" : ""} title="Sposta giù">↓</button>
             <button type="button" class="adm-btn is-sm" data-edit-post="${item.id}">Modifica</button>
             <button type="button" class="adm-btn is-sm is-danger" data-del-post="${item.id}">Elimina</button>
           </div>
@@ -925,29 +982,19 @@
     });
 
     container.querySelectorAll("[data-move-up], [data-move-dn]").forEach(btn => {
-      btn.addEventListener("click", async () => {
+      btn.addEventListener("click", () => {
         const isUp = btn.hasAttribute("data-move-up");
         const i = Number(isUp ? btn.dataset.moveUp : btn.dataset.moveDn);
         const target = isUp ? i - 1 : i + 1;
         if (target < 0 || target >= state.archivio.length) return;
+        if (!postsOrderSnapshot) {
+          postsOrderSnapshot = state.archivio.slice();
+        }
         const [moved] = state.archivio.splice(i, 1);
         state.archivio.splice(target, 0, moved);
+        const orderBar = $("posts-order-bar");
+        if (orderBar) orderBar.classList.remove("is-hidden");
         renderPostsList();
-        try {
-          const archivioContent = Core.serializeArchivioJS();
-          await Core.ghPutFile(Core.DATA_PATHS.archivio, Core.utf8ToBase64(archivioContent), "Riordina elementi archivio");
-          showToast("Ordine salvato su GitHub", "ok");
-          if (Notify) {
-            Notify.watchDeploy({
-              filePath: Core.DATA_PATHS.archivio,
-              expectedContent: archivioContent,
-              label: "Nuovo ordine archivio",
-              hashRoute: "#archivio"
-            });
-          }
-        } catch (err) {
-          showToast(err.message, "error");
-        }
       });
     });
 
@@ -955,7 +1002,7 @@
       btn.addEventListener("click", async () => {
         const id = btn.dataset.delPost;
         const it = state.archivio.find(x => x.id === id);
-        if (!it || !confirm(`Eliminare definitivamente "${it.titolo}" da data/archivio.js?`)) return;
+        if (!it || !confirm(`Eliminare definitivamente "${it.titolo}"?`)) return;
         state.archivio = state.archivio.filter(x => x.id !== id);
         if (Array.isArray(state.siteConfig.portfolioIds)) {
           state.siteConfig.portfolioIds = state.siteConfig.portfolioIds.filter(pid => pid !== id);
@@ -969,6 +1016,8 @@
           if (hadPins) {
             await Core.ghPutFile(Core.DATA_PATHS.viaggi, Core.utf8ToBase64(Core.serializeViaggiJS()), `Rimuovi pin per ${it.titolo}`);
           }
+          postsOrderSnapshot = null;
+          if ($("posts-order-bar")) $("posts-order-bar").classList.add("is-hidden");
           renderPostsList();
           renderPinsList();
           populateFeaturedSelect();
@@ -1217,7 +1266,7 @@
     // Tab 4: CV separato
     $("s-cv-attivo").checked = cfg.cvAttivo === true;
     $("cv-intro").value = cv.intro_it || cv.intro || "";
-    $("cv-pdf-url").value = cv.pdfUrl || "";
+    $("cv-pdf-url").value = (cv.pdfUrl && cv.pdfUrl !== "#") ? cv.pdfUrl : "";
     $("cv-pdf-data").value = cv.pdfData || "12.2026";
     $("cv-pdf-peso").value = cv.pdfPeso || "PDF";
 
@@ -1225,6 +1274,8 @@
     renderCvSectionsUI();
     Preview.renderSitePreview();
     Preview.renderCvPreview();
+    setDirty("site", false);
+    setDirty("cv", false);
   }
 
   /* ================= 7. TAB 4: CV SEPARATO ================= */
@@ -1235,13 +1286,13 @@
       <div style="border:1px solid #e0e0dc;border-radius:12px;padding:10px;background:#fafaf8;display:flex;flex-direction:column;gap:8px;">
         <div style="display:flex;gap:8px;align-items:center;">
           <input type="text" class="adm-input" autocomplete="off" data-cv-sec-title="${sIdx}" value="${esc(sec.titolo_it || sec.titolo || "")}" placeholder="Titolo sezione (es. Formazione)">
-          <button type="button" class="adm-btn is-sm is-danger" data-cv-sec-del="${sIdx}">✕</button>
+          <button type="button" class="adm-btn is-sm is-danger" data-cv-sec-del="${sIdx}" title="Elimina sezione">✕</button>
         </div>
         ${(sec.righe || []).map((r, rIdx) => `
           <div style="display:grid;grid-template-columns:110px 1fr auto;gap:6px;">
             <input type="text" class="adm-input" autocomplete="off" style="padding:6px 8px;font-size:0.78rem;" data-cv-r-l="${sIdx}:${rIdx}" value="${esc(r.sinistra || "")}" placeholder="2023—2026">
             <input type="text" class="adm-input" autocomplete="off" style="padding:6px 8px;font-size:0.78rem;" data-cv-r-r="${sIdx}:${rIdx}" value="${esc(r.destra_it || r.destra || "")}" placeholder="Descrizione...">
-            <button type="button" class="adm-btn is-sm is-danger" data-cv-r-del="${sIdx}:${rIdx}">✕</button>
+            <button type="button" class="adm-btn is-sm is-danger" data-cv-r-del="${sIdx}:${rIdx}" title="Elimina riga">✕</button>
           </div>
         `).join("")}
         <button type="button" class="adm-btn is-sm" data-cv-r-add="${sIdx}" style="align-self:flex-start;">+ Riga</button>
@@ -1251,12 +1302,17 @@
     wrap.querySelectorAll("[data-cv-sec-title]").forEach(inp => {
       inp.addEventListener("input", () => {
         state.cvData.sezioni[Number(inp.dataset.cvSecTitle)].titolo_it = inp.value;
+        setDirty("cv", true);
         Preview.renderCvPreview();
       });
     });
     wrap.querySelectorAll("[data-cv-sec-del]").forEach(btn => {
       btn.addEventListener("click", () => {
-        state.cvData.sezioni.splice(Number(btn.dataset.cvSecDel), 1);
+        const idx = Number(btn.dataset.cvSecDel);
+        const secTitle = state.cvData.sezioni[idx]?.titolo_it || "questa sezione";
+        if (!confirm(`Eliminare la sezione "${secTitle}" dal CV?`)) return;
+        state.cvData.sezioni.splice(idx, 1);
+        setDirty("cv", true);
         renderCvSectionsUI();
         Preview.renderCvPreview();
       });
@@ -1265,6 +1321,7 @@
       inp.addEventListener("input", () => {
         const [s, r] = inp.dataset.cvRL.split(":").map(Number);
         state.cvData.sezioni[s].righe[r].sinistra = inp.value;
+        setDirty("cv", true);
         Preview.renderCvPreview();
       });
     });
@@ -1272,6 +1329,7 @@
       inp.addEventListener("input", () => {
         const [s, r] = inp.dataset.cvRR.split(":").map(Number);
         state.cvData.sezioni[s].righe[r].destra_it = inp.value;
+        setDirty("cv", true);
         Preview.renderCvPreview();
       });
     });
@@ -1279,6 +1337,7 @@
       btn.addEventListener("click", () => {
         const [s, r] = btn.dataset.cvRDel.split(":").map(Number);
         state.cvData.sezioni[s].righe.splice(r, 1);
+        setDirty("cv", true);
         renderCvSectionsUI();
         Preview.renderCvPreview();
       });
@@ -1288,17 +1347,18 @@
         const s = Number(btn.dataset.cvRAdd);
         state.cvData.sezioni[s].righe = state.cvData.sezioni[s].righe || [];
         state.cvData.sezioni[s].righe.push({ sinistra: "", destra_it: "" });
+        setDirty("cv", true);
         renderCvSectionsUI();
         Preview.renderCvPreview();
       });
     });
   }
 
-  async function saveDatabaseFromTab(btnId, idleLabel, commitMsg, okMsg, hashRoute = "#archivio") {
+  async function saveDatabaseFromTab(btnId, idleLabel, commitMsg, okMsg, hashRoute = "#archivio", dirtyScope = "") {
     const btn = $(btnId);
     if (!btn) return;
     btn.disabled = true;
-    btn.textContent = "Salvataggio...";
+    btn.textContent = "Pubblicazione...";
     try {
       state.siteConfig = Core.collectSiteConfigFromForm();
       state.cvData.intro_it = $("cv-intro").value.trim();
@@ -1312,6 +1372,7 @@
         Core.utf8ToBase64(archivioContent),
         commitMsg
       );
+      if (dirtyScope) setDirty(dirtyScope, false);
       showToast(okMsg, "ok");
 
       if (Notify) {
@@ -1332,16 +1393,21 @@
 
   /* ================= 8. TAB 5: PIN MAPPAMONDO ================= */
   function renderPinsList() {
-    $("count-pins").textContent = String(state.viaggiPins.length);
+    const countStr = String(state.viaggiPins.length);
+    $("count-pins").textContent = countStr;
+    if ($("m-count-pins")) $("m-count-pins").textContent = countStr;
+
     const wrap = $("pins-list");
     if (!state.viaggiPins.length) {
-      wrap.innerHTML = `<div class="adm-card" style="grid-column:1/-1;text-align:center;color:var(--muted);">Nessun pin salvato in data/viaggi.js.</div>`;
+      wrap.innerHTML = `<div class="adm-card" style="grid-column:1/-1;text-align:center;color:var(--muted);">Nessun luogo salvato sul Mappamondo 3D.</div>`;
       return;
     }
 
     wrap.innerHTML = state.viaggiPins.map((p, idx) => `
       <div class="pin-card">
-        ${p.img ? `<img src="${p.img}" alt="">` : ""}
+        ${p.img
+          ? `<img src="${esc(p.img)}" alt="">`
+          : `<div class="pin-card-placeholder"><span>◎</span><span>Senza copertina</span></div>`}
         <div class="pin-card-body">
           <div style="display:flex;justify-content:space-between;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--muted);">
             <span>${esc(p.data || "")}</span>
@@ -1349,7 +1415,7 @@
           </div>
           <strong style="font-size:0.95rem;">${esc(p.viaggio || p.citta)}</strong>
           <div style="font-size:0.78rem;color:#444;">${esc(p.caption || p.citta || "")}</div>
-          <button type="button" class="adm-btn is-sm is-danger" style="margin-top:6px;" data-del-pin="${idx}">Rimuovi pin</button>
+          <button type="button" class="adm-btn is-sm is-danger" style="margin-top:6px;" data-del-pin="${idx}">Rimuovi luogo</button>
         </div>
       </div>
     `).join("");
@@ -1357,13 +1423,13 @@
     wrap.querySelectorAll("[data-del-pin]").forEach(btn => {
       btn.addEventListener("click", async () => {
         const i = Number(btn.dataset.delPin);
-        if (!confirm("Rimuovere questo pin dal Mappamondo 3D?")) return;
+        if (!confirm("Rimuovere questo luogo dal Mappamondo 3D?")) return;
         state.viaggiPins.splice(i, 1);
         try {
           const viaggiContent = Core.serializeViaggiJS();
           await Core.ghPutFile(Core.DATA_PATHS.viaggi, Core.utf8ToBase64(viaggiContent), "Rimuovi pin dal mappamondo");
           renderPinsList();
-          showToast("Pin rimosso da data/viaggi.js", "ok");
+          showToast("Luogo rimosso dal Mappamondo 3D", "ok");
           if (Notify) {
             Notify.watchDeploy({
               filePath: Core.DATA_PATHS.viaggi,
@@ -1381,6 +1447,7 @@
   /* ================= 9. NAVIGAZIONE TAB & BINDING EVENTI ================= */
   function switchTab(tabId) {
     document.querySelectorAll(".admin-tab").forEach(b => b.classList.toggle("is-active", b.dataset.tab === tabId));
+    document.querySelectorAll("#mobile-bottom-nav .mbn-btn").forEach(b => b.classList.toggle("is-active", b.dataset.tab === tabId));
     document.querySelectorAll(".admin-view").forEach(v => v.classList.toggle("is-active", v.id === `view-${tabId}`));
     if (tabId === "editor") Preview.renderPostPreview(true);
     if (tabId === "posts") renderPostsList();
@@ -1397,6 +1464,85 @@
     document.querySelectorAll(".admin-tab").forEach(btn => {
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
+
+    document.querySelectorAll("#mobile-bottom-nav .mbn-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        switchTab(btn.dataset.tab);
+        window.scrollTo({ top: 0, behavior: "instant" });
+      });
+    });
+
+    document.querySelectorAll(".mobile-ws-bar").forEach(bar => {
+      const targetViewId = bar.dataset.wsTarget;
+      bar.querySelectorAll("[data-ws-pane]").forEach(btn => {
+        btn.addEventListener("click", () => setMobilePane(targetViewId, btn.dataset.wsPane));
+      });
+    });
+
+    const siteSubtabs = $("site-subtabs");
+    if (siteSubtabs) {
+      siteSubtabs.querySelectorAll("[data-site-subtab]").forEach(btn => {
+        btn.addEventListener("click", () => switchSiteSubtab(btn.dataset.siteSubtab));
+      });
+    }
+
+    // Tracking generico modifiche non pubblicate
+    const editorLeft = document.querySelector("#view-editor .ws-left");
+    if (editorLeft) {
+      editorLeft.addEventListener("input", () => setDirty("editor", true));
+      editorLeft.addEventListener("change", () => setDirty("editor", true));
+    }
+    const siteLeft = document.querySelector("#view-site .ws-left");
+    if (siteLeft) {
+      siteLeft.addEventListener("input", () => setDirty("site", true));
+      siteLeft.addEventListener("change", () => setDirty("site", true));
+    }
+    const cvLeft = document.querySelector("#view-cv .ws-left");
+    if (cvLeft) {
+      cvLeft.addEventListener("input", () => setDirty("cv", true));
+      cvLeft.addEventListener("change", () => setDirty("cv", true));
+    }
+
+    // Barra riordino batch in I miei post
+    const btnCancelOrder = $("btn-cancel-order");
+    if (btnCancelOrder) {
+      btnCancelOrder.addEventListener("click", () => {
+        if (postsOrderSnapshot) {
+          state.archivio = postsOrderSnapshot.slice();
+          postsOrderSnapshot = null;
+        }
+        if ($("posts-order-bar")) $("posts-order-bar").classList.add("is-hidden");
+        renderPostsList();
+        showToast("Ordine ripristinato");
+      });
+    }
+    const btnSaveOrder = $("btn-save-order");
+    if (btnSaveOrder) {
+      btnSaveOrder.addEventListener("click", async () => {
+        btnSaveOrder.disabled = true;
+        btnSaveOrder.textContent = "Pubblicazione...";
+        try {
+          const archivioContent = Core.serializeArchivioJS();
+          await Core.ghPutFile(Core.DATA_PATHS.archivio, Core.utf8ToBase64(archivioContent), "Riordina elementi archivio");
+          postsOrderSnapshot = null;
+          if ($("posts-order-bar")) $("posts-order-bar").classList.add("is-hidden");
+          showToast("Nuovo ordine pubblicato!", "ok");
+          if (Notify) {
+            Notify.watchDeploy({
+              filePath: Core.DATA_PATHS.archivio,
+              expectedContent: archivioContent,
+              label: "Nuovo ordine archivio",
+              hashRoute: "#archivio"
+            });
+          }
+        } catch (err) {
+          showToast(err.message || "Errore salvataggio ordine", "error");
+        } finally {
+          btnSaveOrder.disabled = false;
+          btnSaveOrder.textContent = "Pubblica ordine";
+        }
+      });
+    }
 
     $("editor-subtabs").querySelectorAll(".subtab-btn").forEach(btn => {
       btn.addEventListener("click", () => switchEditorSubtab(btn.dataset.subtab));
@@ -1503,11 +1649,12 @@
         if (!chk) return;
         chk.checked = !chk.checked;
         syncCantiereMasterUI();
+        setDirty("site", true);
         setSitePreviewMode("cantiere", true);
         showToast(
           chk.checked
-            ? "Cantiere globale pronto: clicca 'Salva Sito su GitHub' per attivarlo online"
-            : "Cantiere globale spento: clicca 'Salva Sito su GitHub' per riaprire il sito",
+            ? "Cantiere globale pronto: clicca 'Pubblica Sito' per attivarlo online"
+            : "Cantiere globale spento: clicca 'Pubblica Sito' per riaprire il sito",
           chk.checked ? "error" : "ok"
         );
       });
@@ -1551,6 +1698,7 @@
 
     $("btn-add-cv-sec").addEventListener("click", () => {
       state.cvData.sezioni.push({ titolo_it: "Nuova sezione", righe: [{ sinistra: "2026", destra_it: "" }] });
+      setDirty("cv", true);
       renderCvSectionsUI();
       Preview.renderCvPreview();
     });
@@ -1558,20 +1706,22 @@
     $("btn-save-site").addEventListener("click", () => {
       saveDatabaseFromTab(
         "btn-save-site",
-        "Salva Sito su GitHub",
+        "Pubblica Sito",
         "Aggiorna impostazioni Sito, Cantiere, Portfolio e Tassonomia",
-        "Impostazioni Sito salvate su GitHub! Verifica live avviata...",
-        "#archivio"
+        "Impostazioni Sito pubblicate! Verifica live avviata...",
+        "#archivio",
+        "site"
       );
     });
 
     $("btn-save-cv").addEventListener("click", () => {
       saveDatabaseFromTab(
         "btn-save-cv",
-        "Salva CV su GitHub",
+        "Pubblica CV",
         "Aggiorna sezione CV / Info",
-        "Impostazioni CV salvate su GitHub! Verifica live avviata...",
-        "#cv"
+        "Impostazioni CV pubblicate! Verifica live avviata...",
+        "#cv",
+        "cv"
       );
     });
 

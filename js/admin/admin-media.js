@@ -71,6 +71,23 @@
     if ($("videos-count-pill")) $("videos-count-pill").textContent = String((state.videos || []).length);
     if ($("tavole-count-pill")) $("tavole-count-pill").textContent = String((state.tavole || []).length);
     if ($("books-count-pill")) $("books-count-pill").textContent = String((state.books || []).length);
+    if ($("downloads-count-pill")) $("downloads-count-pill").textContent = String((state.downloads || []).length);
+  }
+
+  function syncFoldPanels() {
+    const { state } = getCore();
+    const pairs = [
+      ["fold-videos", (state.videos || []).length > 0],
+      ["fold-tavole", (state.tavole || []).length > 0],
+      ["fold-books", (state.books || []).length > 0],
+      ["panel-downloads", (state.downloads || []).length > 0]
+    ];
+    pairs.forEach(([id, shouldOpen]) => {
+      const el = $(id);
+      if (el && el.tagName === "DETAILS") {
+        el.open = shouldOpen;
+      }
+    });
   }
 
   /* ================= 1. COPERTINA INDIPENDENTE (FOTO O VIDEO) ================= */
@@ -756,6 +773,7 @@
     renderTavoleUI,
     renderBooksUI,
     updateMediaCounts,
+    syncFoldPanels,
     uploadPendingMedia,
     checkFileWeight,
     fileToBase64,

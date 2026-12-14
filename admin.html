@@ -14,18 +14,18 @@
   <link rel="stylesheet" href="css/cantiere.css">
   <link rel="stylesheet" href="css/geko.css?v=2.1">
   <link rel="stylesheet" href="css/media-viewers.css">
-  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin.css?v=3">
 </head>
 <body class="admin-body">
 
-  <!-- TOPBAR (5 TAB) -->
+  <!-- TOPBAR (DESKTOP 5 TAB · MOBILE COMPATTA) -->
   <header class="admin-topbar">
     <a href="index.html#archivio" class="admin-brand-wrap notranslate">
       <span id="admin-brand-logo" aria-label="GIP-ARC"></span>
       <span class="admin-badge">Studio Admin</span>
     </a>
 
-    <nav class="admin-tabs">
+    <nav class="admin-tabs" aria-label="Sezioni Studio Admin">
       <button class="admin-tab is-active" data-tab="editor">Editor Post</button>
       <button class="admin-tab" data-tab="posts">I miei post <span class="tab-pill-count" id="count-posts">0</span></button>
       <button class="admin-tab" data-tab="site">Sito</button>
@@ -34,23 +34,28 @@
     </nav>
 
     <div class="admin-top-actions">
-      <button type="button" class="notify-status-btn" id="btn-notify-toggle" title="Ricevi una notifica sul PC appena GitHub Pages pubblica le modifiche">
+      <button type="button" class="notify-status-btn" id="btn-notify-toggle" title="Ricevi una notifica sul PC appena il sito pubblica le modifiche">
         <span class="notify-dot"></span>
-        <span class="notify-text">Attiva notifiche PC</span>
+        <span class="notify-text">Notifiche PC</span>
       </button>
-      <button type="button" class="gh-status-btn" id="btn-gh-config">
+      <button type="button" class="gh-status-btn" id="btn-gh-config" title="Stato connessione pubblicazione">
         <span class="gh-dot" id="gh-dot"></span>
         <span id="gh-status-text">GitHub</span>
       </button>
-      <a href="index.html?preview=1#archivio" target="_blank" class="btn-black" title="Apre il sito con bypass anteprima (?preview=1)">Apri Sito ↗</a>
+      <a href="index.html?preview=1#archivio" target="_blank" class="btn-black adm-open-site-btn" title="Apre l'anteprima privata del sito">Apri Sito ↗</a>
     </div>
   </header>
 
   <!-- ======================================================================
-       TAB 1: EDITOR POST (WORKSTATION 50/50)
+       TAB 1: EDITOR POST (WORKSTATION 50/50 · MOBILE SWITCHER MODIFICA/ANTEPRIMA)
        ====================================================================== -->
   <section class="admin-view is-active" id="view-editor">
-    <div class="workstation">
+    <div class="mobile-ws-bar" data-ws-target="view-editor">
+      <button type="button" class="mws-btn is-active" data-ws-pane="edit">Modifica</button>
+      <button type="button" class="mws-btn" data-ws-pane="preview">Anteprima Live</button>
+    </div>
+
+    <div class="workstation" data-mobile-pane="edit">
 
       <!-- COLONNA SINISTRA: CONTROLLI SNELLITI IN 3 SOTTO-TAB -->
       <div class="ws-left">
@@ -76,8 +81,8 @@
 
         <!-- Barra Stato & Pubblicazione -->
         <div class="post-action-bar">
-          <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;">
-            <label class="switch-label" title="Se attivo, il post resta salvato ma nascosto dal sito pubblico e dal marquee">
+          <div class="post-action-switches">
+            <label class="switch-label" title="Se attivo, il post resta salvato ma nascosto dal sito pubblico">
               <input type="checkbox" id="p-bozza">
               <span>Bozza</span>
             </label>
@@ -85,17 +90,18 @@
               <input type="checkbox" id="p-in-portfolio">
               <span>Portfolio</span>
             </label>
+            <span class="dirty-pill is-hidden" id="editor-dirty-pill">Modifiche da pubblicare</span>
           </div>
-          <div style="display:flex;gap:8px;align-items:center;">
+          <div class="post-action-btns">
             <span class="adm-card-sub" id="editing-indicator">Nuovo post</span>
-            <button type="button" class="adm-btn is-danger is-sm" id="btn-clear-post">Pulisci campi</button>
-            <button type="button" class="adm-btn is-primary" id="btn-publish-post">Pubblica su GitHub</button>
+            <button type="button" class="adm-btn is-danger is-sm" id="btn-clear-post">Pulisci</button>
+            <button type="button" class="adm-btn is-primary" id="btn-publish-post">Pubblica</button>
           </div>
         </div>
 
         <!-- 3 SOTTO-TAB STICKY -->
         <div class="editor-subtabs" id="editor-subtabs">
-          <button type="button" class="subtab-btn is-active" data-subtab="content">1. Contenuti &amp; Luogo</button>
+          <button type="button" class="subtab-btn is-active" data-subtab="content">1. Contenuti</button>
           <button type="button" class="subtab-btn" data-subtab="style">2. Stile &amp; Layout</button>
           <button type="button" class="subtab-btn" data-subtab="media">3. Media &amp; File <span class="tab-pill-count" id="subtab-media-count">0</span></button>
         </div>
@@ -223,7 +229,7 @@
             <div class="globe-inline-box" id="globe-options-box" data-meta-cats="progetti,viaggi,making">
               <label class="switch-label" style="font-size:0.8rem;">
                 <input type="checkbox" id="p-globe-enabled">
-                <span>Mostra questo luogo sul Mappamondo 3D (aggiorna data/viaggi.js)</span>
+                <span>Mostra questo luogo sul Mappamondo 3D</span>
               </label>
               <div class="field-grid-3 is-hidden" id="globe-coords-row">
                 <div class="field">
@@ -451,94 +457,101 @@
             </div>
           </div>
 
-          <!-- 5.2 VIDEO RENDER / ANIMAZIONI DEDICATE -->
-          <div class="adm-card">
-            <div class="adm-card-head">
+          <!-- 5.2 VIDEO RENDER / ANIMAZIONI DEDICATE (COLLASSABILE) -->
+          <details class="adm-card adm-fold" id="fold-videos">
+            <summary class="adm-fold-summary">
               <div class="adm-card-title">
                 Video Render &amp; Animazioni
                 <span class="tab-pill-count" id="videos-count-pill">0</span>
               </div>
-              <span class="adm-card-sub">Blocco orizzontale 16:9</span>
+              <span class="adm-fold-meta">Blocco 16:9 <span class="adm-fold-chev" aria-hidden="true">▾</span></span>
+            </summary>
+            <div class="adm-fold-body">
+              <div class="dropzone" id="video-dropzone">
+                <div class="dropzone-title">Trascina qui video render (MP4 / WebM)</div>
+                <div class="dropzone-sub">File &gt; 15 MB mostrano avviso peso · Per video pesanti usa un link esterno</div>
+                <input type="file" id="video-file-input" accept="video/*" multiple class="is-hidden">
+              </div>
+
+              <div class="adm-url-row">
+                <input type="text" class="adm-input" id="video-url-input" name="giparc_video_url_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Oppure incolla link diretto video (.mp4 / .webm)...">
+                <button type="button" class="adm-btn" id="btn-add-video-url">+ Aggiungi</button>
+              </div>
+
+              <div id="videos-list" style="display:flex;flex-direction:column;gap:8px;"></div>
             </div>
+          </details>
 
-            <div class="dropzone" id="video-dropzone">
-              <div class="dropzone-title">Trascina qui video render (MP4 / WebM)</div>
-              <div class="dropzone-sub">File &gt; 15 MB mostrano avviso peso · Per video pesanti usa URL esterno</div>
-              <input type="file" id="video-file-input" accept="video/*" multiple class="is-hidden">
-            </div>
-
-            <div style="display:flex;gap:8px;">
-              <input type="text" class="adm-input" id="video-url-input" name="giparc_video_url_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Oppure incolla URL diretto video render (.mp4 / .webm)...">
-              <button type="button" class="adm-btn" id="btn-add-video-url">+ Aggiungi</button>
-            </div>
-
-            <div id="videos-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-          </div>
-
-          <!-- 5.4 TAVOLE TECNICHE (A3–A0 CON ZOOM & PAN) -->
-          <div class="adm-card">
-            <div class="adm-card-head">
+          <!-- 5.4 TAVOLE TECNICHE (A3–A0 CON ZOOM & PAN · COLLASSABILE) -->
+          <details class="adm-card adm-fold" id="fold-tavole">
+            <summary class="adm-fold-summary">
               <div class="adm-card-title">
                 Tavole (A3–A0 · Zoom &amp; Pan)
                 <span class="tab-pill-count" id="tavole-count-pill">0</span>
               </div>
-              <span class="adm-card-sub">Hi-res JPG/PNG o PDF rasterizzati</span>
+              <span class="adm-fold-meta">JPG, PNG o PDF <span class="adm-fold-chev" aria-hidden="true">▾</span></span>
+            </summary>
+            <div class="adm-fold-body">
+              <div class="dropzone" id="tavole-dropzone">
+                <div class="dropzone-title">Trascina qui Tavole (immagini alta risoluzione o PDF)</div>
+                <div class="dropzone-sub">I PDF vengono convertiti automaticamente in tavole nitide pronte per Zoom &amp; Pan</div>
+                <input type="file" id="tavole-file-input" accept="image/*,application/pdf" multiple class="is-hidden">
+              </div>
+
+              <div class="adm-url-row">
+                <input type="text" class="adm-input" id="tavola-url-input" name="giparc_tavola_url_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Oppure incolla link diretto immagine tavola...">
+                <button type="button" class="adm-btn" id="btn-add-tavola-url">+ Aggiungi</button>
+              </div>
+
+              <div id="tavole-list" style="display:flex;flex-direction:column;gap:8px;"></div>
             </div>
+          </details>
 
-            <div class="dropzone" id="tavole-dropzone">
-              <div class="dropzone-title">Trascina qui Tavole (immagini hi-res o PDF)</div>
-              <div class="dropzone-sub">I PDF vengono convertiti nel browser in tavole nitide pronte per Zoom &amp; Pan fullscreen</div>
-              <input type="file" id="tavole-file-input" accept="image/*,application/pdf" multiple class="is-hidden">
-            </div>
-
-            <div style="display:flex;gap:8px;">
-              <input type="text" class="adm-input" id="tavola-url-input" name="giparc_tavola_url_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Oppure incolla URL immagine tavola ad alta risoluzione...">
-              <button type="button" class="adm-btn" id="btn-add-tavola-url">+ Aggiungi</button>
-            </div>
-
-            <div id="tavole-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-          </div>
-
-          <!-- 5.5 BOOK SFOGLIABILE (PDF.JS — FORMATI MISTI, 100+ PAGINE) -->
-          <div class="adm-card">
-            <div class="adm-card-head">
+          <!-- 5.5 BOOK SFOGLIABILE (PDF · FORMATI MISTI · COLLASSABILE) -->
+          <details class="adm-card adm-fold" id="fold-books">
+            <summary class="adm-fold-summary">
               <div class="adm-card-title">
                 Book Sfogliabile (PDF)
                 <span class="tab-pill-count" id="books-count-pill">0</span>
               </div>
-              <span class="adm-card-sub">Lettore pdf.js · A3 / A4 / Formati misti</span>
+              <span class="adm-fold-meta">A3 / A4 / Misti <span class="adm-fold-chev" aria-hidden="true">▾</span></span>
+            </summary>
+            <div class="adm-fold-body">
+              <div class="dropzone" id="book-dropzone">
+                <div class="dropzone-title">Trascina qui il PDF del Book o Dossier</div>
+                <div class="dropzone-sub">Sfogliabile pagina per pagina (anche 100+ pagine e formati misti) · Per PDF &gt; 24 MB usa un link diretto</div>
+                <input type="file" id="book-file-input" accept="application/pdf" multiple class="is-hidden">
+              </div>
+
+              <div class="adm-url-row">
+                <input type="text" class="adm-input" id="book-url-input" name="giparc_book_url_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Oppure incolla link diretto al PDF...">
+                <button type="button" class="adm-btn" id="btn-add-book-url">+ Aggiungi</button>
+              </div>
+
+              <div id="books-list" style="display:flex;flex-direction:column;gap:8px;"></div>
             </div>
+          </details>
 
-            <div class="dropzone" id="book-dropzone">
-              <div class="dropzone-title">Trascina qui il PDF del Book / Dossier</div>
-              <div class="dropzone-sub">Render pagina per pagina on-demand (anche 100+ pagine e formati misti) · Per PDF &gt; 24 MB usa URL esterno</div>
-              <input type="file" id="book-file-input" accept="application/pdf" multiple class="is-hidden">
+          <details class="adm-card adm-fold" id="panel-downloads">
+            <summary class="adm-fold-summary">
+              <div class="adm-card-title">
+                Materiali &amp; Download
+                <span class="tab-pill-count" id="downloads-count-pill">0</span>
+              </div>
+              <span class="adm-fold-meta">PDF · CAD · Drive <span class="adm-fold-chev" aria-hidden="true">▾</span></span>
+            </summary>
+            <div class="adm-fold-body">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <label class="adm-btn" style="cursor:pointer;">
+                  Carica file
+                  <input type="file" id="dl-file-input" multiple class="is-hidden">
+                </label>
+                <button type="button" class="adm-btn" id="btn-add-dl-manual">+ Link esterno / Drive</button>
+              </div>
+
+              <div id="dl-list" style="display:flex;flex-direction:column;gap:8px;"></div>
             </div>
-
-            <div style="display:flex;gap:8px;">
-              <input type="text" class="adm-input" id="book-url-input" name="giparc_book_url_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Oppure incolla URL diretto PDF (es. Cloudflare R2 / repo)...">
-              <button type="button" class="adm-btn" id="btn-add-book-url">+ Aggiungi</button>
-            </div>
-
-            <div id="books-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-          </div>
-
-          <div class="adm-card" id="panel-downloads">
-            <div class="adm-card-head">
-              <div class="adm-card-title">Materiali &amp; Download</div>
-              <span class="adm-card-sub">PDF · 3MF · DXF · 3DM · Drive</span>
-            </div>
-
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <label class="adm-btn" style="cursor:pointer;">
-                Carica file su GitHub
-                <input type="file" id="dl-file-input" multiple class="is-hidden">
-              </label>
-              <button type="button" class="adm-btn" id="btn-add-dl-manual">+ Link esterno / Drive</button>
-            </div>
-
-            <div id="dl-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-          </div>
+          </details>
 
           <div class="adm-card is-hidden" id="panel-lab-extra">
             <div class="adm-card-head">
@@ -594,9 +607,9 @@
   <section class="admin-view" id="view-posts">
     <div class="page-container">
       <div class="list-toolbar">
-        <div style="display:flex;gap:10px;align-items:center;flex:1;min-width:240px;">
-          <input type="text" class="adm-input" id="posts-search" name="giparc_posts_search_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Cerca tra i tuoi post..." style="max-width:340px;">
-          <select class="adm-select" id="posts-filter-status" style="width:auto;">
+        <div class="list-toolbar-filters">
+          <input type="text" class="adm-input" id="posts-search" name="giparc_posts_search_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Cerca tra i tuoi post...">
+          <select class="adm-select" id="posts-filter-status">
             <option value="all">Tutti</option>
             <option value="published">Solo pubblicati</option>
             <option value="draft">Solo bozze</option>
@@ -604,254 +617,292 @@
         </div>
         <button type="button" class="adm-btn is-primary" id="btn-new-from-list">+ Nuovo Post</button>
       </div>
+
+      <!-- Barra discreta visibile solo dopo aver riordinato con ↑ / ↓ -->
+      <div class="posts-order-bar is-hidden" id="posts-order-bar">
+        <div class="posts-order-msg">
+          <span class="dirty-dot" aria-hidden="true"></span>
+          <span>Ordine modificato — pubblica per aggiornarlo sul sito</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="adm-btn is-sm" id="btn-cancel-order">Annulla</button>
+          <button type="button" class="adm-btn is-primary is-sm" id="btn-save-order">Pubblica nuovo ordine</button>
+        </div>
+      </div>
+
       <div class="posts-table" id="posts-list"></div>
     </div>
   </section>
 
   <!-- ======================================================================
-       TAB 3: SITO (CANTIERE, HOME, NAVBAR, IN EVIDENZA, PORTFOLIO & TASSONOMIA)
+       TAB 3: SITO (5 SOTTO-TAB ORDINATE + ANTEPRIMA LIVE)
        ====================================================================== -->
   <section class="admin-view" id="view-site">
-    <div class="workstation">
+    <div class="mobile-ws-bar" data-ws-target="view-site">
+      <button type="button" class="mws-btn is-active" data-ws-pane="edit">Modifica</button>
+      <button type="button" class="mws-btn" data-ws-pane="preview">Anteprima Live</button>
+    </div>
+
+    <div class="workstation" data-mobile-pane="edit">
 
       <div class="ws-left">
         <div class="post-action-bar">
-          <div>
-            <strong style="font-size:0.9rem;">Impostazioni Sito, Cantiere, Portfolio &amp; Tassonomia</strong>
-            <div class="adm-card-sub">Anteprima reale a destra</div>
+          <div style="min-width:0;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong style="font-size:0.9rem;">Impostazioni Sito</strong>
+              <span class="dirty-pill is-hidden" id="site-dirty-pill">Modifiche da pubblicare</span>
+            </div>
+            <div class="adm-card-sub">Scegli una sezione · tutte le modifiche si salvano insieme</div>
           </div>
-          <button type="button" class="adm-btn is-primary" id="btn-save-site">Salva Sito su GitHub</button>
+          <button type="button" class="adm-btn is-primary" id="btn-save-site">Salva Sito</button>
         </div>
 
-        <!-- 0. Modalità Cantiere (Pulsante Rosso Globale + Singole Sezioni) -->
-        <div class="adm-card">
-          <div class="adm-card-head">
-            <div class="adm-card-title">0. Modalità Cantiere &amp; Stato Sezioni</div>
-            <span class="adm-card-sub">Bypass tuo: ?preview=1</span>
-          </div>
+        <!-- 5 SOTTO-TAB STICKY (ZERO SCROLL INFINITO, 100% FEATURE INTATTE) -->
+        <div class="site-subtabs" id="site-subtabs" role="tablist">
+          <button type="button" class="subtab-btn is-active" data-site-subtab="identity">Identità &amp; Menu</button>
+          <button type="button" class="subtab-btn" data-site-subtab="home">Home &amp; Portfolio</button>
+          <button type="button" class="subtab-btn" data-site-subtab="taxonomy">Categorie &amp; Tag</button>
+          <button type="button" class="subtab-btn" data-site-subtab="cantiere">Cantiere</button>
+          <button type="button" class="subtab-btn" data-site-subtab="geko">Geko</button>
+        </div>
 
-          <input type="checkbox" id="s-cantiere-global" class="is-hidden">
-
-          <div class="cantiere-master-box" id="cantiere-master-box">
-            <div class="cantiere-master-head">
-              <div>
-                <div class="cantiere-master-status" id="cantiere-master-status">Sito pubblico online</div>
-                <div style="font-size:0.75rem;color:#555;margin-top:2px;">Blocca l'intero sito pubblico (Home + Mappamondo) con schermata lavori in corso.</div>
-              </div>
-              <button type="button" class="cantiere-master-btn" id="btn-toggle-cantiere-global">Metti sito in Cantiere</button>
+        <!-- === SOTTO-TAB 1: IDENTITÀ & MENU === -->
+        <div class="site-subpane is-active" id="site-subpane-identity">
+          <div class="adm-card">
+            <div class="adm-card-head">
+              <div class="adm-card-title">Identità, Hero &amp; Footer</div>
+              <span class="adm-card-sub">Testi principali</span>
             </div>
 
             <div class="field-grid-2">
               <div class="field">
-                <label for="s-cantiere-title">Titolo schermata cantiere</label>
-                <input type="text" class="adm-input" id="s-cantiere-title" name="giparc_cnt_title_nf" autocomplete="new-password" data-lpignore="true" placeholder="Sito in cantiere.">
+                <label for="s-nome">Nome completo</label>
+                <input type="text" class="adm-input" id="s-nome" name="giparc_site_name_nf" autocomplete="new-password" data-lpignore="true" placeholder="Giacomo Parravicini">
               </div>
               <div class="field">
-                <label for="s-cantiere-eta">Ritorno stimato (opzionale)</label>
-                <input type="text" class="adm-input" id="s-cantiere-eta" name="giparc_cnt_eta_nf" autocomplete="new-password" data-lpignore="true" placeholder="Es. Gennaio 2027 · A breve">
+                <label for="s-citta">Città (opzionale)</label>
+                <input type="text" class="adm-input" id="s-citta" name="giparc_site_city_nf" autocomplete="new-password" data-lpignore="true" placeholder="Bruxelles / Como">
               </div>
             </div>
 
             <div class="field">
-              <label for="s-cantiere-message">Messaggio visitatori</label>
-              <textarea class="adm-textarea" id="s-cantiere-message" rows="2" autocomplete="off" data-lpignore="true" placeholder="Sto aggiornando l'archivio e preparando nuovi contenuti..."></textarea>
+              <label for="s-hero-eyebrow">Occhiello sopra il testo introduttivo</label>
+              <input type="text" class="adm-input" id="s-hero-eyebrow" name="giparc_site_eyebrow_nf" autocomplete="new-password" data-lpignore="true" placeholder="BY GIACOMO PARRAVICINI — ARCHIVE & PLAYGROUND">
+            </div>
+
+            <div class="field">
+              <label for="s-intro">Testo introduttivo Hero (accanto a GIP-ARC)</label>
+              <textarea class="adm-textarea" id="s-intro" rows="4" autocomplete="off" data-lpignore="true"></textarea>
+            </div>
+
+            <div class="field-grid-2">
+              <div class="field">
+                <label for="s-footer-left">Footer sinistra</label>
+                <input type="text" class="adm-input" id="s-footer-left" name="giparc_footer_l_nf" autocomplete="new-password" data-lpignore="true" placeholder="© 2026 Giacomo Parravicini">
+              </div>
+              <div class="field">
+                <label for="s-footer-right">Footer destra</label>
+                <input type="text" class="adm-input" id="s-footer-right" name="giparc_footer_r_nf" autocomplete="new-password" data-lpignore="true" placeholder="GIP-ARC — Archive & Playground">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="s-email">Email contatto (usata anche in Cantiere e CV WIP)</label>
+              <input type="email" class="adm-input" id="s-email" name="giparc_site_email_nf" autocomplete="new-password" data-lpignore="true" placeholder="nome@dominio.com">
             </div>
           </div>
 
-          <div class="field">
-            <label>Controllo singole sezioni / categorie</label>
-            <div class="cantiere-sec-list" id="cantiere-sections-list"></div>
-          </div>
-        </div>
+          <div class="adm-card">
+            <div class="adm-card-head">
+              <div class="adm-card-title">Voci Barra di Navigazione</div>
+              <span class="adm-card-sub">Menu in alto</span>
+            </div>
 
-        <!-- 1. Identità, Eyebrow & Footer -->
-        <div class="adm-card">
-          <div class="adm-card-head">
-            <div class="adm-card-title">1. Identità, Hero &amp; Footer</div>
-            <span class="adm-card-sub">Testi principali</span>
-          </div>
-
-          <div class="field-grid-2">
-            <div class="field">
-              <label for="s-nome">Nome completo</label>
-              <input type="text" class="adm-input" id="s-nome" name="giparc_site_name_nf" autocomplete="new-password" data-lpignore="true" placeholder="Giacomo Parravicini">
+            <div class="field-grid-3">
+              <div class="field">
+                <label for="s-nav-archivio">Archivio (Home)</label>
+                <input type="text" class="adm-input" id="s-nav-archivio" autocomplete="off" placeholder="Archivio">
+              </div>
+              <div class="field">
+                <label for="s-nav-progetti">Progetti</label>
+                <input type="text" class="adm-input" id="s-nav-progetti" autocomplete="off" placeholder="Progetti">
+              </div>
+              <div class="field">
+                <label for="s-nav-viaggi">Viaggi</label>
+                <input type="text" class="adm-input" id="s-nav-viaggi" autocomplete="off" placeholder="Viaggi">
+              </div>
             </div>
-            <div class="field">
-              <label for="s-citta">Città (opzionale)</label>
-              <input type="text" class="adm-input" id="s-citta" name="giparc_site_city_nf" autocomplete="new-password" data-lpignore="true" placeholder="Bruxelles / Como">
+            <div class="field-grid-3">
+              <div class="field">
+                <label for="s-nav-making">Making</label>
+                <input type="text" class="adm-input" id="s-nav-making" autocomplete="off" placeholder="Making">
+              </div>
+              <div class="field">
+                <label for="s-nav-coding">Coding</label>
+                <input type="text" class="adm-input" id="s-nav-coding" autocomplete="off" placeholder="Coding">
+              </div>
+              <div class="field">
+                <label for="s-nav-wip">WIP</label>
+                <input type="text" class="adm-input" id="s-nav-wip" autocomplete="off" placeholder="WIP">
+              </div>
             </div>
-          </div>
-
-          <div class="field">
-            <label for="s-hero-eyebrow">Riga Eyebrow sopra il testo Hero</label>
-            <input type="text" class="adm-input" id="s-hero-eyebrow" name="giparc_site_eyebrow_nf" autocomplete="new-password" data-lpignore="true" placeholder="BY GIACOMO PARRAVICINI — ARCHIVE & PLAYGROUND">
-          </div>
-
-          <div class="field">
-            <label for="s-intro">Testo introduttivo Hero (accanto a GIP-ARC)</label>
-            <textarea class="adm-textarea" id="s-intro" rows="4" autocomplete="off" data-lpignore="true"></textarea>
-          </div>
-
-          <div class="field-grid-2">
-            <div class="field">
-              <label for="s-footer-left">Footer sinistra</label>
-              <input type="text" class="adm-input" id="s-footer-left" name="giparc_footer_l_nf" autocomplete="new-password" data-lpignore="true" placeholder="© 2026 Giacomo Parravicini">
-            </div>
-            <div class="field">
-              <label for="s-footer-right">Footer destra</label>
-              <input type="text" class="adm-input" id="s-footer-right" name="giparc_footer_r_nf" autocomplete="new-password" data-lpignore="true" placeholder="GIP-ARC — Archive & Playground">
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="s-email">Email contatto (usata anche in Cantiere e CV WIP)</label>
-            <input type="email" class="adm-input" id="s-email" name="giparc_site_email_nf" autocomplete="new-password" data-lpignore="true" placeholder="nome@dominio.com">
-          </div>
-        </div>
-
-        <!-- 2. Voci Barra di Navigazione -->
-        <div class="adm-card">
-          <div class="adm-card-head">
-            <div class="adm-card-title">2. Voci Barra di Navigazione (Navbar)</div>
-            <span class="adm-card-sub">Header Home &amp; Mappamondo</span>
-          </div>
-
-          <div class="field-grid-3">
-            <div class="field">
-              <label for="s-nav-archivio">Archivio (Home)</label>
-              <input type="text" class="adm-input" id="s-nav-archivio" autocomplete="off" placeholder="Archivio">
-            </div>
-            <div class="field">
-              <label for="s-nav-progetti">Progetti</label>
-              <input type="text" class="adm-input" id="s-nav-progetti" autocomplete="off" placeholder="Progetti">
-            </div>
-            <div class="field">
-              <label for="s-nav-viaggi">Viaggi</label>
-              <input type="text" class="adm-input" id="s-nav-viaggi" autocomplete="off" placeholder="Viaggi">
-            </div>
-          </div>
-          <div class="field-grid-3">
-            <div class="field">
-              <label for="s-nav-making">Making</label>
-              <input type="text" class="adm-input" id="s-nav-making" autocomplete="off" placeholder="Making">
-            </div>
-            <div class="field">
-              <label for="s-nav-coding">Coding</label>
-              <input type="text" class="adm-input" id="s-nav-coding" autocomplete="off" placeholder="Coding">
-            </div>
-            <div class="field">
-              <label for="s-nav-wip">WIP</label>
-              <input type="text" class="adm-input" id="s-nav-wip" autocomplete="off" placeholder="WIP">
-            </div>
-          </div>
-          <div class="field-grid-2">
-            <div class="field">
-              <label for="s-nav-portfolio">Portfolio</label>
-              <input type="text" class="adm-input" id="s-nav-portfolio" autocomplete="off" placeholder="Portfolio">
-            </div>
-            <div class="field">
-              <label for="s-nav-cv">Pulsante destra</label>
-              <input type="text" class="adm-input" id="s-nav-cv" autocomplete="off" placeholder="CV / Info">
+            <div class="field-grid-2">
+              <div class="field">
+                <label for="s-nav-portfolio">Portfolio</label>
+                <input type="text" class="adm-input" id="s-nav-portfolio" autocomplete="off" placeholder="Portfolio">
+              </div>
+              <div class="field">
+                <label for="s-nav-cv">Pulsante destra</label>
+                <input type="text" class="adm-input" id="s-nav-cv" autocomplete="off" placeholder="CV / Info">
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- 3. Blocco "In Evidenza" -->
-        <div class="adm-card">
-          <div class="adm-card-head">
-            <div class="adm-card-title">3. Blocco "In Evidenza"</div>
-            <span class="adm-card-sub">Personalizzazione completa</span>
+        <!-- === SOTTO-TAB 2: HOME & PORTFOLIO === -->
+        <div class="site-subpane" id="site-subpane-home">
+          <div class="adm-card">
+            <div class="adm-card-head">
+              <div class="adm-card-title">Blocco "In Evidenza"</div>
+              <span class="adm-card-sub">Copertina Home</span>
+            </div>
+
+            <div class="field-grid-2">
+              <div class="field">
+                <label for="s-feat-id">Progetto in evidenza</label>
+                <select class="adm-select" id="s-feat-id"></select>
+              </div>
+              <div class="field">
+                <label for="s-feat-label">Etichetta badge</label>
+                <input type="text" class="adm-input" id="s-feat-label" autocomplete="off" placeholder="In evidenza">
+              </div>
+            </div>
+
+            <div class="field-grid-2">
+              <div class="field">
+                <label for="s-feat-layout">Layout blocco</label>
+                <select class="adm-select" id="s-feat-layout">
+                  <option value="split-left">Split — Foto a sinistra</option>
+                  <option value="split-right">Split — Foto a destra</option>
+                  <option value="compact">Compatto — Allineato a sinistra</option>
+                  <option value="fullbleed">A tutto schermo — Foto piena</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="s-feat-font">Font titolo</label>
+                <select class="adm-select" id="s-feat-font"></select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Colore sfondo <span class="val-badge" id="s-feat-color-label">celeste</span></label>
+              <div class="color-grid" id="s-feat-color-grid"></div>
+            </div>
+
+            <div class="field-grid-2">
+              <div class="field">
+                <label for="s-feat-ratio">Formato immagine</label>
+                <select class="adm-select" id="s-feat-ratio">
+                  <option value="">16:10 Editoriale (Default)</option>
+                  <option value="16-9">16:9 Panoramico</option>
+                  <option value="4-3">4:3 Classico</option>
+                  <option value="1-1">1:1 Quadrato</option>
+                  <option value="3-4">3:4 Verticale</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="s-feat-height">Altezza blocco <span class="val-badge" id="val-feat-height">390px</span></label>
+                <input type="range" class="adm-range" id="s-feat-height" min="260" max="580" step="10" value="390">
+              </div>
+            </div>
+
+            <label class="switch-label">
+              <input type="checkbox" id="s-feat-abstract" checked>
+              <span>Mostra l'abstract sotto il titolo</span>
+            </label>
           </div>
 
-          <div class="field-grid-2">
-            <div class="field">
-              <label for="s-feat-id">Progetto in evidenza</label>
-              <select class="adm-select" id="s-feat-id"></select>
+          <div class="adm-card">
+            <div class="adm-card-head">
+              <div class="adm-card-title">Sezione Portfolio</div>
+              <span class="adm-card-sub">Selezione curata</span>
             </div>
+
+            <label class="switch-label" style="padding:10px 12px;background:#fafaf8;border:1px solid #e2e2dc;border-radius:10px;">
+              <input type="checkbox" id="s-portfolio-attivo">
+              <span>Attiva pagina Portfolio pubblica (se spento mostra "In allestimento")</span>
+            </label>
+
             <div class="field">
-              <label for="s-feat-label">Etichetta badge</label>
-              <input type="text" class="adm-input" id="s-feat-label" autocomplete="off" placeholder="In evidenza">
+              <label>Progetti inclusi e ordine di visualizzazione</label>
+              <div id="portfolio-manager-list" style="display:flex;flex-direction:column;gap:6px;"></div>
             </div>
           </div>
-
-          <div class="field-grid-2">
-            <div class="field">
-              <label for="s-feat-layout">Layout blocco</label>
-              <select class="adm-select" id="s-feat-layout">
-                <option value="split-left">Split — Foto a sinistra</option>
-                <option value="split-right">Split — Foto a destra</option>
-                <option value="compact">Compatto — Allineato a sinistra</option>
-                <option value="fullbleed">Full-Bleed — Foto a tutto schermo</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="s-feat-font">Font titolo</label>
-              <select class="adm-select" id="s-feat-font"></select>
-            </div>
-          </div>
-
-          <div class="field">
-            <label>Colore sfondo (palette Kanal) <span class="val-badge" id="s-feat-color-label">celeste</span></label>
-            <div class="color-grid" id="s-feat-color-grid"></div>
-          </div>
-
-          <div class="field-grid-2">
-            <div class="field">
-              <label for="s-feat-ratio">Formato immagine</label>
-              <select class="adm-select" id="s-feat-ratio">
-                <option value="">16:10 Editoriale (Default)</option>
-                <option value="16-9">16:9 Panoramico</option>
-                <option value="4-3">4:3 Classico</option>
-                <option value="1-1">1:1 Quadrato</option>
-                <option value="3-4">3:4 Verticale</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="s-feat-height">Altezza blocco <span class="val-badge" id="val-feat-height">390px</span></label>
-              <input type="range" class="adm-range" id="s-feat-height" min="260" max="580" step="10" value="390">
-            </div>
-          </div>
-
-          <label class="switch-label">
-            <input type="checkbox" id="s-feat-abstract" checked>
-            <span>Mostra l'abstract sotto il titolo</span>
-          </label>
         </div>
 
-        <!-- 4. Sezione Portfolio -->
-        <div class="adm-card">
-          <div class="adm-card-head">
-            <div class="adm-card-title">4. Sezione Portfolio</div>
-            <span class="adm-card-sub">Selezione curata</span>
-          </div>
-
-          <label class="switch-label" style="padding:10px 12px;background:#fafaf8;border:1px solid #e2e2dc;border-radius:10px;">
-            <input type="checkbox" id="s-portfolio-attivo">
-            <span>Attiva pagina Portfolio pubblica (se spento mostra "In allestimento")</span>
-          </label>
-
-          <div class="field">
-            <label>Progetti inclusi e ordine di visualizzazione</label>
-            <div id="portfolio-manager-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+        <!-- === SOTTO-TAB 3: CATEGORIE & TAG === -->
+        <div class="site-subpane" id="site-subpane-taxonomy">
+          <div class="adm-card">
+            <div class="adm-card-head">
+              <div class="adm-card-title">Categorie, Sottotipi &amp; Tag</div>
+              <span class="adm-card-sub">Personalizzabile</span>
+            </div>
+            <div id="taxonomy-manager-mount"></div>
           </div>
         </div>
 
-        <!-- 5. Gestore Tassonomia (Categorie, Sottotipi & Tag) -->
-        <div class="adm-card">
-          <div class="adm-card-head">
-            <div class="adm-card-title">5. Gestore Categorie, Sottotipi &amp; Tag</div>
-            <span class="adm-card-sub">Personalizzabile</span>
+        <!-- === SOTTO-TAB 4: CANTIERE === -->
+        <div class="site-subpane" id="site-subpane-cantiere">
+          <div class="adm-card">
+            <div class="adm-card-head">
+              <div class="adm-card-title">Modalità Cantiere &amp; Stato Sezioni</div>
+              <a href="index.html?preview=1#archivio" target="_blank" class="adm-btn is-sm">Anteprima privata ↗</a>
+            </div>
+
+            <input type="checkbox" id="s-cantiere-global" class="is-hidden">
+
+            <div class="cantiere-master-box" id="cantiere-master-box">
+              <div class="cantiere-master-head">
+                <div>
+                  <div class="cantiere-master-status" id="cantiere-master-status">Sito pubblico online</div>
+                  <div style="font-size:0.75rem;color:#555;margin-top:2px;">Blocca l'intero sito pubblico (Home + Mappamondo) con la schermata lavori in corso.</div>
+                </div>
+                <button type="button" class="cantiere-master-btn" id="btn-toggle-cantiere-global">Metti sito in Cantiere</button>
+              </div>
+
+              <div class="field-grid-2">
+                <div class="field">
+                  <label for="s-cantiere-title">Titolo schermata cantiere</label>
+                  <input type="text" class="adm-input" id="s-cantiere-title" name="giparc_cnt_title_nf" autocomplete="new-password" data-lpignore="true" placeholder="Sito in cantiere.">
+                </div>
+                <div class="field">
+                  <label for="s-cantiere-eta">Ritorno stimato (opzionale)</label>
+                  <input type="text" class="adm-input" id="s-cantiere-eta" name="giparc_cnt_eta_nf" autocomplete="new-password" data-lpignore="true" placeholder="Es. Gennaio 2027 · A breve">
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="s-cantiere-message">Messaggio visitatori</label>
+                <textarea class="adm-textarea" id="s-cantiere-message" rows="2" autocomplete="off" data-lpignore="true" placeholder="Sto aggiornando l'archivio e preparando nuovi contenuti..."></textarea>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Controllo singole sezioni / categorie</label>
+              <div class="cantiere-sec-list" id="cantiere-sections-list"></div>
+            </div>
           </div>
-          <div id="taxonomy-manager-mount"></div>
         </div>
 
-        <!-- 6. Identità Geko & Fumetti Easter Egg -->
-        <div class="adm-card">
-          <div class="adm-card-head">
-            <div class="adm-card-title">6. Identità Geko &amp; Fumetti</div>
-            <span class="adm-card-sub">Easter Egg Archivio</span>
+        <!-- === SOTTO-TAB 5: GEKO === -->
+        <div class="site-subpane" id="site-subpane-geko">
+          <div class="adm-card">
+            <div class="adm-card-head">
+              <div class="adm-card-title">Identità Geko &amp; Fumetti</div>
+              <span class="adm-card-sub">Archivio</span>
+            </div>
+            <div id="geko-manager-mount"></div>
           </div>
-          <div id="geko-manager-mount"></div>
         </div>
       </div>
 
@@ -886,15 +937,22 @@
        TAB 4: CV (WORKSTATION 50/50 DEDICATA CON ANTEPRIMA LIVE)
        ====================================================================== -->
   <section class="admin-view" id="view-cv">
-    <div class="workstation">
+    <div class="mobile-ws-bar" data-ws-target="view-cv">
+      <button type="button" class="mws-btn is-active" data-ws-pane="edit">Modifica</button>
+      <button type="button" class="mws-btn" data-ws-pane="preview">Anteprima Live</button>
+    </div>
+    <div class="workstation" data-mobile-pane="edit">
 
       <div class="ws-left">
         <div class="post-action-bar">
           <div>
-            <strong style="font-size:0.9rem;">Gestione Pagina CV / Info</strong>
-            <div class="adm-card-sub">Standby WIP o Pubblico · Anteprima live a destra</div>
+            <strong style="font-size:0.9rem;">Pagina CV / Info</strong>
+            <div class="adm-card-sub">Standby o pubblico · Anteprima live</div>
           </div>
-          <button type="button" class="adm-btn is-primary" id="btn-save-cv">Salva CV su GitHub</button>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="dirty-pill is-hidden" id="cv-dirty-pill"><span class="dirty-dot"></span>Da pubblicare</span>
+            <button type="button" class="adm-btn is-primary" id="btn-save-cv">Pubblica CV</button>
+          </div>
         </div>
 
         <div class="adm-card">
@@ -968,8 +1026,8 @@
     <div class="page-container">
       <div class="list-toolbar">
         <div>
-          <strong style="font-size:0.94rem;">Pin salvati in data/viaggi.js</strong>
-          <div class="adm-card-sub">Si aggiornano in automatico quando pubblichi un viaggio, oppure puoi rimuoverli qui</div>
+          <strong style="font-size:0.94rem;">Luoghi sul Mappamondo 3D</strong>
+          <div class="adm-card-sub">Si aggiornano in automatico quando pubblichi un viaggio, oppure puoi gestirli da qui</div>
         </div>
         <a href="mappamondo.html?preview=1" target="_blank" class="btn-black">Apri Mappamondo 3D ↗</a>
       </div>
@@ -977,16 +1035,50 @@
     </div>
   </section>
 
+  <!-- MOBILE BOTTOM TAB BAR (VISIBILE SOLO SU SMARTPHONE <= 780px) -->
+  <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Navigazione mobile">
+    <button type="button" class="mbn-btn is-active" data-tab="editor">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      <span>Editor</span>
+    </button>
+    <button type="button" class="mbn-btn" data-tab="posts">
+      <span class="mbn-icon-wrap">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="14" y2="13"/></svg>
+        <span class="mbn-badge" id="m-count-posts">0</span>
+      </span>
+      <span>Post</span>
+    </button>
+    <button type="button" class="mbn-btn" data-tab="site">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Sito</span>
+    </button>
+    <button type="button" class="mbn-btn" data-tab="cv">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+      <span>CV</span>
+    </button>
+    <button type="button" class="mbn-btn" data-tab="pins">
+      <span class="mbn-icon-wrap">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <span class="mbn-badge" id="m-count-pins">0</span>
+      </span>
+      <span>Mappa</span>
+    </button>
+  </nav>
+
   <!-- MODAL CONFIGURAZIONE GITHUB -->
   <div class="adm-modal" id="gh-modal">
     <div class="adm-modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="font-size:1.05rem;">Connessione GitHub API</strong>
+        <strong style="font-size:1.05rem;">Connessione GitHub</strong>
         <button type="button" class="adm-btn is-sm" id="btn-close-gh">✕</button>
       </div>
       <div class="field">
         <label for="gh-token">Personal Access Token (ghp_... / github_pat_...)</label>
         <input type="password" class="adm-input" id="gh-token" name="giparc_gh_pat_isolated" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Incolla il tuo token GitHub">
+      </div>
+      <div class="field">
+        <label for="gh-repo">Repository</label>
+        <input type="text" class="adm-input" id="gh-repo" name="giparc_gh_repo_nf" autocomplete="new-password" data-lpignore="true" value="parravicinigiacomo-code.github.io">
       </div>
       <div class="field-grid-2">
         <div class="field">
@@ -994,13 +1086,9 @@
           <input type="text" class="adm-input" id="gh-owner" name="giparc_gh_owner_nf" autocomplete="new-password" data-lpignore="true" value="parravicinigiacomo-code">
         </div>
         <div class="field">
-          <label for="gh-repo">Repository</label>
-          <input type="text" class="adm-input" id="gh-repo" name="giparc_gh_repo_nf" autocomplete="new-password" data-lpignore="true" value="parravicinigiacomo-code.github.io">
+          <label for="gh-branch">Branch</label>
+          <input type="text" class="adm-input" id="gh-branch" name="giparc_gh_branch_nf" autocomplete="new-password" data-lpignore="true" value="main">
         </div>
-      </div>
-      <div class="field">
-        <label for="gh-branch">Branch</label>
-        <input type="text" class="adm-input" id="gh-branch" name="giparc_gh_branch_nf" autocomplete="new-password" data-lpignore="true" value="main">
       </div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
         <button type="button" class="adm-btn" id="btn-test-gh">Testa connessione</button>
@@ -1025,8 +1113,8 @@
   <script src="js/admin/admin-preview.js?v=2"></script>
   <script src="js/admin/admin-taxonomy.js"></script>
   <script src="js/admin/admin-geko.js?v=2"></script>
-  <script src="js/admin/admin-media.js"></script>
+  <script src="js/admin/admin-media.js?v=3"></script>
   <script src="js/admin/admin-notify.js"></script>
-  <script src="js/admin/admin-ui.js"></script>
+  <script src="js/admin/admin-ui.js?v=3"></script>
 </body>
 </html>

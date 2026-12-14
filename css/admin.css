@@ -1424,18 +1424,542 @@ body.admin-body {
   gap: 4px;
 }
 
+/* ================= NUOVI COMPONENTI UX (V3) ================= */
+
+/* Indicatore "Da pubblicare" */
+.dirty-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #fff6dc;
+  border: 1px solid #e0b84c;
+  color: #6f4b00;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dirty-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d98200;
+  flex-shrink: 0;
+}
+
+/* Sotto-tab Sito (5 aree orizzontali) */
+.site-subtabs {
+  position: sticky;
+  top: -16px;
+  z-index: 40;
+  margin: 0 -20px;
+  padding: 10px 20px;
+  background: rgba(244, 244, 242, 0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--adm-border);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  max-width: calc(100% + 40px);
+  min-width: 0;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.site-subtabs::-webkit-scrollbar { display: none; }
+.site-subtabs .subtab-btn {
+  flex: 1 0 auto;
+  padding: 0 11px;
+  white-space: nowrap;
+}
+.site-subpane {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+.site-subpane.is-active { display: flex; }
+
+/* Card Media Collassabili (<details class="adm-card adm-fold">) */
+details.adm-fold {
+  padding: 0;
+  gap: 0;
+}
+details.adm-fold > summary.adm-fold-summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  user-select: none;
+  border-radius: 15px;
+  transition: background 0.14s;
+}
+details.adm-fold > summary.adm-fold-summary::-webkit-details-marker { display: none; }
+details.adm-fold > summary.adm-fold-summary:hover { background: #fafaf8; }
+details.adm-fold[open] > summary.adm-fold-summary {
+  border-bottom: 1px solid #eeeeec;
+  border-radius: 15px 15px 0 0;
+}
+.adm-fold-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.adm-fold-chev {
+  font-size: 0.85rem;
+  color: var(--muted);
+  transition: transform 0.18s ease;
+  display: inline-block;
+}
+details.adm-fold[open] .adm-fold-chev { transform: rotate(90deg); color: var(--ink); }
+.adm-fold-body {
+  padding: 14px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Barra URL + Bottone inline */
+.adm-url-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.adm-url-row .adm-input { flex: 1; min-width: 0; }
+
+/* Toolbar filtri in I miei post */
+.list-toolbar-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1;
+  align-items: center;
+}
+
+/* Barra contestuale riordino post */
+.posts-order-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px 16px;
+  border-radius: 14px;
+  background: #141414;
+  color: #ffffff;
+  border: 1.5px solid #141414;
+}
+.posts-order-bar .adm-btn {
+  background: transparent;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.34);
+}
+.posts-order-bar .adm-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: #ffffff;
+}
+.posts-order-bar .adm-btn.is-primary {
+  background: var(--c-giallo);
+  color: #111111;
+  border-color: var(--c-giallo);
+}
+.posts-order-bar .adm-btn.is-primary:hover {
+  background: #f5d84c;
+}
+
+/* Badge chiari di stato nella lista Post */
+.post-badge-pub {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #e4f5ec;
+  color: #14633a;
+  border: 1px solid #a8dfc1;
+}
+.post-badge-pf {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #141414;
+  color: #ffffff;
+  border: 1px solid #141414;
+}
+
+/* Placeholder uniforme per Pin Mappamondo senza immagine */
+.pin-card-placeholder {
+  width: 100%;
+  height: 140px;
+  background: linear-gradient(135deg, #f2f2ee 0%, #e7e7e1 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #777772;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  border-bottom: 1px solid #e6e6e0;
+}
+
+/* Mobile Switcher Modifica / Anteprima Live (nascosto su desktop) */
+.mobile-ws-bar {
+  display: none;
+}
+
+/* Mobile Bottom Tab Bar (nascosta su desktop) */
+.mobile-bottom-nav {
+  display: none;
+}
+
+/* ================= POLISH LAPTOP 13" (<= 1380px) ================= */
+@media (max-width: 1380px) {
+  .preview-bar {
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .preview-bar .seg-btn {
+    padding: 4px 8px;
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+  .zoom-pill {
+    white-space: nowrap;
+    padding: 3px 6px;
+    font-size: 0.68rem;
+  }
+  .admin-topbar {
+    padding: 0 14px;
+    gap: 10px;
+  }
+  .admin-tab {
+    padding: 0 9px;
+    font-size: 0.82rem;
+  }
+}
+
+/* ================= TABLET / SCHERMI MEDI (<= 1080px) ================= */
 @media (max-width: 1080px) {
+  .mobile-ws-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    position: sticky;
+    top: 58px;
+    z-index: 120;
+    padding: 8px 14px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--adm-border);
+  }
+  .mws-btn {
+    min-height: 40px;
+    border-radius: 10px;
+    border: 1px solid #d4d4cf;
+    background: #f4f4f2;
+    color: #555555;
+    font-family: "DM Sans", sans-serif;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .mws-btn.is-active {
+    background: var(--ink);
+    color: #ffffff;
+    border-color: var(--ink);
+  }
+
   .workstation {
     grid-template-columns: 1fr;
     height: auto;
     overflow: visible;
   }
-  .ws-left { height: auto; border-right: none; border-bottom: 1px solid var(--adm-border); }
-  .ws-right { height: 70vh; }
+  .workstation[data-mobile-pane="edit"] .ws-right { display: none; }
+  .workstation[data-mobile-pane="preview"] .ws-left { display: none; }
+  .workstation[data-mobile-pane="preview"] .ws-right {
+    display: flex;
+    height: calc(100dvh - 116px);
+    min-height: 460px;
+  }
+
+  .ws-left {
+    height: auto;
+    overflow: visible;
+    border-right: none;
+    padding: 14px 16px 40px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .ws-right {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .editor-subtabs,
+  .site-subtabs {
+    position: static;
+    margin: 0;
+    padding: 0 0 2px;
+    max-width: 100%;
+    background: transparent;
+    backdrop-filter: none;
+    border-bottom: none;
+  }
   .mode-grid { grid-template-columns: repeat(2, 1fr); }
   .cantiere-sec-list { grid-template-columns: 1fr; }
-  .rte-toolbar { top: 0; }
+  .rte-toolbar { top: 114px; }
   .adm-cover-card { grid-template-columns: 1fr; }
   .adm-media-row { grid-template-columns: 70px 1fr auto; }
   .adm-media-thumb { width: 70px; height: 52px; }
+}
+
+/* ================= SMARTPHONE FIRST-CLASS (<= 780px) ================= */
+@media (max-width: 780px) {
+  body.admin-body {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .admin-topbar {
+    height: 54px;
+    padding: 0 12px;
+    gap: 8px;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .admin-tabs { display: none; }
+  .notify-status-btn { display: none; }
+  .admin-badge { display: none; }
+  .admin-brand-wrap .giparc-logo { height: 15px; }
+
+  .admin-top-actions { gap: 6px; }
+  .gh-status-btn {
+    min-height: 36px;
+    height: 36px;
+    padding: 0 9px;
+    font-size: 0.72rem;
+  }
+  .adm-open-site-btn {
+    min-height: 36px !important;
+    height: 36px !important;
+    padding: 0 10px !important;
+    font-size: 0.74rem !important;
+  }
+
+  .mobile-ws-bar {
+    top: 54px;
+    padding: 8px 12px;
+  }
+  .mws-btn { min-height: 44px; }
+  .workstation[data-mobile-pane="preview"] .ws-right {
+    height: calc(100dvh - 180px);
+  }
+
+  .ws-left { padding: 12px 12px 28px; }
+  .adm-card { padding: 14px; border-radius: 14px; }
+  details.adm-fold > summary.adm-fold-summary { padding: 14px; min-height: 48px; }
+  .adm-fold-body { padding: 12px 14px 14px; }
+
+  /* Anti-zoom iOS Safari: input/select/textarea >= 16px */
+  .adm-input,
+  .adm-select,
+  .adm-textarea {
+    font-size: 16px;
+    min-height: 44px;
+    padding: 10px 12px;
+  }
+  .adm-textarea { min-height: 88px; }
+
+  /* Touch targets >= 44px */
+  .adm-btn { min-height: 44px; padding: 0 14px; font-size: 0.84rem; }
+  .adm-btn.is-sm { min-height: 40px; padding: 0 11px; font-size: 0.78rem; }
+  .subtab-btn { min-height: 44px; font-size: 0.8rem; }
+  .mode-btn { min-height: 44px; padding: 10px 8px; }
+  .layout-opt { min-height: 64px; }
+  .swatch-btn { height: 38px; }
+  .color-grid { grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .rte-btn { min-height: 38px; min-width: 36px; }
+  .rte-toolbar { top: 110px; }
+
+  /* Preview bar compatta su mobile */
+  .preview-bar {
+    height: auto;
+    padding: 8px 10px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .preview-stage { padding: 10px; }
+
+  /* Pagina Lista Post & Pin */
+  .page-container { padding: 12px 12px 28px; gap: 12px; }
+  .list-toolbar {
+    padding: 12px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .list-toolbar-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .list-toolbar-filters .adm-input,
+  .list-toolbar-filters .adm-select {
+    max-width: none !important;
+    width: 100%;
+  }
+  .list-toolbar .adm-btn,
+  .list-toolbar .btn-black {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  /* Post Row Mobile: Card 2 righe pulite, zero sovrapposizioni */
+  .post-row {
+    grid-template-columns: 12px 56px 1fr;
+    grid-template-areas:
+      "dot thumb info"
+      "actions actions actions";
+    gap: 10px;
+    padding: 12px;
+  }
+  .post-row-dot { grid-area: dot; align-self: center; }
+  .post-row-thumb { grid-area: thumb; width: 56px; height: 42px; }
+  .post-row > div:nth-child(3) { grid-area: info; min-width: 0; }
+  .post-row-title { font-size: 0.92rem; line-height: 1.25; }
+  .post-row-meta { font-size: 0.72rem; word-break: break-word; }
+  .post-row-actions {
+    grid-area: actions;
+    display: grid;
+    grid-template-columns: 44px 44px 1fr auto;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid #efefeb;
+  }
+  .post-row-actions .adm-btn {
+    min-height: 44px;
+    padding: 0 10px;
+    justify-content: center;
+  }
+
+  .posts-order-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .posts-order-bar > div:last-child {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .post-action-bar {
+    padding: 12px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .post-action-bar > div {
+    justify-content: space-between;
+  }
+
+  .adm-url-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pins-grid { grid-template-columns: 1fr; }
+
+  /* Toast sopra la bottom nav */
+  .admin-toast {
+    left: 12px;
+    right: 12px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    max-width: none;
+  }
+
+  /* Bottom Tab Bar stile Apple HIG */
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 350;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--adm-border);
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  .mbn-btn {
+    border: none;
+    background: transparent;
+    min-height: 52px;
+    padding: 4px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: #777772;
+    font-family: "DM Sans", sans-serif;
+    font-size: 0.66rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 10px;
+    transition: color 0.14s, background 0.14s;
+  }
+  .mbn-btn.is-active {
+    color: var(--ink);
+    font-weight: 700;
+    background: rgba(15, 15, 15, 0.06);
+  }
+  .mbn-icon-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .mbn-badge {
+    position: absolute;
+    top: -4px;
+    right: -10px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #141414;
+    color: #ffffff;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.58rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .field-grid-2,
+  .field-grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .editor-subtabs {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+  .editor-subtabs .subtab-btn {
+    padding: 0 4px;
+    font-size: 0.74rem;
+  }
 }
