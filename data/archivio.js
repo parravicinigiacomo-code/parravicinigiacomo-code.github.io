@@ -139,9 +139,25 @@ var SITE_CONFIG = {
       {
         "type": "text",
         "value": "Render al 99%..."
+      },
+      {
+        "type": "vector",
+        "value": "spark"
+      },
+      {
+        "type": "text",
+        "value": "Ciao a tutti, benvenuti"
+      },
+      {
+        "type": "text",
+        "value": "Voglia di fare casino"
+      },
+      {
+        "type": "text",
+        "value": "Vai in Erasmus!"
       }
     ],
-    "defaultMood": "auto"
+    "defaultMood": "curioso"
   },
   "portfolioAttivo": false,
   "cantiere": {
@@ -238,7 +254,7 @@ var CV_DATA = {
       ]
     }
   ],
-  "pdfUrl": "#",
+  "pdfUrl": "",
   "pdfData": "12.2026",
   "pdfPeso": "PDF"
 };
