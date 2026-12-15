@@ -285,7 +285,7 @@ var CV_DATA = {
 var ARCHIVIO = [
   {
     "id": "aubecq-3-0-ldsg",
-    "bozza": true,
+    "bozza": false,
     "titolo": "Aubecq 3.0",
     "nonTradurreTitolo": false,
     "sottotitolo": "pietra - horta - art noveau - heritage",
