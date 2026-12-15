@@ -8,14 +8,13 @@ var SITE_CONFIG = {
   "footerRight": "GIP-ARC — Archive & Playground",
   "navLabels": {
     "archivio": "Archivio",
-    "wip": "Quaderno / WIP",
+    "wip": "WIP",
     "portfolio": "Portfolio",
     "cv": "CV / Info",
     "progetti": "Progetti",
     "viaggi": "Viaggi",
     "making": "Making",
-    "coding": "Coding",
-    "hello": "Hello"
+    "coding": "Coding"
   },
   "intro_it": "Archivio aperto di progetti universitari, sperimentazioni digitali, appunti work-in-progress e fotografie di viaggio senza limiti di formato. Obbiettivo: lavagna pubblica di progetti finiti o lasciati a metà, senza aspettative o pretese.",
   "intro_en": "Open personal archive of university architecture projects, digital experiments, work-in-progress notes, and uncropped travel photography.",
@@ -76,15 +75,6 @@ var SITE_CONFIG = {
         "Plugin CAD",
         "Interfacce",
         "AI e Dati"
-      ]
-    },
-    {
-      "key": "hello",
-      "label": "Hello",
-      "subtypes": [
-        "Personale",
-        "Universitario",
-        "Professionale"
       ]
     }
   ],
