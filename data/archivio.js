@@ -399,48 +399,5 @@ var ARCHIVIO = [
     ],
     "demoUrl": "",
     "codice": ""
-  },
-  {
-    "id": "amsterdam-25a6",
-    "anno": "2026",
-    "data": "11.2026",
-    "tipo": "Viaggio",
-    "tema": "Architettura",
-    "stato": "Completato",
-    "luogo": "Amsterdam",
-    "strumenti": "",
-    "colore": "blu",
-    "layout": "hero",
-    "stileTitolo": "italic-light",
-    "animazione": "none",
-    "formatoCopertina": "auto",
-    "contrastoFoto": "light",
-    "altezzaFascia": 440,
-    "scalaTitolo": 1,
-    "dimCopertina": 220,
-    "titolo": "Amsterdam",
-    "sottotitolo": "Moderno - sull'acqua - mozzafiato",
-    "abstract": "Seconda volta ad Amsterdam, questa volta però le aspettative erano molto più alte. Altra città (oltre a Rotterdam) che ogni studente di architettura dovrebbe visitare.",
-    "testoHtml": "<p><br></p>",
-    "testo": [],
-    "demoUrl": "",
-    "codice": "",
-    "copertina": "img/posts/amsterdam-25a6/01.jpg",
-    "didascaliaCopertina": "Amsterdam",
-    "galleria": [
-      {
-        "url": "img/posts/amsterdam-25a6/01.jpg",
-        "caption": "Amsterdam",
-        "lat": null,
-        "lng": null
-      },
-      {
-        "url": "img/posts/amsterdam-25a6/02.jpg",
-        "caption": "Amsterdam",
-        "lat": 52.38079,
-        "lng": 4.89641
-      }
-    ],
-    "downloads": []
   }
 ];
