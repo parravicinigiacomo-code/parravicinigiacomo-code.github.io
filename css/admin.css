@@ -361,6 +361,13 @@ body.admin-body {
   transform-origin: 0 0;
   background: #ffffff;
   color: var(--ink);
+  line-height: 0;
+}
+.preview-iframe {
+  border: 0;
+  display: block;
+  transform-origin: 0 0;
+  background: #ffffff;
   will-change: transform;
 }
 .preview-viewport a,
@@ -553,10 +560,10 @@ body.admin-body {
   font-weight: 600;
 }
 
-/* Preset rapidi (solo in creazione nuovo post) */
+/* Preset rapidi (solo in creazione nuovo post, dinamici in base alle categorie) */
 .mode-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
   gap: 8px;
 }
 .mode-btn {
@@ -1054,13 +1061,18 @@ body.admin-body {
   position: fixed;
   inset: 0;
   z-index: 650;
+  display: block;
   border: none;
   border-radius: 0;
   background: #f6f6f3;
   overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 72px;
 }
 .rte-wrap.is-fullscreen .rte-toolbar {
+  position: sticky;
   top: 0;
+  z-index: 40;
   border-radius: 0;
   justify-content: center;
   padding: 10px 20px;
@@ -1068,6 +1080,10 @@ body.admin-body {
   backdrop-filter: blur(8px);
 }
 .rte-wrap.is-fullscreen .rte-editor {
+  display: block;
+  height: auto;
+  min-height: calc(100dvh - 140px);
+  overflow: visible;
   background: #ffffff;
   border: 1px solid #e2e2dd;
   border-radius: 18px;
@@ -1076,7 +1092,6 @@ body.admin-body {
   width: min(820px, calc(100% - 36px));
   margin: 28px auto 72px;
   padding: 44px min(56px, 6vw) 88px;
-  min-height: 76vh;
   font-size: 1.02rem;
   line-height: 1.72;
 }

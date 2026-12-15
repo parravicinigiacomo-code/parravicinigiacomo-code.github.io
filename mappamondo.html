@@ -21,10 +21,10 @@
   <meta property="og:description" content="Mappamondo interattivo 3D e 2D con tutti i viaggi e le fotografie dell'archivio GIP-ARC.">
   <meta property="og:url" content="https://parravicinigiacomo-code.github.io/mappamondo.html">
 
-  <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/animations.css">
-  <link rel="stylesheet" href="css/globe.css">
-  <link rel="stylesheet" href="css/cantiere.css">
+  <link rel="stylesheet" href="css/styles.css?v=4">
+  <link rel="stylesheet" href="css/animations.css?v=4">
+  <link rel="stylesheet" href="css/globe.css?v=4">
+  <link rel="stylesheet" href="css/cantiere.css?v=4">
 
   <script type="importmap">
     {
@@ -40,10 +40,10 @@
   <header class="topbar" id="topbar">
     <a href="index.html#archivio" class="brand giparc-trigger notranslate" id="topbar-brand" aria-label="GIP-ARC — Giacomo Parravicini"></a>
 
-    <nav class="nav-links" id="main-nav">
+    <nav class="nav-links" id="main-nav" aria-label="Sezioni principali">
       <a href="index.html#archivio" data-nav="archivio">Archivio</a>
       <a href="index.html#progetti" data-nav="progetti">Progetti</a>
-      <a href="index.html#viaggi" data-nav="viaggi" class="active">Viaggi</a>
+      <a href="index.html#viaggi" data-nav="viaggi">Viaggi</a>
       <a href="index.html#making" data-nav="making">Making</a>
       <a href="index.html#coding" data-nav="coding">Coding</a>
       <a href="index.html#wip" data-nav="wip">WIP</a>
@@ -59,8 +59,8 @@
       </button>
 
       <div class="lang-select-wrap notranslate">
-        <button class="lang-btn" id="lang-toggle" title="Cambia lingua">IT</button>
-        <div class="lang-menu" id="lang-menu"></div>
+        <button class="lang-btn" id="lang-toggle" title="Cambia lingua" aria-label="Cambia lingua" aria-haspopup="menu" aria-expanded="false">IT</button>
+        <div class="lang-menu" id="lang-menu" role="menu"></div>
       </div>
 
       <a href="index.html#cv" class="btn-black" data-nav="cv">CV / Info</a>
@@ -72,7 +72,7 @@
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <input type="text" id="globe-search-input" placeholder="Cerca città, viaggio o didascalia...">
+        <input type="text" id="globe-search-input" aria-label="Cerca città, viaggio o didascalia" placeholder="Cerca città, viaggio o didascalia...">
       </div>
       <button class="search-close-btn" id="close-search-btn">Chiudi</button>
     </div>
@@ -88,6 +88,7 @@
     </div>
 
     <div class="globe-hud-top">
+      <a href="index.html#archivio" class="hud-back-pill">← Archivio</a>
       <div class="hud-pill-row" id="trip-chips"></div>
       <div class="hud-counter notranslate" id="pin-counter">0 luoghi</div>
     </div>
@@ -98,7 +99,7 @@
         <span class="pca-badge notranslate" id="pca-date"></span>
         <span class="pca-badge is-accent notranslate" id="pca-count"></span>
       </div>
-      <button type="button" class="pca-close" id="pca-close" aria-label="Chiudi">×</button>
+      <button type="button" class="pca-close" id="pca-close" aria-label="Chiudi scheda tappa">×</button>
 
       <div class="pca-media" id="pca-media">
         <img id="pca-img" src="" alt="">
@@ -117,8 +118,8 @@
         <p class="pca-caption" id="pca-caption"></p>
         <div class="pca-actions">
           <div class="pca-steps">
-            <button type="button" class="pca-step-btn" id="pca-prev-cluster" title="Tappa precedente">←</button>
-            <button type="button" class="pca-step-btn" id="pca-next-cluster" title="Tappa successiva">→</button>
+            <button type="button" class="pca-step-btn" id="pca-prev-cluster" aria-label="Tappa precedente" title="Tappa precedente">←</button>
+            <button type="button" class="pca-step-btn" id="pca-next-cluster" aria-label="Tappa successiva" title="Tappa successiva">→</button>
           </div>
           <a class="btn-black pca-link" id="pca-link" href="index.html#viaggi">Apri diario →</a>
         </div>
@@ -145,11 +146,11 @@
     </div>
   </main>
 
-  <script src="data/archivio.js"></script>
-  <script src="data/viaggi.js"></script>
-  <script src="js/brand.js"></script>
-  <script src="js/cantiere.js"></script>
-  <script src="js/translate.js"></script>
-  <script type="module" src="js/globe/globe-main.js"></script>
+  <script src="data/archivio.js?v=4"></script>
+  <script src="data/viaggi.js?v=4"></script>
+  <script src="js/brand.js?v=4"></script>
+  <script src="js/cantiere.js?v=4"></script>
+  <script src="js/translate.js?v=4"></script>
+  <script type="module" src="js/globe/globe-main.js?v=4"></script>
 </body>
 </html>

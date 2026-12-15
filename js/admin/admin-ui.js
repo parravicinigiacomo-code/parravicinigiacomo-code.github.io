@@ -12,22 +12,9 @@
   const Taxonomy = window.AdminTaxonomy;
   const AdminGeko = window.AdminGeko;
   const AdminMedia = window.AdminMedia;
+  const AdminPortfolio = window.AdminPortfolio;
   const Notify = window.AdminNotify;
   const { state, $, esc, showToast } = Core;
-
-  const MODE_TO_CAT = {
-    progetto: "progetti",
-    viaggio: "viaggi",
-    making: "making",
-    coding: "coding"
-  };
-
-  const CAT_TO_MODE = {
-    progetti: "progetto",
-    viaggi: "viaggio",
-    making: "making",
-    coding: "coding"
-  };
 
   const FALLBACK_CANTIERE_SECTIONS = [
     { key: "archivio",   label: "Archivio (Home)" },
@@ -41,13 +28,30 @@
     { key: "mappamondo", label: "Mappamondo 3D" }
   ];
 
-  /* ================= 1. POPOLAMENTO CONTROLLI & TASSONOMIA ================= */
+  /* ================= 1. POPOLAMENTO CONTROLLI & TASSONOMIA DINAMICA ================= */
+  function renderModeGrid() {
+    const grid = $("mode-grid");
+    if (!grid) return;
+    const cats = Core.getCategoriesConfig();
+    const activeCat = Core.normalizeCatKey(state.mode) || (cats[0] && cats[0].key) || "progetti";
+    grid.innerHTML = cats.map((c, idx) => `
+      <button type="button" class="mode-btn ${c.key === activeCat ? "is-active" : ""}" data-mode="${esc(c.key)}">
+        ${idx + 1}. ${esc(c.label)}
+      </button>
+    `).join("");
+    grid.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => setMode(btn.dataset.mode, true));
+    });
+  }
+
   function populateCategorySelect(selectedKey) {
     const sel = $("p-categoria");
     if (!sel) return;
     const cats = Core.getCategoriesConfig();
+    const fallbackKey = (cats[0] && cats[0].key) || "progetti";
     sel.innerHTML = cats.map(c => `<option value="${esc(c.key)}">${esc(c.label)}</option>`).join("");
-    const validKey = Core.normalizeCatKey(selectedKey) || "progetti";
+    const normalized = Core.normalizeCatKey(selectedKey);
+    const validKey = cats.some(c => c.key === normalized) ? normalized : fallbackKey;
     sel.value = validKey;
   }
 
@@ -76,13 +80,20 @@
   }
 
   function syncEditorTaxonomyFromConfig() {
-    const curCat = Core.normalizeCatKey($("p-categoria")?.value) || "progetti";
+    const cats = Core.getCategoriesConfig();
+    const fallbackKey = (cats[0] && cats[0].key) || "progetti";
+    const rawCat = Core.normalizeCatKey($("p-categoria")?.value);
+    const curCat = cats.some(c => c.key === rawCat) ? rawCat : fallbackKey;
     const curSub = ($("p-sottotipo")?.value || "").trim();
+    renderModeGrid();
     populateCategorySelect(curCat);
     populateSubtypesSelect(curCat, curSub);
+    renderCantiereSectionsUI();
     renderPostsList();
+    setDirty("site", true);
     Preview.renderPostPreview(true);
     Preview.renderSitePreview();
+    if (Preview.renderPortfolioPreview) Preview.renderPortfolioPreview();
   }
 
   function buildSelectsAndSwatches() {
@@ -90,8 +101,10 @@
       window.GIPARC_BRAND.mount("admin-brand-logo");
     }
 
-    populateCategorySelect("progetti");
-    populateSubtypesSelect("progetti");
+    const firstCat = (Core.getCategoriesConfig()[0] && Core.getCategoriesConfig()[0].key) || "progetti";
+    renderModeGrid();
+    populateCategorySelect(firstCat);
+    populateSubtypesSelect(firstCat);
 
     const fontOptions = Core.FONT_STYLES.map(f => `<option value="${f.id}">${f.label}</option>`).join("");
     $("p-font").innerHTML = fontOptions;
@@ -120,6 +133,7 @@
       btn.addEventListener("click", () => {
         state.color = btn.dataset.color;
         syncColorSwatches("p-color-grid", "p-color-label", state.color);
+        setDirty("editor", true);
         Preview.renderPostPreview(true);
       });
     });
@@ -131,6 +145,7 @@
       btn.addEventListener("click", () => {
         state.siteFeatColor = btn.dataset.color;
         syncColorSwatches("s-feat-color-grid", "s-feat-color-label", state.siteFeatColor);
+        setDirty("site", true);
         Preview.renderSitePreview();
       });
     });
@@ -150,6 +165,7 @@
       btn.classList.toggle("is-active", btn.dataset.layout === state.layout);
     });
     if (autoPreview) {
+      setDirty("editor", true);
       Preview.setPostPreviewMode("band", false);
       Preview.renderPostPreview(true);
     }
@@ -174,7 +190,7 @@
     const map = {
       editor: "editor-dirty-pill",
       site: "site-dirty-pill",
-      cv: "cv-dirty-pill"
+      portfolio: "pf-dirty-pill"
     };
     const pill = $(map[scope]);
     if (pill) pill.classList.toggle("is-hidden", !isDirty);
@@ -191,7 +207,9 @@
     });
     if (subId === "cantiere") {
       setSitePreviewMode("cantiere", true);
-    } else if (subId === "identity" || subId === "home" || subId === "geko") {
+    } else if (subId === "cv") {
+      setSitePreviewMode("cv", true);
+    } else {
       setSitePreviewMode("home", true);
     }
   }
@@ -210,7 +228,7 @@
     if (pane === "preview") {
       if (viewId === "view-editor") Preview.renderPostPreview(true);
       if (viewId === "view-site") Preview.renderSitePreview();
-      if (viewId === "view-cv") Preview.renderCvPreview();
+      if (viewId === "view-portfolio" && Preview.renderPortfolioPreview) Preview.renderPortfolioPreview();
     }
   }
 
@@ -241,9 +259,9 @@
     }
   }
 
-  /* ================= 2. FOTO, QUALITÀ, EXIF GPS & DRAG-DROP ================= */
-  async function compressImageFile(file) {
-    const presetKey = $("p-img-quality").value || "standard";
+  /* ================= 2. FOTO, QUALITÀ ALTA NITIDEZZA, EXIF GPS & DRAG-DROP ================= */
+  async function compressImageFile(file, presetOverride) {
+    const presetKey = presetOverride || $("p-img-quality")?.value || "standard";
     const { maxDim, q } = Core.QUALITY_PRESETS[presetKey] || Core.QUALITY_PRESETS.standard;
     const isPng = file.type === "image/png";
 
@@ -262,7 +280,7 @@
     });
 
     let { width, height } = img;
-    if (width > maxDim || height > maxDim) {
+    if (maxDim && (width > maxDim || height > maxDim)) {
       const ratio = Math.min(maxDim / width, maxDim / height);
       width = Math.round(width * ratio);
       height = Math.round(height * ratio);
@@ -272,6 +290,8 @@
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(img, 0, 0, width, height);
 
     const outMime = isPng ? "image/png" : "image/jpeg";
@@ -370,25 +390,24 @@
       return;
     }
 
-    const activeCoverUrl = state.cover && state.cover.url ? state.cover.url : "";
-
     list.innerHTML = state.gallery.map((g, idx) => {
       const isVid = AdminMedia ? AdminMedia.isVideo(g.url, g.tipo) : false;
-      const isSameAsCover = Boolean(activeCoverUrl && g.url === activeCoverUrl);
       return `
-        <div class="adm-photo-card ${isSameAsCover ? "is-cover" : ""}" draggable="true" data-gidx="${idx}">
+        <div class="adm-photo-card" draggable="true" data-gidx="${idx}">
           <div class="adm-photo-thumb">
             ${isVid
               ? `<video src="${esc(g.url)}" muted playsinline preload="metadata"></video><span class="photo-badge-cover">▶ VIDEO</span>`
               : `<img src="${esc(g.url)}" alt="">`}
-            ${isSameAsCover ? `<span class="photo-badge-gps" style="left:6px;right:auto;bottom:6px;top:auto;">★ Cover</span>` : ""}
             ${Number.isFinite(g.lat) ? `<span class="photo-badge-gps">GPS</span>` : ""}
           </div>
           <div class="adm-photo-body">
             <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.76rem;" data-cap-idx="${idx}" value="${esc(g.caption)}" placeholder="Didascalia...">
             <div class="adm-photo-actions">
-              <button type="button" class="adm-btn is-sm" data-set-cover="${idx}" title="Copia come Copertina indipendente">${isSameAsCover ? "★ Cover" : "Usa Cover"}</button>
-              <button type="button" class="adm-btn is-sm is-danger" data-del-img="${idx}">✕</button>
+              <div style="display:flex;gap:4px;">
+                <button type="button" class="adm-btn is-sm" data-gal-left="${idx}" ${idx === 0 ? "disabled" : ""} title="Sposta prima">←</button>
+                <button type="button" class="adm-btn is-sm" data-gal-right="${idx}" ${idx === state.gallery.length - 1 ? "disabled" : ""} title="Sposta dopo">→</button>
+              </div>
+              <button type="button" class="adm-btn is-sm is-danger" data-del-img="${idx}" title="Rimuovi elemento">✕</button>
             </div>
           </div>
         </div>
@@ -398,24 +417,29 @@
     list.querySelectorAll("[data-cap-idx]").forEach(inp => {
       inp.addEventListener("input", (e) => {
         state.gallery[Number(inp.dataset.capIdx)].caption = e.target.value;
+        setDirty("editor", true);
         Preview.renderPostPreview();
       });
     });
 
-    list.querySelectorAll("[data-set-cover]").forEach(btn => {
+    list.querySelectorAll("[data-gal-left]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const i = Number(btn.dataset.setCover);
-        const g = state.gallery[i];
-        if (!g) return;
-        const isVid = AdminMedia ? AdminMedia.isVideo(g.url, g.tipo) : false;
-        state.cover = {
-          url: g.url,
-          tipo: isVid ? "video" : "image",
-          needsUpload: false,
-          fromGalleryIndex: i
-        };
+        const i = Number(btn.dataset.galLeft);
+        if (i <= 0) return;
+        [state.gallery[i - 1], state.gallery[i]] = [state.gallery[i], state.gallery[i - 1]];
+        setDirty("editor", true);
         renderGalleryUI();
-        if (AdminMedia) AdminMedia.renderCoverUI();
+        Preview.renderPostPreview(true);
+      });
+    });
+
+    list.querySelectorAll("[data-gal-right]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.galRight);
+        if (i >= state.gallery.length - 1) return;
+        [state.gallery[i], state.gallery[i + 1]] = [state.gallery[i + 1], state.gallery[i]];
+        setDirty("editor", true);
+        renderGalleryUI();
         Preview.renderPostPreview(true);
       });
     });
@@ -424,8 +448,8 @@
       btn.addEventListener("click", () => {
         const i = Number(btn.dataset.delImg);
         state.gallery.splice(i, 1);
+        setDirty("editor", true);
         renderGalleryUI();
-        if (AdminMedia) AdminMedia.renderCoverUI();
         Preview.renderPostPreview(true);
       });
     });
@@ -446,6 +470,7 @@
         if (state.dragIndex < 0 || state.dragIndex === targetIdx) return;
         const [moved] = state.gallery.splice(state.dragIndex, 1);
         state.gallery.splice(targetIdx, 0, moved);
+        setDirty("editor", true);
         renderGalleryUI();
         Preview.renderPostPreview(true);
       });
@@ -536,15 +561,21 @@
     Preview.renderPostPreview(true);
   }
 
-  /* ================= 4. MODALITÀ, FORM & PUBBLICAZIONE ================= */
-  function setMode(mode, applyDefaultCat = false) {
-    const safeMode = MODE_TO_CAT[mode] ? mode : "progetto";
-    state.mode = safeMode;
-    $("mode-grid").querySelectorAll(".mode-btn").forEach(b => {
-      b.classList.toggle("is-active", b.dataset.mode === safeMode);
-    });
+  /* ================= 4. MODALITÀ DINAMICHE, FORM & PUBBLICAZIONE ================= */
+  function setMode(modeOrCatKey, applyDefaultCat = false) {
+    const cats = Core.getCategoriesConfig();
+    const fallbackKey = (cats[0] && cats[0].key) || "progetti";
+    const norm = Core.normalizeCatKey(modeOrCatKey);
+    const catKey = cats.some(c => c.key === norm) ? norm : fallbackKey;
+
+    state.mode = catKey;
+    const grid = $("mode-grid");
+    if (grid) {
+      grid.querySelectorAll(".mode-btn").forEach(b => {
+        b.classList.toggle("is-active", b.dataset.mode === catKey);
+      });
+    }
     if (applyDefaultCat) {
-      const catKey = MODE_TO_CAT[safeMode];
       $("p-categoria").value = catKey;
       populateSubtypesSelect(catKey);
       $("p-globe-enabled").checked = catKey === "viaggi";
@@ -563,7 +594,6 @@
     state.isEditingExisting = false;
     $("p-id").value = "";
     $("p-bozza").checked = false;
-    if ($("p-in-portfolio")) $("p-in-portfolio").checked = false;
     $("p-titolo").value = "";
     $("p-no-translate").checked = false;
     $("p-sottotitolo").value = "";
@@ -617,20 +647,17 @@
       AdminMedia.syncFoldPanels();
     }
     switchEditorSubtab("content");
-    setMode("progetto", true);
+    const firstCat = (Core.getCategoriesConfig()[0] && Core.getCategoriesConfig()[0].key) || "progetti";
+    setMode(firstCat, true);
     setDirty("editor", false);
   }
 
   function loadPostIntoEditor(item) {
     state.isEditingExisting = true;
     const tax = Core.resolveTaxonomy(item);
-    const portfolioIds = Array.isArray(state.siteConfig.portfolioIds) ? state.siteConfig.portfolioIds : [];
 
     $("p-id").value = item.id || "";
     $("p-bozza").checked = Boolean(item.bozza);
-    if ($("p-in-portfolio")) {
-      $("p-in-portfolio").checked = Boolean(item.inPortfolio || portfolioIds.includes(item.id));
-    }
     $("p-titolo").value = item.titolo || "";
     $("p-no-translate").checked = Boolean(item.nonTradurreTitolo);
     $("p-sottotitolo").value = item.sottotitolo || "";
@@ -730,8 +757,6 @@
     $("p-lng").value = existingPin ? String(existingPin.lng) : "";
     $("p-globe-enabled").checked = Boolean(existingPin || tax.catKey === "viaggi");
 
-    const detectedMode = CAT_TO_MODE[tax.catKey] || "progetto";
-
     syncEditingContextUI(item.titolo);
     renderGalleryUI();
     renderDownloadsUI();
@@ -740,24 +765,9 @@
       AdminMedia.syncFoldPanels();
     }
     switchEditorSubtab("content");
-    setMode(detectedMode, false);
+    setMode(tax.catKey, false);
     setDirty("editor", false);
     switchTab("editor");
-  }
-
-  function syncPortfolioIdsForPost(postId, inPortfolio) {
-    if (!Array.isArray(state.siteConfig.portfolioIds)) {
-      state.siteConfig.portfolioIds = state.archivio
-        .filter(x => x.inPortfolio)
-        .map(x => x.id);
-    }
-    const list = state.siteConfig.portfolioIds;
-    const exists = list.includes(postId);
-    if (inPortfolio && !exists) {
-      list.push(postId);
-    } else if (!inPortfolio && exists) {
-      state.siteConfig.portfolioIds = list.filter(id => id !== postId);
-    }
   }
 
   async function publishPost() {
@@ -811,8 +821,6 @@
       const idx = state.archivio.findIndex(x => x.id === postId);
       if (idx >= 0) state.archivio[idx] = postObj;
       else state.archivio.unshift(postObj);
-
-      syncPortfolioIdsForPost(postId, postObj.inPortfolio);
 
       showToast("Salvataggio data/archivio.js...");
       const archivioContent = Core.serializeArchivioJS();
@@ -890,7 +898,6 @@
       renderPostsList();
       renderPinsList();
       populateFeaturedSelect();
-      renderPortfolioManagerUI();
       if (Taxonomy) Taxonomy.syncTagDatalist();
       renderGalleryUI();
       renderDownloadsUI();
@@ -922,7 +929,6 @@
 
     const q = ($("posts-search").value || "").trim().toLowerCase();
     const status = $("posts-filter-status").value;
-    const pfIds = Array.isArray(state.siteConfig.portfolioIds) ? state.siteConfig.portfolioIds : [];
 
     const list = state.archivio.filter(item => {
       if (status === "published" && item.bozza) return false;
@@ -946,7 +952,6 @@
       const realIdx = state.archivio.indexOf(item);
       const tax = Core.resolveTaxonomy(item);
       const statoNorm = Core.normalizeStato(item.stato);
-      const inPf = Boolean(item.inPortfolio || pfIds.includes(item.id));
       const metaParts = [item.data, tax.categoria, tax.sottotipo, item.tema].filter(Boolean);
       if (statoNorm !== "Completato") metaParts.push(statoNorm);
 
@@ -958,7 +963,6 @@
             <div class="post-row-title">
               <span>${esc(item.titolo)}</span>
               ${item.bozza ? `<span class="draft-tag">Bozza</span>` : `<span class="post-badge-pub">Pubblicato</span>`}
-              ${inPf ? `<span class="post-badge-pf">Portfolio</span>` : ""}
             </div>
             <div class="post-row-meta">
               ${metaParts.map(esc).join(" · ")}
@@ -1004,9 +1008,6 @@
         const it = state.archivio.find(x => x.id === id);
         if (!it || !confirm(`Eliminare definitivamente "${it.titolo}"?`)) return;
         state.archivio = state.archivio.filter(x => x.id !== id);
-        if (Array.isArray(state.siteConfig.portfolioIds)) {
-          state.siteConfig.portfolioIds = state.siteConfig.portfolioIds.filter(pid => pid !== id);
-        }
         const hadPins = state.viaggiPins.some(p => (p.linkArchivio || "").includes(id));
         if (hadPins) state.viaggiPins = state.viaggiPins.filter(p => !(p.linkArchivio || "").includes(id));
 
@@ -1021,7 +1022,6 @@
           renderPostsList();
           renderPinsList();
           populateFeaturedSelect();
-          renderPortfolioManagerUI();
           showToast("Post eliminato", "ok");
           if (Notify) {
             Notify.watchDeploy({
@@ -1061,7 +1061,9 @@
     const wrap = $("cantiere-sections-list");
     if (!wrap) return;
     const cCfg = Core.getCantiereConfig();
-    const defs = (window.GiparcCantiere && window.GiparcCantiere.DEFAULT_SECTIONS) || FALLBACK_CANTIERE_SECTIONS;
+    const defs = (window.GiparcCantiere && window.GiparcCantiere.getDynamicSections)
+      ? window.GiparcCantiere.getDynamicSections(state.siteConfig)
+      : FALLBACK_CANTIERE_SECTIONS;
 
     wrap.innerHTML = defs.map(sec => {
       const val = (cCfg.sections && cCfg.sections[sec.key]) || "active";
@@ -1093,8 +1095,9 @@
           dot.classList.toggle("is-cantiere", val === "cantiere");
           dot.classList.toggle("is-hidden", val === "hidden");
         }
+        setDirty("site", true);
         Preview.renderSitePreview();
-        Preview.renderCvPreview();
+        if (Preview.renderPortfolioPreview) Preview.renderPortfolioPreview();
       });
     });
   }
@@ -1111,110 +1114,13 @@
     sel.value = cur;
   }
 
-  function ensurePortfolioIds() {
-    if (!Array.isArray(state.siteConfig.portfolioIds)) {
-      state.siteConfig.portfolioIds = state.archivio
-        .filter(x => x.inPortfolio && !x.bozza)
-        .map(x => x.id);
-    }
-    const validIds = new Set(state.archivio.filter(x => !x.bozza).map(x => x.id));
-    state.siteConfig.portfolioIds = state.siteConfig.portfolioIds.filter(id => validIds.has(id));
-  }
-
-  function renderPortfolioManagerUI() {
-    const wrap = $("portfolio-manager-list");
-    if (!wrap) return;
-    ensurePortfolioIds();
-
-    const selectedIds = state.siteConfig.portfolioIds;
-    const publicItems = state.archivio.filter(x => !x.bozza);
-    const available = publicItems.filter(x => !selectedIds.includes(x.id));
-
-    const rowsHTML = selectedIds.length
-      ? selectedIds.map((id, idx) => {
-          const it = publicItems.find(x => x.id === id);
-          if (!it) return "";
-          const tax = Core.resolveTaxonomy(it);
-          return `
-            <div style="display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:center;padding:8px 10px;border:1px solid #e0e0dc;border-radius:10px;background:#fafaf8;">
-              <div style="min-width:0;">
-                <div style="font-size:0.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(it.titolo)}</div>
-                <div class="adm-card-sub">${esc(it.data)} · ${esc(tax.categoria)}${tax.sottotipo ? " · " + esc(tax.sottotipo) : ""}</div>
-              </div>
-              <button type="button" class="adm-btn is-sm" data-pf-up="${idx}" ${idx === 0 ? "disabled" : ""} title="Sposta su">↑</button>
-              <button type="button" class="adm-btn is-sm" data-pf-dn="${idx}" ${idx === selectedIds.length - 1 ? "disabled" : ""} title="Sposta giù">↓</button>
-              <button type="button" class="adm-btn is-sm is-danger" data-pf-del="${idx}" title="Rimuovi dal Portfolio">✕</button>
-            </div>
-          `;
-        }).join("")
-      : `<div style="font-size:0.78rem;color:var(--muted);padding:6px 0;">Nessun progetto selezionato nel Portfolio.</div>`;
-
-    const addBarHTML = available.length ? `
-      <div style="display:flex;gap:6px;margin-top:4px;">
-        <select class="adm-select" id="pf-add-select" style="font-size:0.8rem;padding:6px 9px;">
-          ${available.map(it => `<option value="${esc(it.id)}">${esc(it.titolo)} (${esc(it.data)})</option>`).join("")}
-        </select>
-        <button type="button" class="adm-btn is-sm" id="pf-add-btn">+ Aggiungi</button>
-      </div>
-    ` : "";
-
-    wrap.innerHTML = `${rowsHTML}${addBarHTML}`;
-
-    wrap.querySelectorAll("[data-pf-up]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const i = Number(btn.dataset.pfUp);
-        if (i <= 0) return;
-        [selectedIds[i - 1], selectedIds[i]] = [selectedIds[i], selectedIds[i - 1]];
-        renderPortfolioManagerUI();
-        Preview.renderSitePreview();
-      });
-    });
-
-    wrap.querySelectorAll("[data-pf-dn]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const i = Number(btn.dataset.pfDn);
-        if (i >= selectedIds.length - 1) return;
-        [selectedIds[i], selectedIds[i + 1]] = [selectedIds[i + 1], selectedIds[i]];
-        renderPortfolioManagerUI();
-        Preview.renderSitePreview();
-      });
-    });
-
-    wrap.querySelectorAll("[data-pf-del]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const i = Number(btn.dataset.pfDel);
-        const [removedId] = selectedIds.splice(i, 1);
-        const post = state.archivio.find(x => x.id === removedId);
-        if (post) post.inPortfolio = false;
-        renderPortfolioManagerUI();
-        renderPostsList();
-        Preview.renderSitePreview();
-      });
-    });
-
-    const addBtn = $("pf-add-btn");
-    const addSel = $("pf-add-select");
-    if (addBtn && addSel) {
-      addBtn.addEventListener("click", () => {
-        const id = addSel.value;
-        if (!id || selectedIds.includes(id)) return;
-        selectedIds.push(id);
-        const post = state.archivio.find(x => x.id === id);
-        if (post) post.inPortfolio = true;
-        renderPortfolioManagerUI();
-        renderPostsList();
-        Preview.renderSitePreview();
-      });
-    }
-  }
-
   function loadSiteForm() {
     const cfg = state.siteConfig || {};
     const cv = state.cvData || {};
     const nav = { ...Core.DEFAULT_NAV_LABELS, ...(cfg.navLabels || {}) };
     const cCfg = Core.getCantiereConfig();
 
-    // Sezione 0: Cantiere
+    // Cantiere
     if ($("s-cantiere-global")) $("s-cantiere-global").checked = cCfg.global === true;
     if ($("s-cantiere-title")) $("s-cantiere-title").value = cCfg.title || "";
     if ($("s-cantiere-eta")) $("s-cantiere-eta").value = cCfg.eta || "";
@@ -1230,14 +1136,10 @@
     $("s-footer-right").value = cfg.footerRight || "";
     $("s-intro").value = cfg.intro_it || cfg.intro || "";
 
-    $("s-nav-archivio").value = nav.archivio;
-    $("s-nav-progetti").value = nav.progetti;
-    $("s-nav-viaggi").value = nav.viaggi;
-    if ($("s-nav-making")) $("s-nav-making").value = nav.making;
-    if ($("s-nav-coding")) $("s-nav-coding").value = nav.coding;
-    $("s-nav-wip").value = nav.wip;
+    if ($("s-nav-archivio")) $("s-nav-archivio").value = nav.archivio;
+    if ($("s-nav-wip")) $("s-nav-wip").value = nav.wip;
     if ($("s-nav-portfolio")) $("s-nav-portfolio").value = nav.portfolio;
-    $("s-nav-cv").value = nav.cv;
+    if ($("s-nav-cv")) $("s-nav-cv").value = nav.cv;
 
     populateFeaturedSelect();
     $("s-feat-id").value = cfg.featuredId || "";
@@ -1252,18 +1154,18 @@
     state.siteFeatColor = cfg.featuredColor || "celeste";
     syncColorSwatches("s-feat-color-grid", "s-feat-color-label", state.siteFeatColor);
 
-    if ($("s-portfolio-attivo")) $("s-portfolio-attivo").checked = cfg.portfolioAttivo === true;
-    renderPortfolioManagerUI();
-
     if (Taxonomy) {
-      Taxonomy.init("taxonomy-manager-mount", syncEditorTaxonomyFromConfig);
+      Taxonomy.init("taxonomy-manager-mount", syncEditorTaxonomyFromConfig, "navbar-categories-mount");
     }
 
     if (AdminGeko) {
-      AdminGeko.init("geko-manager-mount", () => Preview.renderSitePreview());
+      AdminGeko.init("geko-manager-mount", () => {
+        setDirty("site", true);
+        Preview.renderSitePreview();
+      });
     }
 
-    // Tab 4: CV separato
+    // Sotto-tab CV / Info integrata in Sito
     $("s-cv-attivo").checked = cfg.cvAttivo === true;
     $("cv-intro").value = cv.intro_it || cv.intro || "";
     $("cv-pdf-url").value = (cv.pdfUrl && cv.pdfUrl !== "#") ? cv.pdfUrl : "";
@@ -1272,15 +1174,21 @@
 
     if (!Array.isArray(state.cvData.sezioni)) state.cvData.sezioni = [];
     renderCvSectionsUI();
+
+    if (AdminPortfolio && AdminPortfolio.loadForm) {
+      AdminPortfolio.loadForm();
+    }
+
     Preview.renderSitePreview();
-    Preview.renderCvPreview();
+    if (Preview.renderPortfolioPreview) Preview.renderPortfolioPreview();
     setDirty("site", false);
-    setDirty("cv", false);
+    setDirty("portfolio", false);
   }
 
-  /* ================= 7. TAB 4: CV SEPARATO ================= */
+  /* ================= 7. SOTTO-TAB CV / INFO (DENTRO SITO) & SALVATAGGIO ================= */
   function renderCvSectionsUI() {
     const wrap = $("cv-sections-list");
+    if (!wrap) return;
     const secs = state.cvData.sezioni || [];
     wrap.innerHTML = secs.map((sec, sIdx) => `
       <div style="border:1px solid #e0e0dc;border-radius:12px;padding:10px;background:#fafaf8;display:flex;flex-direction:column;gap:8px;">
@@ -1302,8 +1210,8 @@
     wrap.querySelectorAll("[data-cv-sec-title]").forEach(inp => {
       inp.addEventListener("input", () => {
         state.cvData.sezioni[Number(inp.dataset.cvSecTitle)].titolo_it = inp.value;
-        setDirty("cv", true);
-        Preview.renderCvPreview();
+        setDirty("site", true);
+        setSitePreviewMode("cv", true);
       });
     });
     wrap.querySelectorAll("[data-cv-sec-del]").forEach(btn => {
@@ -1312,34 +1220,34 @@
         const secTitle = state.cvData.sezioni[idx]?.titolo_it || "questa sezione";
         if (!confirm(`Eliminare la sezione "${secTitle}" dal CV?`)) return;
         state.cvData.sezioni.splice(idx, 1);
-        setDirty("cv", true);
+        setDirty("site", true);
         renderCvSectionsUI();
-        Preview.renderCvPreview();
+        setSitePreviewMode("cv", true);
       });
     });
     wrap.querySelectorAll("[data-cv-r-l]").forEach(inp => {
       inp.addEventListener("input", () => {
         const [s, r] = inp.dataset.cvRL.split(":").map(Number);
         state.cvData.sezioni[s].righe[r].sinistra = inp.value;
-        setDirty("cv", true);
-        Preview.renderCvPreview();
+        setDirty("site", true);
+        setSitePreviewMode("cv", true);
       });
     });
     wrap.querySelectorAll("[data-cv-r-r]").forEach(inp => {
       inp.addEventListener("input", () => {
         const [s, r] = inp.dataset.cvRR.split(":").map(Number);
         state.cvData.sezioni[s].righe[r].destra_it = inp.value;
-        setDirty("cv", true);
-        Preview.renderCvPreview();
+        setDirty("site", true);
+        setSitePreviewMode("cv", true);
       });
     });
     wrap.querySelectorAll("[data-cv-r-del]").forEach(btn => {
       btn.addEventListener("click", () => {
         const [s, r] = btn.dataset.cvRDel.split(":").map(Number);
         state.cvData.sezioni[s].righe.splice(r, 1);
-        setDirty("cv", true);
+        setDirty("site", true);
         renderCvSectionsUI();
-        Preview.renderCvPreview();
+        setSitePreviewMode("cv", true);
       });
     });
     wrap.querySelectorAll("[data-cv-r-add]").forEach(btn => {
@@ -1347,9 +1255,9 @@
         const s = Number(btn.dataset.cvRAdd);
         state.cvData.sezioni[s].righe = state.cvData.sezioni[s].righe || [];
         state.cvData.sezioni[s].righe.push({ sinistra: "", destra_it: "" });
-        setDirty("cv", true);
+        setDirty("site", true);
         renderCvSectionsUI();
-        Preview.renderCvPreview();
+        setSitePreviewMode("cv", true);
       });
     });
   }
@@ -1388,6 +1296,50 @@
     } finally {
       btn.disabled = false;
       btn.textContent = idleLabel;
+    }
+  }
+
+  async function savePortfolioFromTab() {
+    const btn = $("btn-save-portfolio");
+    if (!btn) return;
+    btn.disabled = true;
+    btn.textContent = "Pubblicazione...";
+    try {
+      if (AdminPortfolio) {
+        AdminPortfolio.syncFromInputs();
+        await AdminPortfolio.uploadPendingPortfolioAssets(showToast);
+      }
+      state.siteConfig = Core.collectSiteConfigFromForm();
+      state.cvData.intro_it = $("cv-intro").value.trim();
+      state.cvData.pdfUrl = $("cv-pdf-url").value.trim();
+      state.cvData.pdfData = $("cv-pdf-data").value.trim();
+      state.cvData.pdfPeso = $("cv-pdf-peso").value.trim();
+
+      showToast("Salvataggio Portfolio in data/archivio.js...");
+      const archivioContent = Core.serializeArchivioJS();
+      await Core.ghPutFile(
+        Core.DATA_PATHS.archivio,
+        Core.utf8ToBase64(archivioContent),
+        "Pubblica/aggiorna Portfolio Book sfogliabile"
+      );
+      setDirty("portfolio", false);
+      if (Preview.renderPortfolioPreview) Preview.renderPortfolioPreview();
+      showToast("Portfolio pubblicato! Verifica live avviata...", "ok");
+
+      if (Notify) {
+        Notify.watchDeploy({
+          filePath: Core.DATA_PATHS.archivio,
+          expectedContent: archivioContent,
+          label: "Portfolio Book",
+          hashRoute: "#portfolio"
+        });
+      }
+    } catch (err) {
+      console.error(err);
+      showToast(err.message || "Errore durante la pubblicazione del Portfolio", "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Pubblica Portfolio";
     }
   }
 
@@ -1453,10 +1405,11 @@
     if (tabId === "posts") renderPostsList();
     if (tabId === "site") {
       populateFeaturedSelect();
-      renderPortfolioManagerUI();
       Preview.renderSitePreview();
     }
-    if (tabId === "cv") Preview.renderCvPreview();
+    if (tabId === "portfolio" && Preview.renderPortfolioPreview) {
+      Preview.renderPortfolioPreview();
+    }
     if (tabId === "pins") renderPinsList();
   }
 
@@ -1497,10 +1450,10 @@
       siteLeft.addEventListener("input", () => setDirty("site", true));
       siteLeft.addEventListener("change", () => setDirty("site", true));
     }
-    const cvLeft = document.querySelector("#view-cv .ws-left");
-    if (cvLeft) {
-      cvLeft.addEventListener("input", () => setDirty("cv", true));
-      cvLeft.addEventListener("change", () => setDirty("cv", true));
+    const pfLeft = document.querySelector("#view-portfolio .ws-left");
+    if (pfLeft) {
+      pfLeft.addEventListener("input", () => setDirty("portfolio", true));
+      pfLeft.addEventListener("change", () => setDirty("portfolio", true));
     }
 
     // Barra riordino batch in I miei post
@@ -1539,17 +1492,13 @@
           showToast(err.message || "Errore salvataggio ordine", "error");
         } finally {
           btnSaveOrder.disabled = false;
-          btnSaveOrder.textContent = "Pubblica ordine";
+          btnSaveOrder.textContent = "Pubblica nuovo ordine";
         }
       });
     }
 
     $("editor-subtabs").querySelectorAll(".subtab-btn").forEach(btn => {
       btn.addEventListener("click", () => switchEditorSubtab(btn.dataset.subtab));
-    });
-
-    $("mode-grid").querySelectorAll(".mode-btn").forEach(btn => {
-      btn.addEventListener("click", () => setMode(btn.dataset.mode, true));
     });
 
     $("layout-picker").querySelectorAll(".layout-opt").forEach(btn => {
@@ -1563,9 +1512,11 @@
     });
 
     $("p-categoria").addEventListener("change", (e) => {
-      const catKey = Core.normalizeCatKey(e.target.value) || "progetti";
+      const cats = Core.getCategoriesConfig();
+      const fallbackKey = (cats[0] && cats[0].key) || "progetti";
+      const catKey = Core.normalizeCatKey(e.target.value) || fallbackKey;
       populateSubtypesSelect(catKey);
-      state.mode = CAT_TO_MODE[catKey] || "progetto";
+      state.mode = catKey;
       $("mode-grid").querySelectorAll(".mode-btn").forEach(b => {
         b.classList.toggle("is-active", b.dataset.mode === state.mode);
       });
@@ -1629,7 +1580,7 @@
     });
     $("btn-replay-anim").addEventListener("click", () => Preview.renderPostPreview(true));
 
-    // Switch anteprima Sito, Portfolio & Cantiere
+    // Switch anteprima Sito (Home / CV / Cantiere)
     $("spv-mode-switch").querySelectorAll("[data-spv-mode]").forEach(btn => {
       btn.addEventListener("click", () => setSitePreviewMode(btn.dataset.spvMode, true));
     });
@@ -1640,6 +1591,18 @@
         Preview.renderSitePreview();
       });
     });
+
+    // Switch anteprima Portfolio Book
+    const ppvSwitch = $("ppv-device-switch");
+    if (ppvSwitch) {
+      ppvSwitch.querySelectorAll("[data-ppv-device]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.ppvDevice = btn.dataset.ppvDevice;
+          ppvSwitch.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("is-active", b === btn));
+          if (Preview.renderPortfolioPreview) Preview.renderPortfolioPreview();
+        });
+      });
+    }
 
     // Pulsante Rosso Cantiere Globale & testi Cantiere
     const btnGlobalCantiere = $("btn-toggle-cantiere-global");
@@ -1666,22 +1629,12 @@
       el.addEventListener("input", () => setSitePreviewMode("cantiere", true));
     });
 
-    // Switch anteprima CV separato
-    $("cpv-device-switch").querySelectorAll("[data-cpv-device]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.cpvDevice = btn.dataset.cpvDevice;
-        $("cpv-device-switch").querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("is-active", b === btn));
-        Preview.renderCvPreview();
-      });
-    });
-
     $("s-feat-height").addEventListener("input", () => Preview.patchSiteSliderVars());
 
     [
       "s-nome", "s-citta", "s-email", "s-hero-eyebrow", "s-footer-left", "s-footer-right", "s-intro",
-      "s-nav-archivio", "s-nav-progetti", "s-nav-viaggi", "s-nav-making", "s-nav-coding", "s-nav-wip", "s-nav-portfolio", "s-nav-cv",
-      "s-feat-id", "s-feat-label", "s-feat-layout", "s-feat-font", "s-feat-ratio", "s-feat-abstract",
-      "s-portfolio-attivo"
+      "s-nav-archivio", "s-nav-wip", "s-nav-portfolio", "s-nav-cv",
+      "s-feat-id", "s-feat-label", "s-feat-layout", "s-feat-font", "s-feat-ratio", "s-feat-abstract"
     ].forEach(id => {
       const el = $(id);
       if (!el) return;
@@ -1692,38 +1645,31 @@
     ["s-cv-attivo", "cv-intro", "cv-pdf-url", "cv-pdf-data", "cv-pdf-peso"].forEach(id => {
       const el = $(id);
       if (!el) return;
-      el.addEventListener("input", () => Preview.renderCvPreview());
-      el.addEventListener("change", () => Preview.renderCvPreview());
+      el.addEventListener("input", () => setSitePreviewMode("cv", true));
+      el.addEventListener("change", () => setSitePreviewMode("cv", true));
     });
 
     $("btn-add-cv-sec").addEventListener("click", () => {
       state.cvData.sezioni.push({ titolo_it: "Nuova sezione", righe: [{ sinistra: "2026", destra_it: "" }] });
-      setDirty("cv", true);
+      setDirty("site", true);
       renderCvSectionsUI();
-      Preview.renderCvPreview();
+      setSitePreviewMode("cv", true);
     });
 
     $("btn-save-site").addEventListener("click", () => {
       saveDatabaseFromTab(
         "btn-save-site",
         "Pubblica Sito",
-        "Aggiorna impostazioni Sito, Cantiere, Portfolio e Tassonomia",
-        "Impostazioni Sito pubblicate! Verifica live avviata...",
+        "Aggiorna impostazioni Sito, CV / Info, Cantiere e Tassonomia",
+        "Impostazioni Sito e CV pubblicate! Verifica live avviata...",
         "#archivio",
         "site"
       );
     });
 
-    $("btn-save-cv").addEventListener("click", () => {
-      saveDatabaseFromTab(
-        "btn-save-cv",
-        "Pubblica CV",
-        "Aggiorna sezione CV / Info",
-        "Impostazioni CV pubblicate! Verifica live avviata...",
-        "#cv",
-        "cv"
-      );
-    });
+    if ($("btn-save-portfolio")) {
+      $("btn-save-portfolio").addEventListener("click", savePortfolioFromTab);
+    }
 
     // Media & Galleria
     const dz = $("img-dropzone");
@@ -1745,8 +1691,8 @@
       const isVid = AdminMedia ? AdminMedia.isVideo(url) : false;
       state.gallery.push({ url, tipo: isVid ? "video" : "image", caption: "", lat: null, lng: null, needsUpload: false });
       $("img-url-input").value = "";
+      setDirty("editor", true);
       renderGalleryUI();
-      if (AdminMedia) AdminMedia.renderCoverUI();
       Preview.renderPostPreview(true);
     });
     $("btn-expand-gallery").addEventListener("click", () => {
@@ -1792,6 +1738,7 @@
         data: $("p-data").value.trim() || Core.todayMMYYYY().mmYYYY,
         needsUpload: false
       });
+      setDirty("editor", true);
       renderDownloadsUI();
       Preview.setPostPreviewMode("detail", false);
       Preview.renderPostPreview(true);
@@ -1855,25 +1802,26 @@
 
     if (typeof ResizeObserver !== "undefined") {
       const ro = new ResizeObserver(() => {
-        if ($("view-editor").classList.contains("is-active")) {
+        if ($("view-editor")?.classList.contains("is-active")) {
           Preview.updateViewportScale($("preview-stage"), $("preview-shell"), $("preview-viewport"), state.pvDevice, $("pv-zoom-badge"));
         }
-        if ($("view-site").classList.contains("is-active")) {
+        if ($("view-site")?.classList.contains("is-active")) {
           Preview.updateViewportScale($("site-preview-stage"), $("site-preview-shell"), $("site-preview-viewport"), state.spvDevice, $("spv-zoom-badge"));
         }
-        if ($("view-cv").classList.contains("is-active")) {
-          Preview.updateViewportScale($("cv-preview-stage"), $("cv-preview-shell"), $("cv-preview-viewport"), state.cpvDevice, $("cpv-zoom-badge"));
+        if ($("view-portfolio")?.classList.contains("is-active")) {
+          Preview.updateViewportScale($("portfolio-preview-stage"), $("portfolio-preview-shell"), $("portfolio-preview-viewport"), state.ppvDevice || "desktop", $("ppv-zoom-badge"));
         }
       });
-      ro.observe($("preview-stage"));
-      ro.observe($("site-preview-stage"));
-      ro.observe($("cv-preview-stage"));
+      if ($("preview-stage")) ro.observe($("preview-stage"));
+      if ($("site-preview-stage")) ro.observe($("site-preview-stage"));
+      if ($("portfolio-preview-stage")) ro.observe($("portfolio-preview-stage"));
     }
   }
 
   /* ================= 10. AVVIO ================= */
   buildSelectsAndSwatches();
   Editor.init(() => {
+    setDirty("editor", true);
     Preview.setPostPreviewMode("detail", false);
     Preview.renderPostPreview();
   });
@@ -1881,8 +1829,18 @@
     AdminMedia.init({
       compressImageFile,
       onChange: (immediate) => {
+        setDirty("editor", true);
         renderGalleryUI();
         Preview.renderPostPreview(immediate);
+      }
+    });
+  }
+  if (AdminPortfolio) {
+    AdminPortfolio.init({
+      compressImageFile,
+      onChange: (markDirty) => {
+        if (markDirty) setDirty("portfolio", true);
+        if (Preview.renderPortfolioPreview) Preview.renderPortfolioPreview();
       }
     });
   }

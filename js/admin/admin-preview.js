@@ -1,7 +1,8 @@
 /* ==========================================================================
-   GIP-ARC — MOTORE ANTEPRIMA LIVE SCALATA (js/admin/admin-preview.js)
-   Contesto leggero (Marquee + fasce adiacenti) · Slider 60fps senza scatti ·
-   Anteprime dedicate per Editor Post, Sito/Portfolio/Cantiere e CV separato
+   GIP-ARC — MOTORE ANTEPRIMA LIVE 1:1 IN IFRAME (js/admin/admin-preview.js)
+   Viewport reale 1440px (Desktop) e 390px (Mobile) dentro iframe same-origin
+   così @media query, unità vw e proporzioni Geko coincidono 1:1 col sito vero.
+   Anteprime dedicate per: Editor Post, Sito (Home / CV / Cantiere) e Portfolio Book.
    ========================================================================== */
 
 (function (global) {
@@ -13,22 +14,210 @@
     return global.AdminCore;
   }
 
+  function getBaseHref() {
+    const loc = global.location;
+    const path = loc.pathname.replace(/[^/]*$/, "");
+    return `${loc.origin}${path}`;
+  }
+
+  /* Crea (una sola volta per contenitore) un iframe persistente same-origin
+     con tutti i fogli di stile del sito pubblico precaricati. */
+  function ensurePreviewIframe(viewportEl) {
+    if (!viewportEl) return null;
+    if (viewportEl.__pvFrame && viewportEl.__pvFrame.contentDocument) {
+      const doc = viewportEl.__pvFrame.contentDocument;
+      const root = doc.getElementById("pv-root");
+      if (root) {
+        return { iframe: viewportEl.__pvFrame, doc, root };
+      }
+    }
+
+    viewportEl.innerHTML = "";
+    viewportEl.style.width = "auto";
+    viewportEl.style.transform = "none";
+
+    const iframe = document.createElement("iframe");
+    iframe.className = "preview-iframe";
+    iframe.setAttribute("title", "Anteprima Live 1:1");
+    iframe.setAttribute("tabindex", "-1");
+    viewportEl.appendChild(iframe);
+
+    const doc = iframe.contentDocument;
+    const baseHref = getBaseHref();
+
+    doc.open();
+    doc.write(`<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <base href="${baseHref}">
+  <link rel="stylesheet" href="css/styles.css?v=4">
+  <link rel="stylesheet" href="css/animations.css?v=4">
+  <link rel="stylesheet" href="css/cantiere.css?v=4">
+  <link rel="stylesheet" href="css/geko.css?v=4">
+  <link rel="stylesheet" href="css/media-viewers.css?v=4">
+  <link rel="stylesheet" href="css/portfolio-book.css?v=4">
+  <link rel="stylesheet" href="css/custom-select.css?v=4">
+  <style>
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      min-height: 0 !important;
+      height: auto !important;
+      background: #ffffff;
+      overflow: hidden !important;
+    }
+    #pv-root {
+      display: flow-root;
+      width: 100%;
+      background: #ffffff;
+      color: var(--ink, #0f0f0f);
+    }
+    #pv-root .cantiere-section-stage {
+      min-height: 440px !important;
+    }
+    #pv-root a,
+    #pv-root .band,
+    #pv-root .featured-section {
+      cursor: default;
+    }
+    .pv-ghost-band {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 28px;
+      min-height: 112px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+      opacity: 0.56;
+      filter: saturate(0.55);
+      pointer-events: none;
+      user-select: none;
+    }
+    .pv-ghost-band-title {
+      font-family: "Inter", sans-serif;
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      opacity: 0.8;
+    }
+    .pv-ghost-label {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.82);
+      color: #111111;
+    }
+    .pv-marquee-current {
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #0f0f0f;
+    }
+    .pv-standby-banner {
+      background: #fff6dc;
+      color: #6f4b00;
+      border-bottom: 1px solid #e0b84c;
+      padding: 9px 18px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    @media (max-width: 780px) {
+      .pv-ghost-band {
+        padding: 14px 16px;
+        min-height: 84px;
+        gap: 10px;
+      }
+      .pv-ghost-band-title {
+        font-size: 1.05rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="pv-root"></div>
+</body>
+</html>`);
+    doc.close();
+
+    const root = doc.getElementById("pv-root");
+
+    // Evita navigazioni accidentali cliccando link finti nell'anteprima
+    doc.addEventListener("click", (e) => {
+      const a = e.target.closest && e.target.closest("a");
+      if (a && !a.hasAttribute("data-open-pbook")) {
+        e.preventDefault();
+      }
+    });
+
+    const triggerSync = () => {
+      if (typeof viewportEl.__pvScaleSync === "function") {
+        viewportEl.__pvScaleSync();
+      }
+    };
+
+    doc.querySelectorAll('link[rel="stylesheet"]').forEach((lnk) => {
+      lnk.addEventListener("load", triggerSync);
+    });
+    iframe.addEventListener("load", triggerSync);
+
+    if (typeof ResizeObserver !== "undefined" && root) {
+      const ro = new ResizeObserver(() => triggerSync());
+      ro.observe(root);
+      viewportEl.__pvRo = ro;
+    }
+
+    viewportEl.__pvFrame = iframe;
+    return { iframe, doc, root };
+  }
+
+  function bindMediaLoadSync(root, viewportEl) {
+    if (!root || !viewportEl) return;
+    const sync = () => {
+      if (typeof viewportEl.__pvScaleSync === "function") {
+        viewportEl.__pvScaleSync();
+      }
+    };
+    root.querySelectorAll("img").forEach((img) => {
+      if (!img.complete) img.addEventListener("load", sync, { once: true });
+    });
+    root.querySelectorAll("video").forEach((vid) => {
+      vid.addEventListener("loadedmetadata", sync, { once: true });
+    });
+  }
+
   function updateViewportScale(stageEl, shellEl, viewportEl, device, badgeEl) {
     if (!stageEl || !shellEl || !viewportEl) return;
-    const targetW = device === "mobile" ? 390 : 1440;
-    const availW = Math.max(260, stageEl.clientWidth - 36);
-    const scale = Math.min(1, availW / targetW);
+    const ctx = ensurePreviewIframe(viewportEl);
+    if (!ctx) return;
 
-    viewportEl.style.width = `${targetW}px`;
-    viewportEl.style.transform = `scale(${scale.toFixed(4)})`;
+    const apply = () => {
+      const targetW = device === "mobile" ? 390 : 1440;
+      const stageW = stageEl.clientWidth;
+      if (stageW <= 0) return;
 
-    const rawH = Math.max(240, viewportEl.scrollHeight);
-    shellEl.style.width = `${Math.round(targetW * scale)}px`;
-    shellEl.style.height = `${Math.round(rawH * scale)}px`;
+      const availW = Math.max(240, stageW - 32);
+      const scale = Math.min(1, availW / targetW);
 
-    if (badgeEl) {
-      badgeEl.textContent = `${targetW}px · ${Math.round(scale * 100)}%`;
-    }
+      ctx.iframe.style.width = `${targetW}px`;
+      const measuredH = Math.max(
+        320,
+        Math.ceil(ctx.root.offsetHeight || ctx.root.scrollHeight || 420)
+      );
+      ctx.iframe.style.height = `${measuredH}px`;
+      ctx.iframe.style.transform = `scale(${scale.toFixed(4)})`;
+
+      shellEl.style.width = `${Math.round(targetW * scale)}px`;
+      shellEl.style.height = `${Math.round(measuredH * scale)}px`;
+
+      if (badgeEl) {
+        badgeEl.textContent = `${targetW}px · ${Math.round(scale * 100)}%`;
+      }
+    };
+
+    viewportEl.__pvScaleSync = apply;
+    apply();
   }
 
   function setPostPreviewMode(nextMode, rerender = true) {
@@ -45,7 +234,7 @@
   }
 
   function updateConditionalPanels() {
-    const { state, $, normalizeCatKey } = getCore();
+    const { state, $, normalizeCatKey, getCategoriesConfig } = getCore();
     const layout = state.layout || $("p-layout")?.value || "hero";
     const hasCover = Boolean(state.cover && state.cover.url);
     const anim = $("p-anim")?.value || "none";
@@ -54,20 +243,24 @@
     $("p-cover-controls-wrap")?.classList.toggle("is-hidden", layout !== "hero" || !hasCover);
     $("p-anim-extra-wrap")?.classList.toggle("is-hidden", !anim || anim === "none");
 
-    const catKey = normalizeCatKey($("p-categoria")?.value) || "progetti";
+    const cats = getCategoriesConfig();
+    const fallbackKey = (cats[0] && cats[0].key) || "progetti";
+    const catKey = normalizeCatKey($("p-categoria")?.value) || fallbackKey;
+    const isStandardCat = ["progetti", "viaggi", "making", "coding"].includes(catKey);
 
-    // Mostra/nasconde i campi metadati dinamici in base alla categoria selezionata
+    // Mostra/nasconde i campi metadati dinamici: per categorie custom mostra i campi base Progetti + Luogo
+    const effectiveMetaCat = isStandardCat ? catKey : "progetti";
     document.querySelectorAll("[data-meta-cats]").forEach(el => {
       const allowed = String(el.dataset.metaCats || "")
         .split(",")
         .map(s => s.trim())
         .filter(Boolean);
-      el.classList.toggle("is-hidden", !allowed.includes(catKey));
+      el.classList.toggle("is-hidden", !allowed.includes(effectiveMetaCat));
     });
 
     const lblStrumenti = $("lbl-strumenti");
     if (lblStrumenti) {
-      lblStrumenti.textContent = catKey === "making" ? "Software" : "Software / Strumenti";
+      lblStrumenti.textContent = effectiveMetaCat === "making" ? "Software" : "Software / Strumenti";
     }
 
     const showCodingExtra = catKey === "coding" || state.mode === "coding" || state.mode === "lab";
@@ -344,7 +537,7 @@
         ${kineticBg}
         <div class="detail-hero-top">
           ${ticket}
-          <span class="btn-black">← Indice</span>
+          <span class="btn-black">← Archivio</span>
         </div>
         <div class="band-hero-center">
           ${showCover && !isFullBleed ? renderPreviewCover(item.copertina, `hero-thumb ${ratioClass}`, item.copertinaTipo) : ""}
@@ -430,7 +623,9 @@
       return;
     }
 
-    const band = document.getElementById("pv-active-band");
+    const vp = $("preview-viewport");
+    const ctx = ensurePreviewIframe(vp);
+    const band = ctx && ctx.doc.getElementById("pv-active-band");
     if (!band) {
       renderPostPreview(true);
       return;
@@ -443,7 +638,7 @@
     updateViewportScale(
       $("preview-stage"),
       $("preview-shell"),
-      $("preview-viewport"),
+      vp,
       state.pvDevice,
       $("pv-zoom-badge")
     );
@@ -460,15 +655,19 @@
       if (!stage || !shell || !vp) return;
       const prevScroll = stage.scrollTop;
 
-      if (global.KineticEngine) global.KineticEngine.destroy(vp);
+      const ctx = ensurePreviewIframe(vp);
+      if (!ctx) return;
+
+      if (global.KineticEngine) global.KineticEngine.destroy(ctx.root);
       const item = collectPostFromForm();
-      vp.innerHTML = buildBandMarkup(item, state.pvMode === "detail");
+      ctx.root.innerHTML = buildBandMarkup(item, state.pvMode === "detail");
+      bindMediaLoadSync(ctx.root, vp);
 
       requestAnimationFrame(() => {
         updateViewportScale(stage, shell, vp, state.pvDevice, $("pv-zoom-badge"));
         stage.scrollTop = prevScroll;
-        if (global.KineticEngine) global.KineticEngine.init(vp);
-        if (global.GiparcMedia) global.GiparcMedia.bindGalleryControls(vp);
+        if (global.KineticEngine) global.KineticEngine.init(ctx.root);
+        if (global.GiparcMedia) global.GiparcMedia.bindGalleryControls(ctx.root);
       });
     };
 
@@ -477,21 +676,23 @@
     else previewDebounce = setTimeout(run, 45);
   }
 
-  /* ================= HELPER TOPBAR & FOOTER PER ANTEPRIME SITO / CV ================= */
+  /* ================= HELPER TOPBAR & FOOTER CON VOCI DINAMICHE ================= */
   function buildFakeChrome(cfg, activeRoute) {
-    const { esc, DEFAULT_NAV_LABELS } = getCore();
+    const { esc, DEFAULT_NAV_LABELS, getCategoriesConfig } = getCore();
     const nav = { ...DEFAULT_NAV_LABELS, ...(cfg.navLabels || {}) };
+    const cats = getCategoriesConfig();
     const brandSvg = (global.GIPARC_BRAND && global.GIPARC_BRAND.svg) || "";
     const secStates = (cfg.cantiere && cfg.cantiere.sections) || {};
 
-    const navItem = (key, isActive) => {
+    const navItem = (key, isActive, explicitLabel) => {
       const st = secStates[key] || "active";
       if (st === "hidden") return "";
       const cls = [
         isActive ? "active" : "",
         st === "cantiere" ? "is-section-cantiere" : ""
       ].filter(Boolean).join(" ");
-      return `<a class="${cls}">${esc(nav[key])}</a>`;
+      const lbl = explicitLabel || nav[key] || key;
+      return `<a href="#${esc(key)}" class="${cls}">${esc(lbl)}</a>`;
     };
 
     const cvHidden = secStates.cv === "hidden";
@@ -501,11 +702,8 @@
         <span class="brand" style="opacity:${activeRoute === "home" ? "0" : "1"};">${brandSvg}</span>
         <nav class="nav-links">
           ${navItem("archivio", activeRoute === "home")}
-          ${navItem("progetti", false)}
-          ${navItem("viaggi", false)}
-          ${navItem("making", false)}
-          ${navItem("coding", false)}
-          ${navItem("wip", false)}
+          ${cats.map(c => navItem(c.key, activeRoute === c.key, nav[c.key] || c.label)).join("")}
+          ${navItem("wip", activeRoute === "wip")}
           ${navItem("portfolio", activeRoute === "portfolio")}
         </nav>
         <div class="topbar-right">
@@ -527,11 +725,15 @@
     return { fakeTopbar, fakeFooter, brandSvg };
   }
 
-  /* ================= ANTEPRIMA TAB 3: HOME, PORTFOLIO & CANTIERE ================= */
+  /* ================= ANTEPRIMA TAB 3: HOME, CV / INFO & CANTIERE ================= */
   function patchSiteSliderVars() {
     const { state, $ } = getCore();
-    $("val-feat-height").textContent = `${$("s-feat-height").value}px`;
-    const feat = document.querySelector("#site-preview-viewport .featured-section");
+    if ($("val-feat-height") && $("s-feat-height")) {
+      $("val-feat-height").textContent = `${$("s-feat-height").value}px`;
+    }
+    const vp = $("site-preview-viewport");
+    const ctx = ensurePreviewIframe(vp);
+    const feat = ctx && ctx.doc.querySelector(".featured-section");
     if (!feat) {
       renderSitePreview();
       return;
@@ -540,7 +742,7 @@
     updateViewportScale(
       $("site-preview-stage"),
       $("site-preview-shell"),
-      $("site-preview-viewport"),
+      vp,
       state.spvDevice,
       $("spv-zoom-badge")
     );
@@ -559,7 +761,7 @@
       : "";
 
     return `
-      <div class="cantiere-global-overlay" style="position:relative;min-height:680px;">
+      <div class="cantiere-global-overlay" style="position:relative;min-height:640px;">
         <div class="cantiere-tape" aria-hidden="true"></div>
         <div class="cantiere-global-inner">
           <div class="cantiere-brand-bar">
@@ -602,9 +804,68 @@
     `;
   }
 
+  function buildCvPreviewHTML(cfg, fakeTopbar, fakeFooter) {
+    const { state, $, esc } = getCore();
+    if (!cfg.cvAttivo) {
+      return `
+        ${fakeTopbar}
+        <section class="wip-stage">
+          <span class="wip-badge">
+            <span class="wip-dot"><span class="ka-ping-ring"></span><span class="ka-ping-ring delay"></span></span>
+            Work in Progress
+          </span>
+          <h1 class="wip-title">CV / Info in aggiornamento.</h1>
+          <p class="wip-text">Questa sezione è attualmente in fase di impaginazione. Nel frattempo puoi esplorare l'archivio completo di progetti, sperimentazioni e viaggi.</p>
+          <div class="wip-actions"><span class="btn-black">← Torna all'Archivio</span></div>
+        </section>
+        ${fakeFooter}
+      `;
+    }
+
+    const secs = state.cvData.sezioni || [];
+    const pdfData = $("cv-pdf-data") ? $("cv-pdf-data").value : (state.cvData.pdfData || "");
+    const pdfPeso = $("cv-pdf-peso") ? $("cv-pdf-peso").value : (state.cvData.pdfPeso || "PDF");
+    const cvIntro = $("cv-intro") ? $("cv-intro").value : (state.cvData.intro_it || "");
+
+    return `
+      ${fakeTopbar}
+      <section class="detail-hero bg-grigio no-cover">
+        <div class="detail-hero-top">
+          <div class="ticket"><div class="ticket-date">Aggiornato ${esc(pdfData)}</div><div class="ticket-tags"><span class="tag-box">Curriculum</span><span class="tag-box">Info</span></div></div>
+          <span class="btn-black">← Archivio</span>
+        </div>
+        <div class="band-hero-center" style="margin:16px auto 24px;"><h1 class="band-title t-heavy-caps">CV / INFO</h1></div>
+        <div></div>
+      </section>
+      <article class="detail-container">
+        <p class="detail-abstract">${esc(cvIntro)}</p>
+        <div class="detail-grid">
+          <div>
+            ${secs.map(s => `
+              <div style="margin-bottom:32px;">
+                <h3 class="section-heading">${esc(s.titolo_it || s.titolo || "")}</h3>
+                <div class="dashboard">
+                  ${(s.righe || []).map(r => `<div class="dash-row"><span class="dash-label">${esc(r.sinistra)}</span><span class="dash-val">${esc(r.destra_it || r.destra)}</span></div>`).join("")}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+          <div class="dl-card bg-giallo">
+            <div class="dl-meta"><span>${esc(pdfData)}</span><span>${esc(pdfPeso)}</span><span class="dl-format"><b>PDF</b></span></div>
+            <div class="dl-title">Curriculum Vitae — ${esc(cfg.nome)}</div>
+            <span class="dl-btn">Download CV.pdf ↓</span>
+          </div>
+        </div>
+      </article>
+      ${fakeFooter}
+    `;
+  }
+
   function renderSitePreview() {
     const { state, $, esc, collectSiteConfigFromForm, resolveTaxonomy } = getCore();
-    $("val-feat-height").textContent = `${$("s-feat-height").value}px`;
+    if ($("val-feat-height") && $("s-feat-height")) {
+      $("val-feat-height").textContent = `${$("s-feat-height").value}px`;
+    }
     const cfg = collectSiteConfigFromForm();
     const { fakeTopbar, fakeFooter, brandSvg } = buildFakeChrome(cfg, state.spvMode);
 
@@ -614,52 +875,15 @@
     if (!stage || !shell || !vp) return;
     const prevScroll = stage.scrollTop;
 
+    const ctx = ensurePreviewIframe(vp);
+    if (!ctx) return;
+
     const publicItems = state.archivio.filter(x => !x.bozza);
 
     if (state.spvMode === "cantiere") {
-      vp.innerHTML = renderCantierePreviewHTML(cfg, brandSvg);
-    } else if (state.spvMode === "portfolio") {
-      if (!cfg.portfolioAttivo) {
-        vp.innerHTML = `
-          ${fakeTopbar}
-          <section class="wip-stage">
-            <span class="wip-badge">
-              <span class="wip-dot"><span class="ka-ping-ring"></span><span class="ka-ping-ring delay"></span></span>
-              Work in Progress
-            </span>
-            <h1 class="wip-title">Portfolio in allestimento.</h1>
-            <p class="wip-text">La selezione curata dei progetti principali è in fase di impaginazione. Nel frattempo puoi esplorare l'archivio completo.</p>
-            <div class="wip-actions"><span class="btn-black">← Torna all'Archivio</span></div>
-          </section>
-          ${fakeFooter}
-        `;
-      } else {
-        const ids = Array.isArray(cfg.portfolioIds) ? cfg.portfolioIds : [];
-        const selected = ids.length
-          ? ids.map(id => publicItems.find(x => x.id === id)).filter(Boolean)
-          : publicItems.filter(x => x.inPortfolio === true);
-
-        vp.innerHTML = `
-          ${fakeTopbar}
-          <section class="detail-hero bg-bianco no-cover">
-            <div class="detail-hero-top">
-              <div class="ticket">
-                <div class="ticket-date">${selected.length} selezionati</div>
-                <div class="ticket-tags"><span class="tag-box">Portfolio</span></div>
-              </div>
-              <span class="btn-black">← Archivio</span>
-            </div>
-            <div class="band-hero-center" style="margin:16px auto 24px;"><h1 class="band-title t-heavy-caps">PORTFOLIO</h1></div>
-            <div></div>
-          </section>
-          <main>
-            ${selected.length
-              ? selected.map(it => buildSingleBandHTML(it)).join("")
-              : `<div class="empty-state">Nessun progetto selezionato per il Portfolio.</div>`}
-          </main>
-          ${fakeFooter}
-        `;
-      }
+      ctx.root.innerHTML = renderCantierePreviewHTML(cfg, brandSvg);
+    } else if (state.spvMode === "cv") {
+      ctx.root.innerHTML = buildCvPreviewHTML(cfg, fakeTopbar, fakeFooter);
     } else {
       const featItem = publicItems.find(x => x.id === cfg.featuredId);
       const eyebrow = cfg.heroEyebrow || `BY ${cfg.nome.toUpperCase()} — ARCHIVE & PLAYGROUND`;
@@ -717,7 +941,7 @@
         ? `<div class="adm-preview-geko-badge" aria-hidden="true">${global.GiparcGeko.buildGekoSVG()}</div>`
         : "";
 
-      vp.innerHTML = `
+      ctx.root.innerHTML = `
         ${fakeTopbar}
         <section class="archive-hero">
           <div class="archive-hero-grid">
@@ -734,76 +958,87 @@
       `;
     }
 
+    bindMediaLoadSync(ctx.root, vp);
     requestAnimationFrame(() => {
       updateViewportScale(stage, shell, vp, state.spvDevice, $("spv-zoom-badge"));
       stage.scrollTop = prevScroll;
     });
   }
 
-  /* ================= ANTEPRIMA TAB 4: CV SEPARATO ================= */
   function renderCvPreview() {
-    const { state, $, esc, collectSiteConfigFromForm } = getCore();
-    const cfg = collectSiteConfigFromForm();
-    const { fakeTopbar, fakeFooter } = buildFakeChrome(cfg, "cv");
+    const { state } = getCore();
+    if (state.spvMode === "cv") {
+      renderSitePreview();
+    }
+  }
 
-    const stage = $("cv-preview-stage");
-    const shell = $("cv-preview-shell");
-    const vp = $("cv-preview-viewport");
+  /* ================= ANTEPRIMA TAB 4: PORTFOLIO BOOK SFOGLIABILE ================= */
+  function renderPortfolioPreview() {
+    const { state, $, collectSiteConfigFromForm } = getCore();
+    if (global.AdminPortfolio && global.AdminPortfolio.syncFromInputs) {
+      global.AdminPortfolio.syncFromInputs();
+    }
+    const cfg = collectSiteConfigFromForm();
+    const { fakeTopbar, fakeFooter } = buildFakeChrome(cfg, "portfolio");
+
+    const stage = $("portfolio-preview-stage");
+    const shell = $("portfolio-preview-shell");
+    const vp = $("portfolio-preview-viewport");
     if (!stage || !shell || !vp) return;
     const prevScroll = stage.scrollTop;
 
-    if (!cfg.cvAttivo) {
-      vp.innerHTML = `
+    const ctx = ensurePreviewIframe(vp);
+    if (!ctx) return;
+
+    const pf = cfg.portfolio || {};
+    const hasContent = global.GiparcPortfolio
+      ? global.GiparcPortfolio.hasReadableContent(pf)
+      : false;
+
+    if (!pf.attivo && !hasContent) {
+      ctx.root.innerHTML = `
         ${fakeTopbar}
         <section class="wip-stage">
           <span class="wip-badge">
             <span class="wip-dot"><span class="ka-ping-ring"></span><span class="ka-ping-ring delay"></span></span>
             Work in Progress
           </span>
-          <h1 class="wip-title">CV / Info in aggiornamento.</h1>
-          <p class="wip-text">Questa sezione è attualmente in fase di impaginazione. Nel frattempo puoi esplorare l'archivio completo di progetti, sperimentazioni e viaggi.</p>
+          <h1 class="wip-title">Portfolio in allestimento.</h1>
+          <p class="wip-text">La selezione curata degli elaborati di architettura e ingegneria è in fase di impaginazione. Nel frattempo puoi esplorare l'archivio completo.</p>
           <div class="wip-actions"><span class="btn-black">← Torna all'Archivio</span></div>
         </section>
         ${fakeFooter}
       `;
     } else {
-      const secs = state.cvData.sezioni || [];
-      vp.innerHTML = `
+      const standbyBanner = !pf.attivo
+        ? `<div class="pv-standby-banner">ANTEPRIMA BOZZA — Attualmente spento sul sito pubblico (attiva l'interruttore a sinistra quando sei pronto)</div>`
+        : "";
+      const previewCfg = {
+        ...cfg,
+        portfolioAttivo: true,
+        portfolio: { ...pf, attivo: true }
+      };
+      const bookHTML = global.GiparcPortfolio
+        ? global.GiparcPortfolio.buildLandingHTML(previewCfg, { isPreview: true })
+        : "";
+
+      ctx.root.innerHTML = `
+        ${standbyBanner}
         ${fakeTopbar}
-        <section class="detail-hero bg-grigio no-cover">
-          <div class="detail-hero-top">
-            <div class="ticket"><div class="ticket-date">Aggiornato ${esc($("cv-pdf-data").value)}</div><div class="ticket-tags"><span class="tag-box">Curriculum</span><span class="tag-box">Info</span></div></div>
-            <span class="btn-black">← Indice</span>
-          </div>
-          <div class="band-hero-center" style="margin:16px auto 24px;"><h1 class="band-title t-heavy-caps">CV / INFO</h1></div>
-          <div></div>
-        </section>
-        <article class="detail-container">
-          <p class="detail-abstract">${esc($("cv-intro").value)}</p>
-          <div class="detail-grid">
-            <div>
-              ${secs.map(s => `
-                <div style="margin-bottom:32px;">
-                  <h3 class="section-heading">${esc(s.titolo_it || s.titolo || "")}</h3>
-                  <div class="dashboard">
-                    ${(s.righe || []).map(r => `<div class="dash-row"><span class="dash-label">${esc(r.sinistra)}</span><span class="dash-val">${esc(r.destra_it || r.destra)}</span></div>`).join("")}
-                  </div>
-                </div>
-              `).join("")}
-            </div>
-            <div class="dl-card bg-giallo">
-              <div class="dl-meta"><span>${esc($("cv-pdf-data").value)}</span><span>${esc($("cv-pdf-peso").value)}</span><span class="dl-format"><b>PDF</b></span></div>
-              <div class="dl-title">Curriculum Vitae — ${esc(cfg.nome)}</div>
-              <span class="dl-btn">Download CV.pdf ↓</span>
-            </div>
-          </div>
-        </article>
+        ${bookHTML}
         ${fakeFooter}
       `;
+
+      if (global.GiparcPortfolio) {
+        global.GiparcPortfolio.mountLanding(ctx.root, previewCfg).then(() => {
+          if (typeof vp.__pvScaleSync === "function") vp.__pvScaleSync();
+        });
+      }
     }
 
+    bindMediaLoadSync(ctx.root, vp);
     requestAnimationFrame(() => {
-      updateViewportScale(stage, shell, vp, state.cpvDevice, $("cpv-zoom-badge"));
+      updateViewportScale(stage, shell, vp, state.ppvDevice || "desktop", $("ppv-zoom-badge"));
       stage.scrollTop = prevScroll;
     });
   }
@@ -816,6 +1051,7 @@
     renderPostPreview,
     patchSiteSliderVars,
     renderSitePreview,
-    renderCvPreview
+    renderCvPreview,
+    renderPortfolioPreview
   };
 })(window);

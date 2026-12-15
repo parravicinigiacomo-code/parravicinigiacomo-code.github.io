@@ -549,9 +549,10 @@ svg:focus:not(:focus-visible) {
   font-family: "Inter", sans-serif;
   font-size: clamp(2rem, 3.6vw, 3.25rem);
   font-weight: 800;
-  line-height: 1.02;
+  line-height: 1.1;
   letter-spacing: -0.035em;
   max-width: 15ch;
+  padding: 0.14em 0.04em 0.06em;
 }
 
 .featured-abstract {
@@ -821,29 +822,31 @@ svg:focus:not(:focus-visible) {
 
 /* ================= 16 STILI TIPOGRAFICI (LIBRERIA EDITORIALE / ARCHITETTURA) ================= */
 .band-title {
-  line-height: 1.02;
+  line-height: 1.1;
   letter-spacing: -0.03em;
   word-break: break-word;
+  padding: 0.14em 0.05em 0.08em;
+  overflow: visible;
   transition: transform 0.2s ease;
 }
 
 .t-italic-light    { font-family: "DM Sans", sans-serif; font-size: calc(clamp(2.4rem, 6.2vw, 5.4rem) * var(--title-scale, 1)); font-weight: 300; font-style: italic; }
 .t-bold-italic     { font-family: "Inter", sans-serif; font-size: calc(clamp(2.5rem, 6.5vw, 5.6rem) * var(--title-scale, 1)); font-weight: 900; font-style: italic; letter-spacing: -0.04em; }
-.t-heavy-caps      { font-family: "Inter", sans-serif; font-size: calc(clamp(2.5rem, 6.8vw, 6.0rem) * var(--title-scale, 1)); font-weight: 900; text-transform: uppercase; letter-spacing: -0.04em; }
+.t-heavy-caps      { font-family: "Inter", sans-serif; font-size: calc(clamp(2.5rem, 6.8vw, 6.0rem) * var(--title-scale, 1)); font-weight: 900; text-transform: uppercase; letter-spacing: -0.04em; line-height: 1.08; }
 .t-thin-upright    { font-family: "Bricolage Grotesque", sans-serif; font-size: calc(clamp(2.4rem, 6.0vw, 5.2rem) * var(--title-scale, 1)); font-weight: 300; font-style: normal; }
-.t-condensed-caps  { font-family: "Barlow Condensed", sans-serif; font-size: calc(clamp(3.0rem, 7.6vw, 6.8rem) * var(--title-scale, 1)); font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; line-height: 0.92; }
-.t-wide-display    { font-family: "Syne", sans-serif; font-size: calc(clamp(2.1rem, 5.6vw, 4.9rem) * var(--title-scale, 1)); font-weight: 800; letter-spacing: -0.03em; line-height: 0.98; }
-.t-serif-upright   { font-family: "Instrument Serif", Georgia, serif; font-size: calc(clamp(3.0rem, 7.2vw, 6.4rem) * var(--title-scale, 1)); font-weight: 400; letter-spacing: -0.01em; line-height: 0.96; }
-.t-serif-italic    { font-family: "Instrument Serif", Georgia, serif; font-size: calc(clamp(3.0rem, 7.2vw, 6.4rem) * var(--title-scale, 1)); font-weight: 400; font-style: italic; letter-spacing: -0.01em; line-height: 0.96; }
+.t-condensed-caps  { font-family: "Barlow Condensed", sans-serif; font-size: calc(clamp(3.0rem, 7.6vw, 6.8rem) * var(--title-scale, 1)); font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; line-height: 1.04; }
+.t-wide-display    { font-family: "Syne", sans-serif; font-size: calc(clamp(2.1rem, 5.6vw, 4.9rem) * var(--title-scale, 1)); font-weight: 800; letter-spacing: -0.03em; line-height: 1.08; }
+.t-serif-upright   { font-family: "Instrument Serif", Georgia, serif; font-size: calc(clamp(3.0rem, 7.2vw, 6.4rem) * var(--title-scale, 1)); font-weight: 400; letter-spacing: -0.01em; line-height: 1.06; }
+.t-serif-italic    { font-family: "Instrument Serif", Georgia, serif; font-size: calc(clamp(3.0rem, 7.2vw, 6.4rem) * var(--title-scale, 1)); font-weight: 400; font-style: italic; letter-spacing: -0.01em; line-height: 1.06; }
 .t-grotesk-bold    { font-family: "Space Grotesk", sans-serif; font-size: calc(clamp(2.4rem, 6.0vw, 5.2rem) * var(--title-scale, 1)); font-weight: 700; letter-spacing: -0.04em; }
-.t-mono-tech       { font-family: "IBM Plex Mono", monospace; font-size: calc(clamp(1.9rem, 4.6vw, 4.0rem) * var(--title-scale, 1)); font-weight: 500; text-transform: uppercase; letter-spacing: -0.02em; }
+.t-mono-tech       { font-family: "IBM Plex Mono", monospace; font-size: calc(clamp(1.9rem, 4.6vw, 4.0rem) * var(--title-scale, 1)); font-weight: 500; text-transform: uppercase; letter-spacing: -0.02em; line-height: 1.12; }
 
-.t-swiss-grotesk   { font-family: "Archivo", sans-serif; font-size: calc(clamp(2.5rem, 6.6vw, 5.8rem) * var(--title-scale, 1)); font-weight: 800; letter-spacing: -0.045em; line-height: 0.95; }
-.t-brutal-display  { font-family: "Unbounded", sans-serif; font-size: calc(clamp(1.9rem, 4.8vw, 4.2rem) * var(--title-scale, 1)); font-weight: 800; text-transform: uppercase; letter-spacing: -0.03em; line-height: 0.98; }
-.t-editorial-serif { font-family: "Fraunces", Georgia, serif; font-size: calc(clamp(2.6rem, 6.4vw, 5.6rem) * var(--title-scale, 1)); font-weight: 600; font-variation-settings: "SOFT" 50, "opsz" 72; letter-spacing: -0.025em; line-height: 0.96; }
-.t-modern-serif    { font-family: "Playfair Display", Georgia, serif; font-size: calc(clamp(2.6rem, 6.2vw, 5.4rem) * var(--title-scale, 1)); font-weight: 600; font-style: italic; letter-spacing: -0.02em; line-height: 0.98; }
-.t-tall-poster     { font-family: "Anton", sans-serif; font-size: calc(clamp(3.1rem, 8.0vw, 7.2rem) * var(--title-scale, 1)); font-weight: 400; text-transform: uppercase; letter-spacing: 0.015em; line-height: 0.92; }
-.t-architect-mono  { font-family: "Space Mono", monospace; font-size: calc(clamp(1.85rem, 4.4vw, 3.8rem) * var(--title-scale, 1)); font-weight: 700; font-style: italic; letter-spacing: -0.03em; line-height: 1.04; }
+.t-swiss-grotesk   { font-family: "Archivo", sans-serif; font-size: calc(clamp(2.5rem, 6.6vw, 5.8rem) * var(--title-scale, 1)); font-weight: 800; letter-spacing: -0.045em; line-height: 1.06; }
+.t-brutal-display  { font-family: "Unbounded", sans-serif; font-size: calc(clamp(1.9rem, 4.8vw, 4.2rem) * var(--title-scale, 1)); font-weight: 800; text-transform: uppercase; letter-spacing: -0.03em; line-height: 1.1; }
+.t-editorial-serif { font-family: "Fraunces", Georgia, serif; font-size: calc(clamp(2.6rem, 6.4vw, 5.6rem) * var(--title-scale, 1)); font-weight: 600; font-variation-settings: "SOFT" 50, "opsz" 72; letter-spacing: -0.025em; line-height: 1.06; }
+.t-modern-serif    { font-family: "Playfair Display", Georgia, serif; font-size: calc(clamp(2.6rem, 6.2vw, 5.4rem) * var(--title-scale, 1)); font-weight: 600; font-style: italic; letter-spacing: -0.02em; line-height: 1.08; }
+.t-tall-poster     { font-family: "Anton", sans-serif; font-size: calc(clamp(3.1rem, 8.0vw, 7.2rem) * var(--title-scale, 1)); font-weight: 400; text-transform: uppercase; letter-spacing: 0.015em; line-height: 1.05; }
+.t-architect-mono  { font-family: "Space Mono", monospace; font-size: calc(clamp(1.85rem, 4.4vw, 3.8rem) * var(--title-scale, 1)); font-weight: 700; font-style: italic; letter-spacing: -0.03em; line-height: 1.1; }
 
 /* Adattamento font nelle fasce compatte */
 .band-compact .compact-title.t-italic-light    { font-family: "DM Sans", sans-serif; font-weight: 300; font-style: italic; }
@@ -1362,6 +1365,14 @@ footer {
 }
 .empty-state { padding: 80px 28px; text-align: center; color: var(--muted); }
 
+/* Focus tastiera ad alta visibilità sulle fasce cliccabili */
+.band:focus-visible,
+.featured-section:focus-visible,
+.gallery-item:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: -4px;
+}
+
 /* ================= RESPONSIVE MOBILE ================= */
 @media (max-width: 860px) {
   .topbar {
@@ -1376,33 +1387,36 @@ footer {
   }
   .topbar.search-open .brand { display: none; }
 
-  .brand { order: 1; padding-bottom: 10px; }
+  .brand { order: 1; padding-bottom: 10px; min-height: 40px; display: inline-flex; align-items: center; }
   .brand img { height: 15px; }
   .brand .giparc-logo { height: 17px; width: 72.25px; }
   .topbar-right { order: 2; gap: 6px; padding-bottom: 10px; }
-  .icon-btn { width: 32px; height: 32px; }
-  .lang-btn { height: 32px; padding: 0 9px; font-size: 0.76rem; }
-  .btn-black { padding: 6px 11px; font-size: 0.78rem; }
+  .icon-btn { width: 40px; height: 40px; }
+  .lang-btn { min-height: 40px; height: 40px; padding: 0 11px; font-size: 0.78rem; }
+  .btn-black { min-height: 40px; padding: 8px 13px; font-size: 0.8rem; display: inline-flex; align-items: center; justify-content: center; }
 
   .nav-links {
     order: 3;
     width: calc(100% + 32px);
     margin: 0 -16px;
-    padding: 0 16px;
-    height: 38px;
+    padding: 0 28px 0 16px;
+    height: 44px;
     gap: 18px;
     overflow-x: auto;
     flex-wrap: nowrap;
     border-top: 1px solid var(--line);
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 26px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 26px), transparent 100%);
   }
   .nav-links::-webkit-scrollbar { display: none; }
-  .nav-links a { font-size: 0.84rem; }
+  .nav-links a { font-size: 0.85rem; height: 100%; display: inline-flex; align-items: center; }
 
-  .search-bar-wrap { width: 100%; gap: 12px; padding: 0; }
-  .search-input-box { padding: 8px 12px; }
+  .search-bar-wrap { width: 100%; gap: 10px; padding: 0; }
+  .search-input-box { padding: 9px 12px; min-height: 42px; }
   .search-input-box input { font-size: 16px; }
+  .search-close-btn { min-height: 42px; padding: 0 12px; }
 
   .archive-hero { padding: 26px 16px 24px; }
   .archive-hero-grid { grid-template-columns: 1fr; gap: 18px; }
@@ -1421,8 +1435,8 @@ footer {
     text-align: center;
   }
 
-  .filter-bar { padding: 12px 16px 16px; }
-  .filter-right { margin-left: 0; width: 100%; justify-content: space-between; }
+  .filter-bar { padding: 12px 16px 16px; gap: 8px; }
+  .filter-right { margin-left: 0; width: 100%; justify-content: space-between; padding-top: 2px; }
 
   .band-hero { padding: 20px 16px; min-height: min(var(--band-h, 360px), 440px); }
   .band-compact {
@@ -1438,6 +1452,18 @@ footer {
   .detail-grid { grid-template-columns: 1fr; gap: 36px; }
 
   .wip-stage { padding: 52px 16px 76px; }
+}
+
+@media (max-width: 640px) {
+  .filter-bar .filter-select,
+  .filter-bar .gsel-host.is-filter {
+    flex: 1 1 calc(33.333% - 8px);
+    min-width: 0;
+  }
+  .filter-bar .gsel-host.is-filter .gsel-trigger {
+    width: 100%;
+    min-width: 0;
+  }
 }
 
 @media (max-width: 520px) {

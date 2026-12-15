@@ -352,9 +352,15 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
     const visiblePins = [];
 
     pinItems.forEach((p) => {
+      const hideFromTab = () => {
+        p.el.tabIndex = -1;
+        p.el.setAttribute("aria-hidden", "true");
+        p.frontVisible = false;
+      };
+
       if (!p.visible) {
         p.el.style.display = "none";
-        p.frontVisible = false;
+        hideFromTab();
         return;
       }
 
@@ -366,7 +372,7 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
       if (morph < 0.85 && facing < 0.05) {
         p.el.style.opacity = "0";
         p.el.style.pointerEvents = "none";
-        p.frontVisible = false;
+        hideFromTab();
         return;
       }
 
@@ -374,7 +380,7 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
       if (projVec.z > 1.0 || projVec.z < -1.0) {
         p.el.style.opacity = "0";
         p.el.style.pointerEvents = "none";
-        p.frontVisible = false;
+        hideFromTab();
         return;
       }
 
@@ -384,7 +390,7 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
       if (sx < -42 || sx > w + 42 || sy < -42 || sy > h + 42) {
         p.el.style.opacity = "0";
         p.el.style.pointerEvents = "none";
-        p.frontVisible = false;
+        hideFromTab();
         return;
       }
 
@@ -405,6 +411,8 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
       p.el.style.display = "flex";
       p.el.style.opacity = p.edgeAlpha.toFixed(3);
       p.el.style.pointerEvents = "auto";
+      p.el.tabIndex = 0;
+      p.el.removeAttribute("aria-hidden");
       p.el.style.setProperty("--pin-scale", pinScale);
       p.el.style.transform = `translate3d(${p.screenX.toFixed(1)}px, ${p.screenY.toFixed(1)}px, 0)`;
     });

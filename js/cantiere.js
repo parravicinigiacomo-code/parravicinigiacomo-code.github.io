@@ -40,6 +40,56 @@
     return em;
   }
 
+  const FALLBACK_CATS = [
+    { key: "progetti", label: "Progetti" },
+    { key: "viaggi",   label: "Viaggi" },
+    { key: "making",   label: "Making" },
+    { key: "coding",   label: "Coding" }
+  ];
+
+  const RESERVED_KEYS = new Set(["archivio", "wip", "portfolio", "cv", "mappamondo", "item"]);
+
+  function slugKey(raw) {
+    return String(raw || "")
+      .trim()
+      .toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+  }
+
+  function getDynamicCategories(siteCfg) {
+    const baseCfg = siteCfg || global.SITE_CONFIG || {};
+    if (Array.isArray(baseCfg.categories) && baseCfg.categories.length) {
+      const seen = new Set();
+      const out = [];
+      baseCfg.categories.forEach(c => {
+        if (!c) return;
+        const key = slugKey(c.key || c.label);
+        const label = String(c.label || c.key || "").trim();
+        if (!key || !label || RESERVED_KEYS.has(key) || seen.has(key)) return;
+        seen.add(key);
+        out.push({ key, label });
+      });
+      if (out.length) return out;
+    }
+    return FALLBACK_CATS.map(c => ({ ...c }));
+  }
+
+  function getDynamicSections(siteCfg) {
+    const baseCfg = siteCfg || global.SITE_CONFIG || {};
+    const navLabels = baseCfg.navLabels || {};
+    const cats = getDynamicCategories(baseCfg);
+    return [
+      { key: "archivio",   label: `${navLabels.archivio || "Archivio"} (Home)` },
+      ...cats.map(c => ({ key: c.key, label: navLabels[c.key] || c.label })),
+      { key: "wip",        label: navLabels.wip || "WIP" },
+      { key: "portfolio",  label: navLabels.portfolio || "Portfolio" },
+      { key: "cv",         label: navLabels.cv || "CV / Info" },
+      { key: "mappamondo", label: "Mappamondo 3D" }
+    ];
+  }
+
   function hasPreviewBypass() {
     try {
       const params = new URLSearchParams(global.location.search || "");
@@ -53,8 +103,17 @@
     const baseCfg = siteCfg || global.SITE_CONFIG || {};
     const raw = (baseCfg && typeof baseCfg.cantiere === "object" && baseCfg.cantiere) || {};
     const sections = {};
+    const dynSections = getDynamicSections(baseCfg);
 
-    DEFAULT_SECTIONS.forEach(s => {
+    // Preserva anche eventuali chiavi salvate in precedenza
+    if (raw.sections && typeof raw.sections === "object") {
+      Object.keys(raw.sections).forEach(k => {
+        const val = raw.sections[k];
+        if (["active", "cantiere", "hidden"].includes(val)) sections[k] = val;
+      });
+    }
+
+    dynSections.forEach(s => {
       const val = raw.sections && raw.sections[s.key];
       sections[s.key] = ["active", "cantiere", "hidden"].includes(val) ? val : "active";
     });
@@ -90,8 +149,41 @@
     if (typeof navLabels[sectionKey] === "string" && navLabels[sectionKey].trim()) {
       return navLabels[sectionKey].trim();
     }
-    const found = DEFAULT_SECTIONS.find(s => s.key === sectionKey);
+    const found = getDynamicSections(baseCfg).find(s => s.key === sectionKey);
     return found ? found.label : sectionKey;
+  }
+
+  /* Ricostruisce dinamicamente le voci della barra in alto (Archivio + Categorie + WIP + Portfolio + CV) */
+  function rebuildPublicNavbar(siteCfg, rootEl, pagePrefix = "") {
+    const root = rootEl || document;
+    const baseCfg = siteCfg || global.SITE_CONFIG || {};
+    const navLabels = baseCfg.navLabels || {};
+    const cats = getDynamicCategories(baseCfg);
+    const navEl = root.querySelector ? root.querySelector("#main-nav") : null;
+
+    if (navEl) {
+      const items = [
+        { key: "archivio", label: (navLabels.archivio || "").trim() || "Archivio" },
+        ...cats.map(c => ({
+          key: c.key,
+          label: (navLabels[c.key] || "").trim() || c.label
+        })),
+        { key: "wip", label: (navLabels.wip || "").trim() || "WIP" },
+        { key: "portfolio", label: (navLabels.portfolio || "").trim() || "Portfolio" }
+      ];
+
+      navEl.innerHTML = items.map(it =>
+        `<a href="${esc(pagePrefix)}#${esc(it.key)}" data-nav="${esc(it.key)}">${esc(it.label)}</a>`
+      ).join("");
+    }
+
+    if (root.querySelectorAll) {
+      root.querySelectorAll('[data-nav="cv"]').forEach(cvBtn => {
+        cvBtn.textContent = (navLabels.cv || "").trim() || "CV / Info";
+      });
+    }
+
+    applyNavbarStates(baseCfg, root);
   }
 
   /* Aggiorna visibilità e badge cantiere sulla navbar pubblica */
@@ -233,6 +325,9 @@
   global.GiparcCantiere = {
     DEFAULT_SECTIONS,
     DEFAULT_CANTIERE,
+    getDynamicCategories,
+    getDynamicSections,
+    rebuildPublicNavbar,
     getConfig,
     isGlobalActive,
     getSectionStatus,

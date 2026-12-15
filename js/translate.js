@@ -180,6 +180,7 @@
         opt.addEventListener("click", (e) => {
           e.stopPropagation();
           menu.classList.remove("open");
+          if (btn) btn.setAttribute("aria-expanded", "false");
           setLanguage(opt.dataset.lang);
         });
       });
@@ -187,11 +188,17 @@
 
     if (btn && menu) {
       btn.classList.add("notranslate");
+      btn.setAttribute("aria-haspopup", "menu");
+      btn.setAttribute("aria-expanded", "false");
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        menu.classList.toggle("open");
+        const isOpen = menu.classList.toggle("open");
+        btn.setAttribute("aria-expanded", String(isOpen));
       });
-      document.addEventListener("click", () => menu.classList.remove("open"));
+      document.addEventListener("click", () => {
+        menu.classList.remove("open");
+        btn.setAttribute("aria-expanded", "false");
+      });
     }
 
     updateUI();

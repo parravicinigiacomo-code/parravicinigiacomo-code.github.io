@@ -47,8 +47,8 @@
       .replace(/"/g, "&quot;");
   }
 
-  /* ================= ORDINE SEZIONI NAVBAR (PER FOLLOW CROSS-SEZIONE) ================= */
-  const ROUTE_ORDER = {
+  /* ================= ORDINE SEZIONI NAVBAR (DINAMICO + FALLBACK) ================= */
+  const FALLBACK_ROUTE_ORDER = {
     archivio: 0,
     progetti: 1,
     viaggi: 2,
@@ -59,7 +59,32 @@
     cv: 7
   };
 
-  /* ================= CATALOGO VETTORI & PENSIERI DEFAULT (COMPATIBILE ADMIN) ================= */
+  function getRouteIndex(routeKey) {
+    if (!routeKey) return null;
+    if (typeof document !== "undefined") {
+      const links = Array.from(document.querySelectorAll("#main-nav [data-nav], .topbar-right [data-nav]"));
+      const idx = links.findIndex(a => a.dataset.nav === routeKey);
+      if (idx >= 0) return idx;
+    }
+    return Object.prototype.hasOwnProperty.call(FALLBACK_ROUTE_ORDER, routeKey)
+      ? FALLBACK_ROUTE_ORDER[routeKey]
+      : null;
+  }
+
+  /* ================= 6 MODALITÀ DI ANIMAZIONE SVG (ANCHE PER SVG PERSONALIZZATI) ================= */
+  const SVG_ANIM_MODES = [
+    { id: "native", label: "Nativa del vettore" },
+    { id: "float",  label: "Galleggia morbido" },
+    { id: "pulse",  label: "Battito / Pulsa" },
+    { id: "spin",   label: "Rotazione continua" },
+    { id: "swing",  label: "Oscilla / Pendolo" },
+    { id: "bounce", label: "Rimbalzo vivace" },
+    { id: "wiggle", label: "Scatto / Vibrazione" }
+  ];
+
+  const VALID_SVG_ANIMS = SVG_ANIM_MODES.map(a => a.id);
+
+  /* ================= CATALOGO 14 SVG ANIMATI PREDEFINITI (ZERO EMOJI) ================= */
   const VECTOR_CATALOG = [
     {
       id: "sun",
@@ -86,6 +111,30 @@
       </svg>`
     },
     {
+      id: "compass",
+      label: "Compasso tecnico",
+      svg: `<svg class="geko-vec-svg geko-vec-compass" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <g class="compass-legs">
+          <line x1="16" y1="4" x2="16" y2="7"/>
+          <circle cx="16" cy="8.5" r="2.5" fill="#e6e72a"/>
+          <line x1="14.5" y1="10.5" x2="8.5" y2="27"/>
+          <line x1="17.5" y1="10.5" x2="23.5" y2="27"/>
+          <path d="M10.5 19.5a9 9 0 0 0 11 0"/>
+        </g>
+      </svg>`
+    },
+    {
+      id: "pencil",
+      label: "Matita schizzo",
+      svg: `<svg class="geko-vec-svg geko-vec-pencil" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <g class="pencil-body">
+          <polygon points="21,5 27,11 12,26 5,27 6,20" fill="#ff8e3c"/>
+          <line x1="18" y1="8" x2="24" y2="14"/>
+          <polygon points="6,20 12,26 5,27" fill="#ffffff"/>
+        </g>
+      </svg>`
+    },
+    {
       id: "bulb",
       label: "Idea lampadina",
       svg: `<svg class="geko-vec-svg geko-vec-bulb" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -93,6 +142,42 @@
         <g class="bulb-rays">
           <line x1="16" y1="2" x2="16" y2="4"/><line x1="5.5" y1="7.5" x2="7.5" y2="9"/>
           <line x1="26.5" y1="7.5" x2="24.5" y2="9"/>
+        </g>
+      </svg>`
+    },
+    {
+      id: "cube",
+      label: "Assonometria 3D CAD",
+      svg: `<svg class="geko-vec-svg geko-vec-cube" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+        <g class="cube-wire">
+          <polygon points="16,4 26,9.5 26,21.5 16,27 6,21.5 6,9.5" fill="#81d4e6" fill-opacity="0.45"/>
+          <polyline points="6,9.5 16,15 26,9.5"/>
+          <line x1="16" y1="15" x2="16" y2="27"/>
+        </g>
+      </svg>`
+    },
+    {
+      id: "blueprint",
+      label: "Pianta architettonica",
+      svg: `<svg class="geko-vec-svg geko-vec-blueprint" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+        <rect x="4" y="5" width="24" height="22" rx="2" fill="#81d4e6" fill-opacity="0.35"/>
+        <line x1="4" y1="15" x2="18" y2="15"/>
+        <line x1="18" y1="5" x2="18" y2="21"/>
+        <path d="M18 21a5 5 0 0 0 5-5h-5"/>
+        <line class="bp-scan" x1="6" y1="11" x2="26" y2="11" stroke="#c7413d" stroke-width="2"/>
+      </svg>`
+    },
+    {
+      id: "gear",
+      label: "Ingranaggio Making",
+      svg: `<svg class="geko-vec-svg geko-vec-gear" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+        <g class="gear-body">
+          <circle cx="16" cy="16" r="7.5" fill="#c8f59b"/>
+          <circle cx="16" cy="16" r="3" fill="#ffffff"/>
+          <line x1="16" y1="4" x2="16" y2="7.5"/><line x1="16" y1="24.5" x2="16" y2="28"/>
+          <line x1="4" y1="16" x2="7.5" y2="16"/><line x1="24.5" y1="16" x2="28" y2="16"/>
+          <line x1="7.5" y1="7.5" x2="10" y2="10"/><line x1="22" y1="22" x2="24.5" y2="24.5"/>
+          <line x1="24.5" y1="7.5" x2="22" y2="10"/><line x1="10" y1="22" x2="7.5" y2="24.5"/>
         </g>
       </svg>`
     },
@@ -107,38 +192,63 @@
       </svg>`
     },
     {
-      id: "cube",
-      label: "Cubo 3D CAD",
-      svg: `<svg class="geko-vec-svg geko-vec-cube" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
-        <g class="cube-wire">
-          <polygon points="16,4 26,9.5 26,21.5 16,27 6,21.5 6,9.5" fill="#81d4e6" fill-opacity="0.35"/>
-          <polyline points="6,9.5 16,15 26,9.5"/>
-          <line x1="16" y1="15" x2="16" y2="27"/>
+      id: "spark",
+      label: "Scintilla creativa",
+      svg: `<svg class="geko-vec-svg geko-vec-spark" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
+        <path class="spark-star" d="M16 3 L19 13 L29 16 L19 19 L16 29 L13 19 L3 16 L13 13 Z" fill="#e6e72a"/>
+      </svg>`
+    },
+    {
+      id: "heart",
+      label: "Cuore Kanal",
+      svg: `<svg class="geko-vec-svg geko-vec-heart" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+        <path class="heart-body" d="M16 26.5 C16 26.5 5 19.5 5 11.8 A5.6 5.6 0 0 1 16 9.5 A5.6 5.6 0 0 1 27 11.8 C27 19.5 16 26.5 16 26.5 Z" fill="#c7413d"/>
+      </svg>`
+    },
+    {
+      id: "question",
+      label: "Punto di domanda",
+      svg: `<svg class="geko-vec-svg geko-vec-question" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <g class="q-body">
+          <circle cx="16" cy="16" r="12" fill="#b9b4dc"/>
+          <path d="M12.6 12.2a3.5 3.5 0 1 1 5.2 3c-1.1.7-1.8 1.4-1.8 2.8"/>
+          <circle cx="16" cy="22.5" r="0.9" fill="currentColor"/>
         </g>
       </svg>`
     },
     {
-      id: "spark",
-      label: "Scintilla",
-      svg: `<svg class="geko-vec-svg geko-vec-spark" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
-        <path class="spark-star" d="M16 3 L19 13 L29 16 L19 19 L16 29 L13 19 L3 16 L13 13 Z" fill="#e6e72a"/>
+      id: "bolt",
+      label: "Fulmine energia",
+      svg: `<svg class="geko-vec-svg geko-vec-bolt" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+        <polygon class="bolt-body" points="18,3 7,18 15,18 13,29 25,14 17,14" fill="#e6e72a"/>
+      </svg>`
+    },
+    {
+      id: "eye",
+      label: "Occhio curioso",
+      svg: `<svg class="geko-vec-svg geko-vec-eye" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 16s5-8 13-8 13 8 13 8-5 8-13 8-13-8-13-8z" fill="#ffffff"/>
+        <g class="eye-pupil">
+          <circle cx="16" cy="16" r="4.2" fill="#0f0f0f"/>
+          <circle cx="14.6" cy="14.6" r="1.2" fill="#ffffff" stroke="none"/>
+        </g>
       </svg>`
     }
   ];
 
   const DEFAULT_THOUGHTS = [
     { type: "text",   value: "Questa pagina aveva bisogno di movimento." },
-    { type: "vector", value: "sun" },
+    { type: "vector", value: "sun",       anim: "native" },
     { type: "text",   value: "Ops, era dritto questo titolo?" },
-    { type: "emoji",  value: "🦎" },
-    { type: "vector", value: "ruler" },
+    { type: "vector", value: "compass",   anim: "native" },
+    { type: "vector", value: "ruler",     anim: "native" },
     { type: "text",   value: "Scala 1:100 o 1:50?" },
-    { type: "emoji",  value: "✨" },
-    { type: "vector", value: "bulb" },
+    { type: "vector", value: "spark",     anim: "native" },
+    { type: "vector", value: "bulb",      anim: "native" },
     { type: "text",   value: "Qui sopra si sta caldino!" },
-    { type: "vector", value: "cube" },
-    { type: "emoji",  value: "📐" },
-    { type: "vector", value: "coffee" },
+    { type: "vector", value: "cube",      anim: "native" },
+    { type: "vector", value: "blueprint", anim: "native" },
+    { type: "vector", value: "coffee",    anim: "native" },
     { type: "text",   value: "Sto solo ispezionando le tavole…" }
   ];
 
@@ -184,38 +294,143 @@
     enabled: true,
     thoughtsEnabled: true,
     defaultMood: "auto",
+    customVectors: [],
     thoughts: DEFAULT_THOUGHTS
   };
+
+  /* Sanitizza un SVG custom caricato o incollato in Admin */
+  function sanitizeCustomSvg(rawSvg) {
+    const str = String(rawSvg || "").trim();
+    if (!str || !/<svg[\s>]/i.test(str)) return "";
+    if (typeof DOMParser === "undefined") return "";
+    try {
+      const doc = new DOMParser().parseFromString(str, "image/svg+xml");
+      if (doc.querySelector("parsererror")) return "";
+      const svgEl = doc.documentElement;
+      if (!svgEl || svgEl.tagName.toLowerCase() !== "svg") return "";
+
+      svgEl.querySelectorAll("script, foreignObject, iframe, object, embed").forEach(n => n.remove());
+      [svgEl, ...svgEl.querySelectorAll("*")].forEach(el => {
+        Array.from(el.attributes).forEach(attr => {
+          const name = attr.name.toLowerCase();
+          const val = String(attr.value || "").trim().toLowerCase();
+          if (name.startsWith("on") || val.startsWith("javascript:")) {
+            el.removeAttribute(attr.name);
+          }
+        });
+      });
+
+      if (!svgEl.getAttribute("viewBox")) {
+        const w = parseFloat(svgEl.getAttribute("width")) || 32;
+        const h = parseFloat(svgEl.getAttribute("height")) || 32;
+        svgEl.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      }
+      svgEl.removeAttribute("width");
+      svgEl.removeAttribute("height");
+      svgEl.setAttribute("class", "geko-vec-svg");
+      return new XMLSerializer().serializeToString(svgEl);
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function mapLegacyEmojiToVector(val) {
+    const s = String(val || "");
+    if (s.includes("📐") || s.includes("📏")) return "ruler";
+    if (s.includes("💥") || s.includes("⚡")) return "bolt";
+    if (s.includes("✨") || s.includes("⭐")) return "spark";
+    if (s.includes("🦎")) return "compass";
+    if (s.includes("❤") || s.includes("💚")) return "heart";
+    if (s.includes("☕")) return "coffee";
+    if (s.includes("💡")) return "bulb";
+    return "spark";
+  }
 
   function getConfig(siteCfg) {
     const base = siteCfg || global.SITE_CONFIG || {};
     const raw = (base && typeof base.geko === "object" && base.geko) || {};
-    const list = Array.isArray(raw.thoughts) && raw.thoughts.length
+
+    const customVectors = Array.isArray(raw.customVectors)
+      ? raw.customVectors
+          .map(cv => {
+            if (!cv || !cv.id) return null;
+            const cleanSvg = sanitizeCustomSvg(cv.svg);
+            if (!cleanSvg) return null;
+            return {
+              id: String(cv.id).trim(),
+              label: String(cv.label || "SVG Personalizzato").trim(),
+              svg: cleanSvg,
+              anim: VALID_SVG_ANIMS.includes(cv.anim) && cv.anim !== "native" ? cv.anim : "float",
+              custom: true
+            };
+          })
+          .filter(Boolean)
+      : [];
+
+    const rawThoughts = Array.isArray(raw.thoughts) && raw.thoughts.length
       ? raw.thoughts.filter(t => t && String(t.value || "").trim())
       : DEFAULT_THOUGHTS;
+
+    // Migrazione automatica: elimina qualsiasi vecchia emoji convertendola in SVG animato
+    const cleanThoughts = rawThoughts.map(t => {
+      if (t.type === "emoji") {
+        return {
+          type: "vector",
+          value: mapLegacyEmojiToVector(t.value),
+          anim: "native"
+        };
+      }
+      if (t.type === "vector") {
+        return {
+          type: "vector",
+          value: String(t.value || "sun").trim(),
+          anim: VALID_SVG_ANIMS.includes(t.anim) ? t.anim : "native"
+        };
+      }
+      return {
+        type: "text",
+        value: String(t.value || "").trim()
+      };
+    }).filter(t => Boolean(t.value));
+
     const defMood = VALID_MOODS.includes(raw.defaultMood) ? raw.defaultMood : "auto";
 
     return {
       enabled: raw.enabled !== false,
       thoughtsEnabled: raw.thoughtsEnabled !== false,
       defaultMood: defMood,
-      thoughts: list.map(t => ({
-        type: ["text", "emoji", "vector"].includes(t.type) ? t.type : "text",
-        value: String(t.value || "").trim()
-      }))
+      customVectors,
+      thoughts: cleanThoughts.length ? cleanThoughts : DEFAULT_THOUGHTS.map(t => ({ ...t }))
     };
   }
 
-  function renderThoughtContentHTML(thought) {
+  function getAllVectors(siteCfg) {
+    const c = siteCfg && Array.isArray(siteCfg.customVectors)
+      ? siteCfg
+      : getConfig(siteCfg);
+    return [...VECTOR_CATALOG, ...(c.customVectors || [])];
+  }
+
+  function renderVectorHTML(vecId, overrideAnim, siteCfg) {
+    const all = getAllVectors(siteCfg || cfg);
+    const found = all.find(v => v.id === vecId) || VECTOR_CATALOG[0];
+    let anim = VALID_SVG_ANIMS.includes(overrideAnim) ? overrideAnim : "";
+    if (!anim || anim === "native") {
+      anim = found.custom ? (found.anim || "float") : "native";
+    }
+    const cls = anim && anim !== "native" ? `geko-vec-wrap geko-anim-${anim}` : "geko-vec-wrap";
+    return `<span class="${cls}">${found.svg}</span>`;
+  }
+
+  function renderThoughtContentHTML(thought, translatedText, siteCfg) {
     if (!thought) return "";
     if (thought.type === "vector") {
-      const found = VECTOR_CATALOG.find(v => v.id === thought.value) || VECTOR_CATALOG[0];
-      return `<div class="geko-thought-cloud is-vector">${found.svg}</div>`;
+      return `<div class="geko-thought-cloud is-vector">${renderVectorHTML(thought.value, thought.anim, siteCfg)}</div>`;
     }
-    if (thought.type === "emoji") {
-      return `<div class="geko-thought-cloud is-emoji">${esc(thought.value)}</div>`;
-    }
-    return `<div class="geko-thought-cloud">${esc(thought.value)}</div>`;
+    const textToShow = typeof translatedText === "string" && translatedText.trim()
+      ? translatedText
+      : thought.value;
+    return `<div class="geko-thought-cloud">${esc(textToShow)}</div>`;
   }
 
   /* ==========================================================================
@@ -1205,6 +1420,7 @@
     if (lb && lb.classList.contains("open")) return true;
     if (document.querySelector(".tavola-viewer.is-open")) return true;
     if (document.querySelector(".book-viewer.is-fullscreen")) return true;
+    if (document.querySelector(".pbook-modal.is-open")) return true;
     return false;
   }
 
@@ -1213,6 +1429,7 @@
     if (lb && lb.classList.contains("open")) return true;
     if (document.querySelector(".tavola-viewer.is-open")) return true;
     if (document.querySelector(".book-viewer.is-fullscreen")) return true;
+    if (document.querySelector(".pbook-modal.is-open")) return true;
     return false;
   }
 
@@ -1271,12 +1488,65 @@
     }
   }
 
-  /* ================= FUMETTI & EMOTE VOLANTI (SOLO QUANDO SVEGLIO!) ================= */
+  /* ================= TRADUZIONE LIVE FRASI, FUMETTO AUTO-ADATTIVO & FIUME DI SVG ================= */
+  let i18nPoolEl = null;
+
+  function collectAllTranslatablePhrases() {
+    const set = new Set();
+    Object.keys(BUILTIN_LINES).forEach(k => {
+      (BUILTIN_LINES[k] || []).forEach(line => {
+        if (line && line.trim()) set.add(line.trim());
+      });
+    });
+    (cfg.thoughts || []).forEach(t => {
+      if (t && t.type === "text" && t.value && t.value.trim()) {
+        set.add(t.value.trim());
+      }
+    });
+    return Array.from(set);
+  }
+
+  function syncI18nPool() {
+    if (typeof document === "undefined" || !document.body) return;
+    if (!i18nPoolEl || !document.body.contains(i18nPoolEl)) {
+      i18nPoolEl = document.createElement("div");
+      i18nPoolEl.id = "geko-i18n-pool";
+      i18nPoolEl.className = "geko-i18n-pool";
+      document.body.appendChild(i18nPoolEl);
+    }
+    const phrases = collectAllTranslatablePhrases();
+    const existingMap = new Map();
+    i18nPoolEl.querySelectorAll("[data-geko-src]").forEach(sp => {
+      existingMap.set(sp.getAttribute("data-geko-src"), sp);
+    });
+
+    phrases.forEach(ph => {
+      if (!existingMap.has(ph)) {
+        const sp = document.createElement("div");
+        sp.setAttribute("data-geko-src", ph);
+        sp.textContent = ph;
+        i18nPoolEl.appendChild(sp);
+      }
+    });
+  }
+
+  function getTranslatedPhrase(rawText) {
+    const clean = String(rawText || "").trim();
+    if (!clean || !i18nPoolEl) return clean;
+    const nodes = i18nPoolEl.querySelectorAll("[data-geko-src]");
+    for (let i = 0; i < nodes.length; i++) {
+      if (nodes[i].getAttribute("data-geko-src") === clean) {
+        const translated = (nodes[i].innerText || nodes[i].textContent || "").trim();
+        return translated || clean;
+      }
+    }
+    return clean;
+  }
+
   function ensureThoughtEl() {
     if (thoughtEl && document.body.contains(thoughtEl)) return thoughtEl;
     thoughtEl = document.createElement("div");
-    thoughtEl.className = "geko-thought notranslate";
-    thoughtEl.setAttribute("aria-hidden", "true");
+    thoughtEl.className = "geko-thought";
     document.body.appendChild(thoughtEl);
     return thoughtEl;
   }
@@ -1293,8 +1563,12 @@
     for (let i = 0; i <= 12; i++) {
       if (roamRig.spine[i].y < topY) topY = roamRig.spine[i].y;
     }
-    const cx = clamp(head.x, 105, window.innerWidth - 105);
-    const cy = Math.max(68, topY - 20 * roamRig.S);
+    const vw = window.innerWidth;
+    const bubbleW = thoughtEl.offsetWidth || 120;
+    const bubbleH = thoughtEl.offsetHeight || 42;
+    const halfW = Math.min(Math.floor(vw / 2) - 6, Math.ceil(bubbleW / 2) + 12);
+    const cx = clamp(head.x, halfW, Math.max(halfW, vw - halfW));
+    const cy = Math.max(bubbleH + 22, topY - 18 * roamRig.S);
     thoughtEl.style.left = `${f(cx)}px`;
     thoughtEl.style.top = `${f(cy)}px`;
   }
@@ -1303,10 +1577,12 @@
     if (mode !== "roaming" || !cfg.thoughtsEnabled || !roamRig) return;
     if (!thoughtObj) return;
 
+    syncI18nPool();
     const el = ensureThoughtEl();
+    const translated = thoughtObj.type === "text" ? getTranslatedPhrase(thoughtObj.value) : "";
     el.innerHTML = `
-      ${renderThoughtContentHTML(thoughtObj)}
-      <div class="geko-thought-dots" aria-hidden="true">
+      ${renderThoughtContentHTML(thoughtObj, translated, cfg)}
+      <div class="geko-thought-dots notranslate" aria-hidden="true">
         <span class="geko-thought-dot d1"></span>
         <span class="geko-thought-dot d2"></span>
       </div>
@@ -1314,8 +1590,8 @@
     el.classList.add("is-visible");
     updateThoughtPosition();
 
-    const len = thoughtObj.type === "text" ? thoughtObj.value.length : 10;
-    const ms = durationMs || clamp(1700 + len * 52, 2100, 4800);
+    const shownLen = thoughtObj.type === "text" ? (translated || thoughtObj.value).length : 10;
+    const ms = durationMs || clamp(1800 + shownLen * 54, 2200, 5200);
     clearTimeout(thoughtHideTimer);
     thoughtHideTimer = setTimeout(() => {
       if (thoughtEl) thoughtEl.classList.remove("is-visible");
@@ -1331,41 +1607,56 @@
     return cfg.thoughts.filter(t => t.type === "text").map(t => t.value);
   }
 
-  function getCustomEmotes() {
-    return cfg.thoughts.filter(t => t.type === "emoji" || t.type === "vector");
+  function getVectorPool() {
+    const configured = cfg.thoughts.filter(t => t.type === "vector");
+    if (configured.length) return configured;
+    return getAllVectors(cfg).map(v => ({
+      type: "vector",
+      value: v.id,
+      anim: v.custom ? (v.anim || "float") : "native"
+    }));
   }
 
-  function spawnFlyingEmote(item) {
+  function spawnFlyingEmote(item, offsetJitter = 0) {
     if (mode !== "roaming" || !cfg.thoughtsEnabled || !roamLayerEl || !roamRig) return;
-    const pool = getCustomEmotes();
-    const chosen = item || (pool.length ? pick(pool) : { type: "emoji", value: "✨" });
+    const pool = getVectorPool();
+    const chosen = (item && item.type === "vector") ? item : (pool.length ? pick(pool) : { type: "vector", value: "spark", anim: "native" });
     if (!chosen) return;
 
     const el = document.createElement("div");
-    el.className = "geko-flying-emote";
-    if (chosen.type === "vector") {
-      const vec = VECTOR_CATALOG.find(v => v.id === chosen.value) || VECTOR_CATALOG[0];
-      el.innerHTML = vec.svg;
-    } else {
-      el.textContent = chosen.value;
-    }
+    el.className = "geko-flying-emote notranslate";
+    el.innerHTML = renderVectorHTML(chosen.value, chosen.anim, cfg);
 
     const h = roamRig.spine[0];
-    const x = clamp(h.x - 14, 16, window.innerWidth - 40);
+    const x = clamp(h.x - 15 + offsetJitter, 16, window.innerWidth - 44);
     const y = Math.max(36, h.y - 16);
-    const dx = rand(-34, 34);
+    const dx = rand(-46, 46);
+    const lift = rand(88, 128);
     el.style.transform = `translate(${f(x)}px, ${f(y)}px)`;
     roamLayerEl.appendChild(el);
 
     if (el.animate) {
       const anim = el.animate([
         { transform: `translate(${f(x)}px, ${f(y)}px) scale(0.35) rotate(0deg)`, opacity: 0 },
-        { opacity: 1, offset: 0.22 },
-        { transform: `translate(${f(x + dx)}px, ${f(y - 96)}px) scale(1.15) rotate(${f(rand(-22, 22))}deg)`, opacity: 0 }
-      ], { duration: 1450, easing: "cubic-bezier(.2,.7,.3,1)" });
+        { opacity: 1, offset: 0.2 },
+        { transform: `translate(${f(x + dx)}px, ${f(y - lift)}px) scale(1.18) rotate(${f(rand(-24, 24))}deg)`, opacity: 0 }
+      ], { duration: 1550, easing: "cubic-bezier(.2,.7,.3,1)" });
       anim.onfinish = () => el.remove();
     } else {
-      setTimeout(() => el.remove(), 1450);
+      setTimeout(() => el.remove(), 1550);
+    }
+  }
+
+  /* Emette un piccolo "fiume" scaglionato di SVG animati lungo la scia del Geko */
+  function spawnSvgStream(count = 3) {
+    if (mode !== "roaming" || !cfg.thoughtsEnabled) return;
+    const n = clamp(count, 1, 5);
+    for (let i = 0; i < n; i++) {
+      setTimeout(() => {
+        if (mode === "roaming") {
+          spawnFlyingEmote(null, rand(-18, 18));
+        }
+      }, i * 155);
     }
   }
 
@@ -1379,8 +1670,9 @@
         sayItem(pick(cfg.thoughts));
       }
     }
-    if (Math.random() < prob * 0.75) {
-      spawnFlyingEmote();
+    if (Math.random() < prob * 0.82) {
+      const burst = getEffectiveEmotion() === "scatenato" || getEffectiveEmotion() === "giocoso" ? 2 : 1;
+      spawnSvgStream(burst);
     }
   }
 
@@ -1675,7 +1967,7 @@
   function showHudBar() {
     removeHudBar();
     hudBarEl = document.createElement("div");
-    hudBarEl.className = "geko-hud-bar notranslate";
+    hudBarEl.className = "geko-hud-bar";
     hudBarEl.setAttribute("data-gecko-ignore", "1");
 
     const optionsHTML = VALID_MOODS.map(k => {
@@ -1699,14 +1991,14 @@
         <button type="button" class="geko-mood-pill" id="geko-mood-btn" title="Cambia umore del Geko">
           <span class="geko-hud-dot" id="geko-mood-dot" aria-hidden="true"></span>
           <span id="geko-mood-label">Auto</span>
-          <span class="geko-mood-caret" aria-hidden="true">▾</span>
+          <span class="geko-mood-caret notranslate" aria-hidden="true">▾</span>
         </button>
       </div>
       <button type="button" class="geko-recall-pill" id="geko-restore-btn" title="Rimetti tutto a posto e richiama il Geko">
-        <span aria-hidden="true">↺</span>
+        <span class="notranslate" aria-hidden="true">↺</span>
         <span class="geko-recall-text-full">Rimetti tutto a posto</span>
         <span class="geko-recall-text-short">Rimetti a posto</span>
-        <span class="geko-mess-badge" id="geko-mess-badge" style="display:none;"></span>
+        <span class="geko-mess-badge notranslate" id="geko-mess-badge" style="display:none;"></span>
       </button>
     `;
 
@@ -2093,7 +2385,7 @@
     roamRig.kick = pick([-1, 1]);
     roamRig.tongueT = 0.46;
     sayText(pick(BUILTIN_LINES.reactions), 2300);
-    spawnFlyingEmote();
+    spawnSvgStream(3);
   }
 
   function startRoaming() {
@@ -2135,7 +2427,7 @@
     scanTargets();
     showHudBar();
     sayText(pick(BUILTIN_LINES.greetings), 2600);
-    spawnFlyingEmote();
+    spawnSvgStream(3);
     decideNextRoamAction();
     ensureLoop();
   }
@@ -2700,6 +2992,7 @@
       return;
     }
 
+    syncI18nPool();
     bindGlobalListeners();
 
     if (mode === "roaming" && roamRig) {
@@ -2714,8 +3007,8 @@
         hideThought();
         clearTimeout(followEntryTimer);
 
-        const prevIdx = Object.prototype.hasOwnProperty.call(ROUTE_ORDER, prevRoute) ? ROUTE_ORDER[prevRoute] : null;
-        const nextIdx = Object.prototype.hasOwnProperty.call(ROUTE_ORDER, currentRoute) ? ROUTE_ORDER[currentRoute] : null;
+        const prevIdx = getRouteIndex(prevRoute);
+        const nextIdx = getRouteIndex(currentRoute);
         let entrySide = "left";
         if (currentRoute === "detail") {
           entrySide = "bottom";
@@ -2775,13 +3068,18 @@
 
   global.GiparcGeko = {
     VECTOR_CATALOG,
+    SVG_ANIM_MODES,
     DEFAULT_THOUGHTS,
     DEFAULT_CONFIG,
     MOOD_DEFS,
     VALID_MOODS,
+    sanitizeCustomSvg,
     getConfig,
+    getAllVectors,
     buildGekoSVG,
+    renderVectorHTML,
     renderThoughtContentHTML,
+    syncI18nPool,
     setMood,
     getMood: () => ({ selected: selectedMood, effective: getEffectiveEmotion(), safeZone: isSafeZone() }),
     mountHero,

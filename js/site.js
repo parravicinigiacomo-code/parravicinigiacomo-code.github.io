@@ -16,43 +16,61 @@
     return;
   }
 
-  const CATEGORY_KEYS = ["progetti", "viaggi", "making", "coding"];
-  const DEFAULT_CATEGORY_LABELS = {
-    progetti: "Progetti",
-    viaggi: "Viaggi",
-    making: "Making",
-    coding: "Coding"
-  };
+  function slugifyCatKey(str) {
+    return String(str || "")
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+  }
 
-  function normalizeCatKey(raw) {
+  function legacyAliasKey(raw) {
     const s = String(raw || "").trim().toLowerCase();
-    if (s.startsWith("prog")) return "progetti";
-    if (s.startsWith("viag")) return "viaggi";
-    if (s.startsWith("mak")) return "making";
-    if (s.startsWith("cod")) return "coding";
+    if (!s) return "";
+    if (s === "progetti" || s === "progetto" || s.startsWith("prog")) return "progetti";
+    if (s === "viaggi" || s === "viaggio" || s.startsWith("viag")) return "viaggi";
+    if (s === "making" || s.startsWith("mak")) return "making";
+    if (s === "coding" || s.startsWith("cod")) return "coding";
     return "";
   }
 
-  function buildCategoryLabels() {
-    const labels = { ...DEFAULT_CATEGORY_LABELS };
-    if (Array.isArray(CONFIG.categories)) {
-      CONFIG.categories.forEach(c => {
-        const key = normalizeCatKey(c && (c.key || c.label));
-        if (key && c && typeof c.label === "string" && c.label.trim()) {
-          labels[key] = c.label.trim();
-        }
-      });
-    }
-    return labels;
-  }
+  const FALLBACK_CATEGORIES = [
+    { key: "progetti", label: "Progetti" },
+    { key: "viaggi",   label: "Viaggi" },
+    { key: "making",   label: "Making" },
+    { key: "coding",   label: "Coding" }
+  ];
 
-  const CATEGORY_LABELS = buildCategoryLabels();
+  const DYNAMIC_CATEGORIES = (window.GiparcCantiere && window.GiparcCantiere.getDynamicCategories)
+    ? window.GiparcCantiere.getDynamicCategories(CONFIG)
+    : FALLBACK_CATEGORIES;
+
+  const CATEGORY_KEYS = DYNAMIC_CATEGORIES.map(c => c.key);
+  const CATEGORY_LABELS = DYNAMIC_CATEGORIES.reduce((acc, c) => {
+    acc[c.key] = c.label;
+    return acc;
+  }, {});
+
+  function normalizeCatKey(raw) {
+    const clean = String(raw || "").trim();
+    if (!clean) return "";
+    const lower = clean.toLowerCase();
+    const slug = slugifyCatKey(clean);
+    const exact = DYNAMIC_CATEGORIES.find(c => c.key === lower || c.key === slug || c.label.toLowerCase() === lower);
+    if (exact) return exact.key;
+    const alias = legacyAliasKey(clean);
+    if (alias) return alias;
+    return slug;
+  }
 
   let filterState = { anno: CURRENT_YEAR, cat: "all", sottotipo: "all", tema: "all" };
   let searchQuery = "";
   let currentGallery = [];
   let currentLbIndex = 0;
   let lbHistoryPushed = false;
+  let lastListRoute = "archivio";
 
   const app = document.getElementById("app");
   const topbar = document.getElementById("topbar");
@@ -81,33 +99,41 @@
 
   /* ================= TASSONOMIA & RETROCOMPATIBILITÀ LEGACY ================= */
   function resolveTaxonomy(item) {
-    if (!item) return { catKey: "progetti", categoria: CATEGORY_LABELS.progetti, sottotipo: "" };
+    const fallbackCat = DYNAMIC_CATEGORIES[0] || { key: "progetti", label: "Progetti" };
+    if (!item) return { catKey: fallbackCat.key, categoria: fallbackCat.label, sottotipo: "" };
+
+    const labelOf = (k, rawFallback) => {
+      if (CATEGORY_LABELS[k]) return CATEGORY_LABELS[k];
+      if (rawFallback && String(rawFallback).trim()) return String(rawFallback).trim();
+      const def = FALLBACK_CATEGORIES.find(f => f.key === k);
+      return def ? def.label : fallbackCat.label;
+    };
 
     const explicitKey = normalizeCatKey(item.categoria);
     if (explicitKey) {
       return {
         catKey: explicitKey,
-        categoria: CATEGORY_LABELS[explicitKey],
+        categoria: labelOf(explicitKey, item.categoria),
         sottotipo: String(item.sottotipo || "").trim()
       };
     }
 
     // Mapping automatico per i post legacy che hanno solo item.tipo
     const legacy = String(item.tipo || "").trim().toLowerCase();
-    if (legacy === "progetto uni") return { catKey: "progetti", categoria: CATEGORY_LABELS.progetti, sottotipo: "Universitario" };
-    if (legacy === "personale") return { catKey: "progetti", categoria: CATEGORY_LABELS.progetti, sottotipo: "Personale" };
-    if (legacy === "viaggio") return { catKey: "viaggi", categoria: CATEGORY_LABELS.viaggi, sottotipo: "" };
-    if (legacy === "making") return { catKey: "making", categoria: CATEGORY_LABELS.making, sottotipo: "" };
+    if (legacy === "progetto uni") return { catKey: "progetti", categoria: labelOf("progetti"), sottotipo: "Universitario" };
+    if (legacy === "personale") return { catKey: "progetti", categoria: labelOf("progetti"), sottotipo: "Personale" };
+    if (legacy === "viaggio") return { catKey: "viaggi", categoria: labelOf("viaggi"), sottotipo: "" };
+    if (legacy === "making") return { catKey: "making", categoria: labelOf("making"), sottotipo: "" };
     if (legacy.includes("codice") || legacy.includes("app") || legacy === "coding") {
-      return { catKey: "coding", categoria: CATEGORY_LABELS.coding, sottotipo: "Software" };
+      return { catKey: "coding", categoria: labelOf("coding"), sottotipo: "Software" };
     }
     if (legacy.includes("wip") || legacy.includes("idea")) {
-      return { catKey: "progetti", categoria: CATEGORY_LABELS.progetti, sottotipo: "Personale" };
+      return { catKey: "progetti", categoria: labelOf("progetti"), sottotipo: "Personale" };
     }
 
     return {
-      catKey: "progetti",
-      categoria: CATEGORY_LABELS.progetti,
+      catKey: fallbackCat.key,
+      categoria: fallbackCat.label,
       sottotipo: String(item.sottotipo || item.tipo || "").trim()
     };
   }
@@ -122,21 +148,24 @@
     return false;
   }
 
-  // Applica voci Navbar, stati Cantiere e Footer personalizzabili da SITE_CONFIG
+  // Applica voci Navbar dinamiche, stati Cantiere e Footer personalizzabili da SITE_CONFIG
   function applySiteChrome() {
-    const navLabels = CONFIG.navLabels || {};
-    document.querySelectorAll("[data-nav]").forEach(el => {
-      const key = el.dataset.nav;
-      if (!key) return;
-      if (typeof navLabels[key] === "string" && navLabels[key].trim()) {
-        el.textContent = navLabels[key].trim();
-      } else if (CATEGORY_LABELS[key]) {
-        el.textContent = CATEGORY_LABELS[key];
+    if (window.GiparcCantiere && window.GiparcCantiere.rebuildPublicNavbar) {
+      window.GiparcCantiere.rebuildPublicNavbar(CONFIG, document, "");
+    } else {
+      const navLabels = CONFIG.navLabels || {};
+      document.querySelectorAll("[data-nav]").forEach(el => {
+        const key = el.dataset.nav;
+        if (!key) return;
+        if (typeof navLabels[key] === "string" && navLabels[key].trim()) {
+          el.textContent = navLabels[key].trim();
+        } else if (CATEGORY_LABELS[key]) {
+          el.textContent = CATEGORY_LABELS[key];
+        }
+      });
+      if (window.GiparcCantiere) {
+        window.GiparcCantiere.applyNavbarStates(CONFIG, document);
       }
-    });
-
-    if (window.GiparcCantiere) {
-      window.GiparcCantiere.applyNavbarStates(CONFIG, document);
     }
 
     const validEmail = getValidEmail();
@@ -379,14 +408,47 @@
 
   function getCurrentSection() {
     const h = (location.hash || "#archivio").replace("#", "");
-    return ["archivio", "progetti", "viaggi", "making", "coding", "wip"].includes(h) ? h : "archivio";
+    return (h === "archivio" || h === "wip" || CATEGORY_KEYS.includes(h)) ? h : "archivio";
+  }
+
+  function getSectionLabel(routeKey) {
+    const navLabels = CONFIG.navLabels || {};
+    if (navLabels[routeKey] && String(navLabels[routeKey]).trim()) {
+      return String(navLabels[routeKey]).trim();
+    }
+    if (CATEGORY_LABELS[routeKey]) return CATEGORY_LABELS[routeKey];
+    if (routeKey === "wip") return "WIP";
+    return "Archivio";
   }
 
   function setActiveNav(route) {
+    let activeEl = null;
     document.querySelectorAll("[data-nav]").forEach(el => {
-      el.classList.toggle("active", el.dataset.nav === route);
+      const isAct = el.dataset.nav === route;
+      el.classList.toggle("active", isAct);
+      if (isAct) {
+        el.setAttribute("aria-current", "page");
+        activeEl = el;
+      } else {
+        el.removeAttribute("aria-current");
+      }
     });
+    if (activeEl && window.innerWidth <= 860 && activeEl.closest(".nav-links")) {
+      try {
+        activeEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      } catch (_) {}
+    }
   }
+
+  // Navigazione da tastiera (Enter / Spazio) sulle fasce progetto e sul blocco In Evidenza
+  app.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const card = e.target.closest && e.target.closest("[data-open-item]");
+    if (card && e.target === card) {
+      e.preventDefault();
+      location.hash = `#item/${card.dataset.openItem}`;
+    }
+  });
 
   // Ticket contestuale: nasconde la Categoria se siamo già dentro quella categoria
   function renderTicket(item, contextSection = "archivio") {
@@ -470,11 +532,12 @@
     const ratioClass = `ratio-${item.formatoCopertina || "auto"}`;
     const coverSrc = item.copertina || "";
     const isFullBleed = item.layout === "fullbleed" && Boolean(coverSrc);
+    const a11yAttrs = `tabindex="0" role="link" data-open-item="${escapeHtml(item.id)}" aria-label="Apri ${escapeHtml(item.titolo)}" onclick="location.hash='#item/${item.id}'"`;
 
     if (isFullBleed) {
       const contrastClass = item.contrastoFoto === "dark" ? "ink-dark" : "ink-light";
       return `
-        <section class="band band-hero band-fullbleed ${contrastClass} ${cssClass}" ${dataAttrs} ${inlineVars} onclick="location.hash='#item/${item.id}'">
+        <section class="band band-hero band-fullbleed ${contrastClass} ${cssClass}" ${dataAttrs} ${inlineVars} ${a11yAttrs}>
           ${renderCoverEl(coverSrc, "band-bg-photo", item.titolo, item.copertinaTipo)}
           <div class="band-bg-scrim"></div>
           ${buildKineticBgHTML(item, effectiveAnim)}
@@ -490,7 +553,7 @@
 
     if (item.layout === "compact") {
       return `
-        <section class="band band-compact ${bgClass} ${cssClass}" ${dataAttrs} ${inlineVars} onclick="location.hash='#item/${item.id}'">
+        <section class="band band-compact ${bgClass} ${cssClass}" ${dataAttrs} ${inlineVars} ${a11yAttrs}>
           ${buildKineticBgHTML(item, effectiveAnim)}
           ${renderTicket(item, contextSection)}
           ${buildTitleHTML(item, "h2", "compact-title", effectiveAnim)}
@@ -499,7 +562,7 @@
     }
 
     return `
-      <section class="band band-hero ${bgClass} ${cssClass}" ${dataAttrs} ${inlineVars} onclick="location.hash='#item/${item.id}'">
+      <section class="band band-hero ${bgClass} ${cssClass}" ${dataAttrs} ${inlineVars} ${a11yAttrs}>
         ${buildKineticBgHTML(item, effectiveAnim)}
         ${renderTicket(item, contextSection)}
         <div class="band-hero-center">
@@ -530,10 +593,11 @@
     const showAbstract = CONFIG.featuredShowAbstract !== false;
     const featStyle = CONFIG.featuredHeight ? `style="--feat-h:${CONFIG.featuredHeight}px;"` : "";
     const showCaption = Boolean(item.didascaliaCopertina) && !isSameText(item.didascaliaCopertina, item.titolo);
+    const a11yAttrs = `tabindex="0" role="link" data-open-item="${escapeHtml(item.id)}" aria-label="In evidenza: ${escapeHtml(item.titolo)}" onclick="location.hash='#item/${item.id}'"`;
 
     if (layout === "fullbleed" && imgUrl) {
       return `
-        <section class="featured-section feat-fullbleed" ${featStyle} onclick="location.hash='#item/${item.id}'">
+        <section class="featured-section feat-fullbleed" ${featStyle} ${a11yAttrs}>
           ${renderCoverEl(imgUrl, "band-bg-photo", item.titolo, mediaTipo)}
           <div class="band-bg-scrim"></div>
           <div class="featured-grid">
@@ -552,7 +616,7 @@
     }
 
     return `
-      <section class="featured-section ${bgClass} ${layoutClass}" ${featStyle} onclick="location.hash='#item/${item.id}'">
+      <section class="featured-section ${bgClass} ${layoutClass}" ${featStyle} ${a11yAttrs}>
         <div class="featured-grid">
           ${imgUrl ? `
             <div class="featured-media">
@@ -579,6 +643,7 @@
   // ================= VISTE LISTA PRINCIPALI =================
   function renderListView(section, animateCountBump) {
     if (window.KineticEngine) KineticEngine.destroy(app);
+    lastListRoute = section;
     setActiveNav(section);
 
     // Controllo Cantiere / Congelamento per singola sezione
@@ -592,7 +657,7 @@
     let baseItems = PUBLIC_ITEMS;
     if (!searchQuery) {
       if (CATEGORY_KEYS.includes(section)) {
-        // Nelle 4 categorie principali entrano solo i post Completati (mai WIP/Abbandonati)
+        // Nelle categorie tematiche entrano solo i post Completati (mai WIP/Abbandonati)
         baseItems = PUBLIC_ITEMS.filter(i => resolveTaxonomy(i).catKey === section && !isWipOrAbandoned(i));
       } else if (section === "wip") {
         baseItems = PUBLIC_ITEMS.filter(i => isWipOrAbandoned(i));
@@ -650,52 +715,83 @@
           <line x1="2" y1="12" x2="22" y2="12"></line>
           <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
         </svg>
-        Mappamondo 3D ↗
+        Mappamondo 3D →
       </a>
     ` : "";
 
     const secondFilterHTML = CATEGORY_KEYS.includes(section)
       ? (subtypes.length ? `
-          <select class="filter-select" id="f-sottotipo">
+          <select class="filter-select" id="f-sottotipo" aria-label="Filtra per sottotipo">
             <option value="all">Sottotipo</option>
             ${subtypes.map(st => `<option value="${escapeHtml(st)}" ${filterState.sottotipo === st ? "selected" : ""}>${escapeHtml(st)}</option>`).join("")}
           </select>
         ` : "")
       : `
-          <select class="filter-select" id="f-cat">
+          <select class="filter-select" id="f-cat" aria-label="Filtra per categoria">
             <option value="all">Categoria</option>
-            ${CATEGORY_KEYS.map(ck => `<option value="${ck}" ${filterState.cat === ck ? "selected" : ""}>${escapeHtml(CATEGORY_LABELS[ck])}</option>`).join("")}
+            ${CATEGORY_KEYS.map(ck => `<option value="${escapeHtml(ck)}" ${filterState.cat === ck ? "selected" : ""}>${escapeHtml(CATEGORY_LABELS[ck])}</option>`).join("")}
           </select>
         `;
+
+    const countWord = filtered.length === 1 ? "elemento" : "elementi";
+    const hasActiveFilters = Boolean(
+      searchQuery ||
+      filterState.anno !== "all" ||
+      filterState.cat !== "all" ||
+      filterState.sottotipo !== "all" ||
+      filterState.tema !== "all"
+    );
+
+    const emptyHTML = `
+      <div class="empty-state">
+        <div style="margin-bottom:14px;">Nessun elemento trovato con i filtri attuali.</div>
+        ${hasActiveFilters && baseItems.length > 0
+          ? `<button type="button" class="btn-black" id="btn-reset-filters">Mostra tutti (${baseItems.length})</button>`
+          : ""}
+      </div>
+    `;
 
     app.innerHTML = `
       ${archiveHeroHTML}
 
       <div class="filter-bar">
-        <select class="filter-select" id="f-anno">
+        <select class="filter-select" id="f-anno" aria-label="Filtra per anno">
           ${years.map(y => `<option value="${escapeHtml(y)}" ${filterState.anno === y ? "selected" : ""}>${escapeHtml(y)}</option>`).join("")}
           <option value="all" ${filterState.anno === "all" ? "selected" : ""}>Tutti gli anni</option>
         </select>
 
         ${secondFilterHTML}
 
-        <select class="filter-select" id="f-tema">
+        <select class="filter-select" id="f-tema" aria-label="Filtra per tema o tag">
           <option value="all">Tema / Tag</option>
           ${themes.map(th => `<option value="${escapeHtml(th)}" ${filterState.tema === th ? "selected" : ""}>${escapeHtml(th)}</option>`).join("")}
         </select>
 
         <div class="filter-right">
           <span class="filter-count" id="filter-count">
-            ${searchQuery ? `Risultati per "${escapeHtml(searchQuery)}" · ` : ""}${filtered.length} elementi
+            ${searchQuery ? `Risultati per "${escapeHtml(searchQuery)}" · ` : ""}${filtered.length} ${countWord}
           </span>
           ${openGlobeBtn}
         </div>
       </div>
 
       <main>
-        ${filtered.length ? filtered.map(it => renderBand(it, section)).join("") : `<div class="empty-state">Nessun elemento trovato.</div>`}
+        ${filtered.length ? filtered.map(it => renderBand(it, section)).join("") : emptyHTML}
       </main>
     `;
+
+    const resetBtn = document.getElementById("btn-reset-filters");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        filterState = { anno: "all", cat: "all", sottotipo: "all", tema: "all" };
+        if (searchQuery) {
+          searchQuery = "";
+          if (searchInput) searchInput.value = "";
+          topbar.classList.remove("search-open");
+        }
+        renderListView(section, true);
+      });
+    }
 
     document.getElementById("f-anno").addEventListener("change", e => {
       filterState.anno = e.target.value;
@@ -880,13 +976,16 @@
       </section>
     ` : "";
 
+    const backRoute = lastListRoute || "archivio";
+    const backLabel = getSectionLabel(backRoute);
+
     app.innerHTML = `
       <section class="detail-hero ${isFullBleed ? `band-fullbleed ${contrastClass}` : bgClass} ${!showCover ? "no-cover" : ""} ${cssClass}" ${dataAttrs} ${buildBandInlineVars(item)}>
         ${isFullBleed ? `${renderCoverEl(item.copertina, "band-bg-photo", item.titolo, item.copertinaTipo)}<div class="band-bg-scrim"></div>` : ""}
         ${buildKineticBgHTML(item, effectiveAnim)}
         <div class="detail-hero-top">
           ${renderTicket(item, "detail")}
-          <a href="#archivio" class="btn-black">← Indice</a>
+          <a href="#${escapeHtml(backRoute)}" class="btn-black">← ${escapeHtml(backLabel)}</a>
         </div>
         <div class="band-hero-center">
           ${showCover && !isFullBleed ? renderCoverEl(item.copertina, `hero-thumb ${ratioClass}`, item.titolo, item.copertinaTipo) : ""}
@@ -983,7 +1082,7 @@
     if (window.KineticEngine) KineticEngine.init(app);
   }
 
-  // ================= SEZIONE PORTFOLIO DEDICATA =================
+  // ================= SEZIONE PORTFOLIO BOOK SFOGLIABILE =================
   function renderPortfolioView() {
     if (window.KineticEngine) KineticEngine.destroy(app);
     if (window.GiparcGeko) window.GiparcGeko.onRouteChange("portfolio", null, CONFIG);
@@ -996,7 +1095,13 @@
       return;
     }
 
-    if (CONFIG.portfolioAttivo !== true) {
+    const pf = window.GiparcPortfolio
+      ? window.GiparcPortfolio.normalizePortfolioConfig(CONFIG)
+      : { attivo: CONFIG.portfolioAttivo === true };
+
+    if (!pf.attivo) {
+      const firstCatKey = CATEGORY_KEYS[0] || "";
+      const firstCatLabel = firstCatKey ? CATEGORY_LABELS[firstCatKey] : "";
       app.innerHTML = `
         <section class="wip-stage">
           <span class="wip-badge">
@@ -1008,12 +1113,12 @@
           </span>
           <h1 class="wip-title">Portfolio in allestimento.</h1>
           <p class="wip-text">
-            La selezione curata dei progetti principali è in fase di impaginazione.
+            La selezione curata degli elaborati di architettura e ingegneria è in fase di impaginazione.
             Nel frattempo puoi esplorare l'archivio completo.
           </p>
           <div class="wip-actions">
             <a href="#archivio" class="btn-black">← Torna all'Archivio</a>
-            <a href="#progetti" class="btn-black" style="background:#fff;color:var(--ink);">Vai a ${escapeHtml(CATEGORY_LABELS.progetti)} →</a>
+            ${firstCatKey ? `<a href="#${escapeHtml(firstCatKey)}" class="btn-black" style="background:#fff;color:var(--ink);">Vai a ${escapeHtml(firstCatLabel)} →</a>` : ""}
           </div>
         </section>
       `;
@@ -1022,35 +1127,13 @@
       return;
     }
 
-    const selectedIds = Array.isArray(CONFIG.portfolioIds) ? CONFIG.portfolioIds : [];
-    const portfolioItems = selectedIds.length
-      ? selectedIds.map(id => PUBLIC_ITEMS.find(x => x.id === id)).filter(Boolean)
-      : PUBLIC_ITEMS.filter(x => x.inPortfolio === true);
-
-    app.innerHTML = `
-      <section class="detail-hero bg-bianco no-cover">
-        <div class="detail-hero-top">
-          <div class="ticket">
-            <div class="ticket-date notranslate">${portfolioItems.length} selezionati</div>
-            <div class="ticket-tags"><span class="tag-box">Portfolio</span></div>
-          </div>
-          <a href="#archivio" class="btn-black">← Archivio</a>
-        </div>
-        <div class="band-hero-center" style="margin: 16px auto 24px;">
-          <h1 class="band-title t-heavy-caps">PORTFOLIO</h1>
-        </div>
-        <div></div>
-      </section>
-      <main>
-        ${portfolioItems.length
-          ? portfolioItems.map(it => renderBand(it, "portfolio")).join("")
-          : `<div class="empty-state">Nessun progetto selezionato per il Portfolio.</div>`}
-      </main>
-    `;
+    if (window.GiparcPortfolio) {
+      app.innerHTML = window.GiparcPortfolio.buildLandingHTML(CONFIG);
+      window.GiparcPortfolio.mountLanding(app, CONFIG);
+    }
 
     window.scrollTo(0, 0);
     syncLogoDock(true);
-    if (window.KineticEngine) KineticEngine.init(app);
   }
 
   // ================= CV / INFO (STANDBY WIP DI DEFAULT) =================
@@ -1104,7 +1187,7 @@
             <div class="ticket-date notranslate">Aggiornato ${escapeHtml(cv.pdfData || "12.2026")}</div>
             <div class="ticket-tags"><span class="tag-box">Curriculum</span><span class="tag-box">Info</span></div>
           </div>
-          <a href="#archivio" class="btn-black">← Indice</a>
+          <a href="#archivio" class="btn-black">← ${escapeHtml(getSectionLabel("archivio"))}</a>
         </div>
         <div class="band-hero-center" style="margin: 16px auto 24px;">
           <h1 class="band-title t-heavy-caps">CV / INFO</h1>
@@ -1155,6 +1238,8 @@
   const lbImg = document.getElementById("lb-img");
   const lbVideo = document.getElementById("lb-video");
   const lbCap = document.getElementById("lb-cap");
+  const lbPrevBtn = document.getElementById("lb-prev");
+  const lbNextBtn = document.getElementById("lb-next");
 
   function stopLightboxVideo() {
     if (!lbVideo) return;
@@ -1193,6 +1278,10 @@
   function updateLightbox() {
     const item = currentGallery[currentLbIndex];
     if (!item) return;
+    const hasMulti = currentGallery.length > 1;
+    if (lbPrevBtn) lbPrevBtn.style.display = hasMulti ? "" : "none";
+    if (lbNextBtn) lbNextBtn.style.display = hasMulti ? "" : "none";
+
     const isVid = window.GiparcMedia && window.GiparcMedia.isVideoEntry(item);
     stopLightboxVideo();
     if (isVid && lbVideo) {
@@ -1211,13 +1300,15 @@
   lb.addEventListener("click", (e) => {
     if (e.target === lb) requestCloseLightbox();
   });
-  document.getElementById("lb-prev").onclick = (e) => {
+  lbPrevBtn.onclick = (e) => {
     e.stopPropagation();
+    if (currentGallery.length <= 1) return;
     currentLbIndex = (currentLbIndex - 1 + currentGallery.length) % currentGallery.length;
     updateLightbox();
   };
-  document.getElementById("lb-next").onclick = (e) => {
+  lbNextBtn.onclick = (e) => {
     e.stopPropagation();
+    if (currentGallery.length <= 1) return;
     currentLbIndex = (currentLbIndex + 1) % currentGallery.length;
     updateLightbox();
   };
@@ -1231,24 +1322,30 @@
   document.addEventListener("keydown", e => {
     if (!lb.classList.contains("open")) return;
     if (e.key === "Escape") requestCloseLightbox();
-    if (e.key === "ArrowLeft") document.getElementById("lb-prev").click();
-    if (e.key === "ArrowRight") document.getElementById("lb-next").click();
+    if (e.key === "ArrowLeft" && currentGallery.length > 1) lbPrevBtn.click();
+    if (e.key === "ArrowRight" && currentGallery.length > 1) lbNextBtn.click();
   });
 
-  // ================= ROUTER =================
+  // ================= ROUTER DINAMICO =================
   function router() {
     if (lb.classList.contains("open")) closeLightboxUI();
     if (window.GiparcMedia) window.GiparcMedia.closeTavolaViewer();
+    if (window.GiparcPortfolio && window.GiparcPortfolio.isReaderOpen && window.GiparcPortfolio.isReaderOpen()) {
+      window.GiparcPortfolio.closeReader();
+    }
+
     const hash = location.hash || "#archivio";
+    const cleanRoute = hash.replace(/^#/, "");
+
     if (hash.startsWith("#item/")) {
       renderDetailView(hash.replace("#item/", ""));
     } else if (hash === "#cv") {
       renderCVView();
     } else if (hash === "#portfolio") {
       renderPortfolioView();
-    } else if (["#progetti", "#viaggi", "#making", "#coding", "#wip"].includes(hash)) {
+    } else if (cleanRoute === "wip" || CATEGORY_KEYS.includes(cleanRoute)) {
       filterState = { anno: CURRENT_YEAR, cat: "all", sottotipo: "all", tema: "all" };
-      renderListView(hash.replace("#", ""));
+      renderListView(cleanRoute);
     } else {
       renderListView("archivio");
     }

@@ -243,23 +243,23 @@ body.globe-body {
   z-index: 3;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  background: rgba(15, 15, 15, 0.72);
+  gap: 6px;
+  background: rgba(15, 15, 15, 0.76);
   backdrop-filter: blur(6px);
-  padding: 3px 6px;
-  border-radius: 8px;
+  padding: 4px 7px;
+  border-radius: 10px;
   color: #ffffff;
   font-family: "IBM Plex Mono", monospace;
-  font-size: 0.68rem;
+  font-size: 0.7rem;
 }
 .pca-photo-nav button {
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
   border: none;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.18);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.2);
   color: #ffffff;
-  font-size: 0.85rem;
+  font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
@@ -322,16 +322,16 @@ body.globe-body {
   padding-top: 8px;
   border-top: 1px solid #ecece8;
 }
-.pca-steps { display: inline-flex; gap: 4px; }
+.pca-steps { display: inline-flex; gap: 6px; }
 .pca-step-btn {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border: 1px solid #d4d4cf;
   border-radius: 8px;
   corner-shape: squircle;
   background: #ffffff;
   color: var(--ink);
-  font-size: 0.82rem;
+  font-size: 0.86rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -380,8 +380,33 @@ body.globe-body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 10px;
   pointer-events: none;
+}
+
+.hud-back-pill {
+  flex: 0 0 auto;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 13px;
+  background: #0f0f0f;
+  color: #ffffff;
+  border: 1px solid #0f0f0f;
+  border-radius: 999px;
+  text-decoration: none;
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  transition: background 0.14s, color 0.14s, transform 0.14s;
+}
+.hud-back-pill:hover {
+  background: #ffffff;
+  color: #0f0f0f;
 }
 
 .hud-pill-row {
@@ -562,15 +587,48 @@ body.globe-body {
 }
 
 @media (max-width: 860px) {
-  .globe-hud-top { top: 12px; left: 12px; right: 12px; }
+  .globe-hud-top { top: 12px; left: 12px; right: 12px; gap: 8px; }
   .hud-counter, .hud-hint { display: none; }
+  .hud-back-pill { min-height: 40px; padding: 8px 13px; }
+  .hud-chip { min-height: 40px; padding: 8px 14px; }
   .globe-hud-bottom { left: 12px; right: 12px; bottom: 12px; }
+  .hud-controls { gap: 6px; flex-wrap: wrap; }
+  .hud-seg { height: 42px; padding: 3px; }
+  .hud-seg-btn { height: 34px; padding: 0 13px; font-size: 0.75rem; }
+  .hud-btn { height: 42px; padding: 0 12px; font-size: 0.74rem; }
+
   .pin-card-anchor {
     top: auto !important;
     left: 12px !important;
     right: 12px;
-    bottom: 58px;
+    bottom: 64px;
     width: auto;
     transform: none !important;
+  }
+  .pca-close {
+    width: 40px;
+    height: 40px;
+    font-size: 1.2rem;
+  }
+  .pca-photo-nav {
+    padding: 5px 8px;
+    gap: 8px;
+    font-size: 0.74rem;
+  }
+  .pca-photo-nav button {
+    width: 42px;
+    height: 42px;
+    font-size: 1.15rem;
+    border-radius: 9px;
+  }
+  .pca-step-btn {
+    width: 42px;
+    height: 42px;
+    font-size: 0.94rem;
+  }
+  .pca-link {
+    min-height: 42px;
+    padding: 8px 14px;
+    font-size: 0.82rem;
   }
 }

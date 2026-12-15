@@ -90,34 +90,34 @@
     });
   }
 
-  /* ================= 1. COPERTINA INDIPENDENTE (FOTO O VIDEO) ================= */
+  /* ================= 1. COPERTINA INDIPENDENTE AD ALTA QUALITÀ (FOTO O VIDEO) ================= */
   function renderCoverUI() {
     const { state, esc } = getCore();
     const box = $("cover-slot-preview");
-    const picker = $("cover-gallery-picker");
     if (!box) return;
 
     const cov = state.cover;
     if (!cov || !cov.url) {
       box.innerHTML = `
         <div class="adm-cover-empty">
-          <span>Nessuna copertina impostata (indipendente dalla Galleria).</span>
+          <span>Nessuna copertina impostata (file dedicato ad alta nitidezza, separato dalla Galleria).</span>
         </div>
       `;
     } else {
       const vid = isVideo(cov.url, cov.tipo);
+      const qTag = cov.qualityLabel ? ` · ${esc(cov.qualityLabel)}` : "";
       box.innerHTML = `
         <div class="adm-cover-card">
           <div class="adm-cover-thumb">
             ${vid
               ? `<video src="${esc(cov.url)}" autoplay muted loop playsinline></video><span class="photo-badge-cover">VIDEO LOOP</span>`
-              : `<img src="${esc(cov.url)}" alt=""><span class="photo-badge-cover">COPERTINA</span>`}
+              : `<img src="${esc(cov.url)}" alt=""><span class="photo-badge-cover">COPERTINA HQ</span>`}
           </div>
           <div class="adm-cover-info">
             <div style="font-size:0.78rem;font-weight:700;word-break:break-all;">
               ${cov.needsUpload ? `Pronto per upload: ${esc(cov.filename || "media")}` : esc(cov.url)}
             </div>
-            <div class="adm-card-sub">${vid ? "Video copertina in loop silenzioso automatico" : "Immagine copertina dedicata"}</div>
+            <div class="adm-card-sub">${vid ? "Video copertina in loop silenzioso automatico" : `Immagine copertina dedicata${qTag}`}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
               <button type="button" class="adm-btn is-sm is-danger" id="btn-remove-cover">Rimuovi copertina</button>
             </div>
@@ -134,53 +134,7 @@
       }
     }
 
-    if (picker && !picker.classList.contains("is-hidden")) {
-      renderGalleryPickerForCover();
-    }
     updateMediaCounts();
-  }
-
-  function renderGalleryPickerForCover() {
-    const { state, esc } = getCore();
-    const picker = $("cover-gallery-picker");
-    if (!picker) return;
-    const gal = state.gallery || [];
-    if (!gal.length) {
-      picker.innerHTML = `<div style="font-size:0.76rem;color:var(--muted);padding:6px 0;">La Galleria è vuota: carica prima foto o video in Galleria oppure carica direttamente la Copertina qui sopra.</div>`;
-      return;
-    }
-
-    picker.innerHTML = `
-      <div style="font-size:0.74rem;font-weight:700;margin-bottom:6px;">Seleziona un elemento dalla Galleria come Copertina (copia riferimento):</div>
-      <div class="adm-cover-picker-grid">
-        ${gal.map((g, i) => {
-          const vid = isVideo(g.url, g.tipo);
-          return `
-            <button type="button" class="adm-cover-pick-btn" data-pick-cover="${i}" title="Imposta come Copertina">
-              ${vid ? `<video src="${esc(g.url)}" muted playsinline></video>` : `<img src="${esc(g.url)}" alt="">`}
-              <span>${vid ? "▶ Video" : `Foto ${i + 1}`}</span>
-            </button>
-          `;
-        }).join("")}
-      </div>
-    `;
-
-    picker.querySelectorAll("[data-pick-cover]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const g = state.gallery[Number(btn.dataset.pickCover)];
-        if (!g) return;
-        const vid = isVideo(g.url, g.tipo);
-        state.cover = {
-          url: g.url,
-          tipo: vid ? "video" : "image",
-          needsUpload: false,
-          fromGalleryIndex: Number(btn.dataset.pickCover)
-        };
-        picker.classList.add("is-hidden");
-        renderCoverUI();
-        notify(true);
-      });
-    });
   }
 
   async function handleCoverFile(file) {
@@ -209,17 +163,41 @@
       return;
     }
 
-    if (typeof compressImgFn === "function") {
-      const processed = await compressImgFn(file);
+    if (!checkFileWeight(file, "Immagine copertina")) return;
+    const coverPreset = $("p-cover-quality")?.value || "cover_hq";
+
+    if (coverPreset === "original" || typeof compressImgFn !== "function") {
+      if (file.size > 8 * 1024 * 1024 && file.size <= WARN_BYTES) {
+        Core.showToast(`Nota: file originale da ${Core.formatBytes(file.size)} (nessuna compressione applicata).`);
+      }
+      const { dataUrl, base64 } = await fileToBase64(file);
+      const safe = Core.safeFileName(file.name);
       stateCoverSet({
-        url: processed.previewUrl,
+        url: dataUrl,
         tipo: "image",
+        qualityLabel: `Originale · ${Core.formatBytes(file.size)}`,
         needsUpload: true,
-        base64: processed.base64,
-        filename: `cover-${processed.filename}`
+        base64,
+        filename: `cover-orig-${Math.random().toString(36).slice(2, 6)}-${safe}`
       });
-      Core.showToast("Copertina pronta", "ok");
+      Core.showToast("Copertina originale non compressa pronta", "ok");
+      return;
     }
+
+    const processed = await compressImgFn(file, coverPreset);
+    const labelMap = {
+      cover_hq: "2800px · 94%",
+      cover_uhd: "4K 3840px · 96%"
+    };
+    stateCoverSet({
+      url: processed.previewUrl,
+      tipo: "image",
+      qualityLabel: labelMap[coverPreset] || "Alta qualità",
+      needsUpload: true,
+      base64: processed.base64,
+      filename: `cover-${processed.filename}`
+    });
+    Core.showToast("Copertina ad alta nitidezza pronta", "ok");
   }
 
   function stateCoverSet(coverObj) {
@@ -592,13 +570,6 @@
       delete state.cover.base64;
     }
 
-    // Se la copertina puntava a un elemento di galleria appena caricato, aggiorna URL
-    if (state.cover && Number.isInteger(state.cover.fromGalleryIndex)) {
-      const g = state.gallery[state.cover.fromGalleryIndex];
-      if (g && g.url) state.cover.url = g.url;
-      delete state.cover.fromGalleryIndex;
-    }
-
     // Video Render
     for (let i = 0; i < (state.videos || []).length; i++) {
       const v = state.videos[i];
@@ -693,15 +664,6 @@
           needsUpload: false
         });
         $("cover-url-input").value = "";
-      });
-    }
-    const pickGalBtn = $("btn-pick-cover-gallery");
-    if (pickGalBtn) {
-      pickGalBtn.addEventListener("click", () => {
-        const picker = $("cover-gallery-picker");
-        if (!picker) return;
-        const hidden = picker.classList.toggle("is-hidden");
-        if (!hidden) renderGalleryPickerForCover();
       });
     }
 

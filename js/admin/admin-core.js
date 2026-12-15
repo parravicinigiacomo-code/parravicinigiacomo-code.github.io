@@ -48,10 +48,14 @@
   ];
 
   const QUALITY_PRESETS = {
-    web:      { maxDim: 1600, q: 0.80 },
-    standard: { maxDim: 2000, q: 0.86 },
-    high:     { maxDim: 2600, q: 0.92 },
-    max:      { maxDim: 3400, q: 0.96 }
+    web:       { maxDim: 1600, q: 0.80 },
+    standard:  { maxDim: 2000, q: 0.86 },
+    high:      { maxDim: 2600, q: 0.92 },
+    max:       { maxDim: 3400, q: 0.96 },
+    cover_hq:  { maxDim: 2800, q: 0.94 },
+    cover_uhd: { maxDim: 3840, q: 0.96 },
+    book_hq:   { maxDim: 3400, q: 0.95 },
+    original:  { original: true }
   };
 
   const STATO_OPTIONS = [
@@ -127,7 +131,7 @@
     pvDevice: "desktop",
     spvMode: "home",
     spvDevice: "desktop",
-    cpvDevice: "desktop",
+    ppvDevice: "desktop",
 
     siteFeatColor: "celeste"
   };
@@ -211,9 +215,21 @@
     return "Completato";
   }
 
-  /* ================= TASSONOMIA & RETROCOMPATIBILITÀ ================= */
-  function normalizeCatKey(raw) {
+  /* ================= TASSONOMIA DINAMICA & RETROCOMPATIBILITÀ ================= */
+  const RESERVED_NAV_KEYS = new Set(["archivio", "wip", "portfolio", "cv", "mappamondo", "item"]);
+
+  function slugifyCatKey(raw) {
+    return String(raw || "")
+      .trim()
+      .toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+  }
+
+  function legacyAliasKey(raw) {
     const s = String(raw || "").trim().toLowerCase();
+    if (!s) return "";
     if (s.startsWith("prog")) return "progetti";
     if (s.startsWith("viag")) return "viaggi";
     if (s.startsWith("mak")) return "making";
@@ -228,37 +244,70 @@
     if (!custom || !custom.length) {
       return JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
     }
-    return DEFAULT_CATEGORIES.map(def => {
-      const found = custom.find(c => normalizeCatKey(c.key || c.label) === def.key);
-      if (!found) return { ...def, subtypes: [...def.subtypes] };
-      const subs = Array.isArray(found.subtypes) && found.subtypes.length
-        ? [...new Set(found.subtypes.map(x => String(x || "").trim()).filter(Boolean))]
-        : [...def.subtypes];
-      return {
-        key: def.key,
-        label: String(found.label || def.label).trim() || def.label,
-        subtypes: subs
-      };
+
+    const seen = new Set();
+    const out = [];
+    custom.forEach(c => {
+      if (!c) return;
+      const rawKey = c.key || legacyAliasKey(c.label) || c.label;
+      const key = slugifyCatKey(rawKey);
+      const label = String(c.label || c.key || "").trim();
+      if (!key || !label || RESERVED_NAV_KEYS.has(key) || seen.has(key)) return;
+      seen.add(key);
+      const subs = Array.isArray(c.subtypes)
+        ? [...new Set(c.subtypes.map(x => String(x || "").trim()).filter(Boolean))]
+        : [];
+      out.push({ key, label, subtypes: subs });
     });
+
+    return out.length ? out : JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+  }
+
+  function normalizeCatKey(raw) {
+    const clean = String(raw || "").trim();
+    if (!clean) return "";
+    const cats = getCategoriesConfig();
+    const lower = clean.toLowerCase();
+    const slug = slugifyCatKey(clean);
+
+    const exact = cats.find(c => c.key === lower || c.key === slug || c.label.toLowerCase() === lower);
+    if (exact) return exact.key;
+
+    const alias = legacyAliasKey(clean);
+    if (alias) {
+      const aliasFound = cats.find(c => c.key === alias);
+      if (aliasFound) return aliasFound.key;
+      return alias;
+    }
+
+    return slug;
   }
 
   function getSubtypesForCat(catKey) {
-    const k = normalizeCatKey(catKey) || "progetti";
     const cats = getCategoriesConfig();
+    const k = normalizeCatKey(catKey) || (cats[0] && cats[0].key) || "progetti";
     const found = cats.find(c => c.key === k);
     return found ? found.subtypes : [];
   }
 
   function resolveTaxonomy(item) {
-    if (!item) return { catKey: "progetti", categoria: "Progetti", sottotipo: "" };
     const cats = getCategoriesConfig();
-    const labelOf = (k) => (cats.find(c => c.key === k)?.label) || "Progetti";
+    const fallbackCat = cats[0] || { key: "progetti", label: "Progetti" };
+    if (!item) return { catKey: fallbackCat.key, categoria: fallbackCat.label, sottotipo: "" };
+
+    const labelOf = (k, rawFallback) => {
+      const f = cats.find(c => c.key === k);
+      if (f) return f.label;
+      if (rawFallback && String(rawFallback).trim()) return String(rawFallback).trim();
+      const def = DEFAULT_CATEGORIES.find(c => c.key === k);
+      return def ? def.label : fallbackCat.label;
+    };
 
     const explicitKey = normalizeCatKey(item.categoria);
     if (explicitKey) {
       return {
         catKey: explicitKey,
-        categoria: labelOf(explicitKey),
+        categoria: labelOf(explicitKey, item.categoria),
         sottotipo: String(item.sottotipo || "").trim()
       };
     }
@@ -276,9 +325,37 @@
     }
 
     return {
-      catKey: "progetti",
-      categoria: labelOf("progetti"),
+      catKey: fallbackCat.key,
+      categoria: fallbackCat.label,
       sottotipo: String(item.sottotipo || item.tipo || "").trim()
+    };
+  }
+
+  function getPortfolioConfig(cfgOpt) {
+    const cfg = cfgOpt || state.siteConfig || {};
+    const raw = (cfg && typeof cfg.portfolio === "object" && cfg.portfolio) || {};
+    const pages = Array.isArray(raw.pages)
+      ? raw.pages
+          .filter(p => p && String(p.url || "").trim())
+          .map((p, i) => ({
+            url: String(p.url).trim(),
+            titolo: String(p.titolo || `Pagina ${i + 1}`).trim(),
+            needsUpload: Boolean(p.needsUpload),
+            base64: p.base64,
+            filename: p.filename
+          }))
+      : [];
+    return {
+      attivo: typeof raw.attivo === "boolean" ? raw.attivo : Boolean(cfg.portfolioAttivo),
+      titolo: String(raw.titolo || "").trim() || "Portfolio — Architettura & Ingegneria",
+      sottotitolo: String(raw.sottotitolo || "").trim() || "Selezione curata di elaborati e progetti",
+      anno: String(raw.anno || "").trim() || todayMMYYYY().year,
+      sourceType: raw.sourceType === "images" ? "images" : "pdf",
+      pdfUrl: String(raw.pdfUrl || "").trim(),
+      pdfPeso: String(raw.pdfPeso || "").trim(),
+      pdfPagesCount: Number(raw.pdfPagesCount) || 0,
+      allowDownload: raw.allowDownload !== false,
+      pages
     };
   }
 
@@ -471,15 +548,15 @@
     const rawHtml = global.AdminEditor ? global.AdminEditor.getHtml() : ($("p-editor")?.innerHTML || "").trim();
     const isEmptyHtml = !rawHtml || rawHtml === "<br>" || rawHtml === "<p><br></p>";
 
-    const catKey = normalizeCatKey($("p-categoria")?.value) || "progetti";
     const cats = getCategoriesConfig();
-    const categoriaLabel = (cats.find(c => c.key === catKey)?.label) || "Progetti";
+    const fallbackCat = cats[0] || { key: "progetti", label: "Progetti" };
+    const catKey = normalizeCatKey($("p-categoria")?.value) || fallbackCat.key;
+    const categoriaLabel = (cats.find(c => c.key === catKey)?.label) || fallbackCat.label;
     const sottotipoVal = ($("p-sottotipo")?.value || "").trim();
 
     const post = {
       id: $("p-id").value.trim() || "preview-temp",
       bozza: $("p-bozza").checked,
-      inPortfolio: Boolean($("p-in-portfolio")?.checked),
       titolo: $("p-titolo").value.trim() || "Titolo progetto",
       nonTradurreTitolo: $("p-no-translate").checked,
       sottotitolo: $("p-sottotitolo").value.trim(),
@@ -571,16 +648,16 @@
   }
 
   function collectSiteConfigFromForm() {
+    const cats = getCategoriesConfig();
     const navLabels = {
-      archivio: $("s-nav-archivio").value.trim() || DEFAULT_NAV_LABELS.archivio,
-      progetti: $("s-nav-progetti").value.trim() || DEFAULT_NAV_LABELS.progetti,
-      viaggi: $("s-nav-viaggi").value.trim() || DEFAULT_NAV_LABELS.viaggi,
-      making: $("s-nav-making")?.value.trim() || DEFAULT_NAV_LABELS.making,
-      coding: $("s-nav-coding")?.value.trim() || DEFAULT_NAV_LABELS.coding,
-      wip: $("s-nav-wip").value.trim() || DEFAULT_NAV_LABELS.wip,
-      portfolio: $("s-nav-portfolio")?.value.trim() || DEFAULT_NAV_LABELS.portfolio,
-      cv: $("s-nav-cv").value.trim() || DEFAULT_NAV_LABELS.cv
+      archivio: ($("s-nav-archivio")?.value || "").trim() || DEFAULT_NAV_LABELS.archivio,
+      wip: ($("s-nav-wip")?.value || "").trim() || DEFAULT_NAV_LABELS.wip,
+      portfolio: ($("s-nav-portfolio")?.value || "").trim() || DEFAULT_NAV_LABELS.portfolio,
+      cv: ($("s-nav-cv")?.value || "").trim() || DEFAULT_NAV_LABELS.cv
     };
+    cats.forEach(c => {
+      navLabels[c.key] = c.label;
+    });
 
     const baseCantiere = getCantiereConfig();
     const sections = { ...baseCantiere.sections };
@@ -599,27 +676,42 @@
       sections
     };
 
-    const nome = $("s-nome").value.trim() || "Giacomo Parravicini";
+    const pf = getPortfolioConfig();
+    const cleanPf = {
+      attivo: pf.attivo,
+      titolo: pf.titolo,
+      sottotitolo: pf.sottotitolo,
+      anno: pf.anno,
+      sourceType: pf.sourceType,
+      pdfUrl: pf.pdfUrl,
+      pdfPeso: pf.pdfPeso,
+      pdfPagesCount: pf.pdfPagesCount,
+      allowDownload: pf.allowDownload,
+      pages: pf.pages.map(p => ({ url: p.url, titolo: p.titolo || "" }))
+    };
+
+    const nome = ($("s-nome")?.value || "").trim() || "Giacomo Parravicini";
     return {
       ...state.siteConfig,
       nome,
-      citta: $("s-citta").value.trim(),
-      email: $("s-email").value.trim(),
-      heroEyebrow: $("s-hero-eyebrow").value.trim(),
-      footerLeft: $("s-footer-left").value.trim(),
-      footerRight: $("s-footer-right").value.trim(),
+      citta: ($("s-citta")?.value || "").trim(),
+      email: ($("s-email")?.value || "").trim(),
+      heroEyebrow: ($("s-hero-eyebrow")?.value || "").trim(),
+      footerLeft: ($("s-footer-left")?.value || "").trim(),
+      footerRight: ($("s-footer-right")?.value || "").trim(),
       navLabels,
-      intro_it: $("s-intro").value.trim(),
-      featuredId: $("s-feat-id").value,
-      featuredLabel: $("s-feat-label").value.trim() || "In evidenza",
-      featuredLayout: $("s-feat-layout").value || "split-left",
-      featuredTitleStyle: $("s-feat-font").value || "",
+      categories: cats,
+      intro_it: ($("s-intro")?.value || "").trim(),
+      featuredId: $("s-feat-id")?.value || "",
+      featuredLabel: ($("s-feat-label")?.value || "").trim() || "In evidenza",
+      featuredLayout: $("s-feat-layout")?.value || "split-left",
+      featuredTitleStyle: $("s-feat-font")?.value || "",
       featuredColor: state.siteFeatColor,
-      featuredCoverRatio: $("s-feat-ratio").value || "",
-      featuredHeight: Number($("s-feat-height").value) || 390,
-      featuredShowAbstract: $("s-feat-abstract").checked,
-      portfolioAttivo: Boolean($("s-portfolio-attivo")?.checked),
-      portfolioIds: Array.isArray(state.siteConfig.portfolioIds) ? [...state.siteConfig.portfolioIds] : [],
+      featuredCoverRatio: $("s-feat-ratio")?.value || "",
+      featuredHeight: Number($("s-feat-height")?.value) || 390,
+      featuredShowAbstract: $("s-feat-abstract") ? $("s-feat-abstract").checked : true,
+      portfolioAttivo: cleanPf.attivo,
+      portfolio: cleanPf,
       cvAttivo: Boolean($("s-cv-attivo")?.checked),
       cantiere,
       geko: state.siteConfig.geko
@@ -636,6 +728,7 @@
     STATO_OPTIONS,
     DEFAULT_CATEGORIES,
     DEFAULT_NAV_LABELS,
+    RESERVED_NAV_KEYS,
     state,
     $,
     esc,
@@ -645,6 +738,7 @@
     cleanFileTitle,
     safeFileName,
     slugify,
+    slugifyCatKey,
     formatBytes,
     todayMMYYYY,
     extractYearFromDate,
@@ -653,6 +747,7 @@
     getCategoriesConfig,
     getSubtypesForCat,
     resolveTaxonomy,
+    getPortfolioConfig,
     getCantiereConfig,
     showToast,
     loadGhConfig,

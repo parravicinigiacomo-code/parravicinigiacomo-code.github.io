@@ -86,6 +86,14 @@ video.hero-thumb {
   display: block;
 }
 
+@media (max-width: 860px) {
+  .gallery-density-btn {
+    min-height: 40px;
+    padding: 6px 11px;
+    font-size: 0.72rem;
+  }
+}
+
 /* 3 Livelli di densità della galleria */
 .gallery-grid {
   touch-action: pan-y;

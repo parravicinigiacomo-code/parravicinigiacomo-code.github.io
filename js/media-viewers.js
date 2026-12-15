@@ -80,15 +80,15 @@
 
     const densityControls = `
       <div class="gallery-density-bar" data-gallery-density-bar role="group" aria-label="Densità galleria">
-        <button type="button" class="gallery-density-btn ${defaultDensity === 1 ? "is-active" : ""}" data-density="1" title="Dettaglio / Editoriale">
+        <button type="button" class="gallery-density-btn ${defaultDensity === 1 ? "is-active" : ""}" data-density="1" aria-pressed="${defaultDensity === 1 ? "true" : "false"}" title="Dettaglio / Editoriale">
           <svg viewBox="0 0 16 16" fill="currentColor"><rect x="1.5" y="2" width="5.5" height="12" rx="1.2"/><rect x="9" y="2" width="5.5" height="12" rx="1.2"/></svg>
           <span>Dettaglio</span>
         </button>
-        <button type="button" class="gallery-density-btn ${defaultDensity === 2 ? "is-active" : ""}" data-density="2" title="Griglia media">
+        <button type="button" class="gallery-density-btn ${defaultDensity === 2 ? "is-active" : ""}" data-density="2" aria-pressed="${defaultDensity === 2 ? "true" : "false"}" title="Griglia media">
           <svg viewBox="0 0 16 16" fill="currentColor"><rect x="1.5" y="2" width="3.7" height="5.2" rx="1"/><rect x="6.15" y="2" width="3.7" height="5.2" rx="1"/><rect x="10.8" y="2" width="3.7" height="5.2" rx="1"/><rect x="1.5" y="8.8" width="3.7" height="5.2" rx="1"/><rect x="6.15" y="8.8" width="3.7" height="5.2" rx="1"/><rect x="10.8" y="8.8" width="3.7" height="5.2" rx="1"/></svg>
           <span>Media</span>
         </button>
-        <button type="button" class="gallery-density-btn ${defaultDensity === 3 ? "is-active" : ""}" data-density="3" title="Panoramica (stile telefono)">
+        <button type="button" class="gallery-density-btn ${defaultDensity === 3 ? "is-active" : ""}" data-density="3" aria-pressed="${defaultDensity === 3 ? "true" : "false"}" title="Panoramica (stile telefono)">
           <svg viewBox="0 0 16 16" fill="currentColor"><rect x="1.5" y="1.5" width="2.6" height="2.6" rx="0.6"/><rect x="5" y="1.5" width="2.6" height="2.6" rx="0.6"/><rect x="8.5" y="1.5" width="2.6" height="2.6" rx="0.6"/><rect x="12" y="1.5" width="2.6" height="2.6" rx="0.6"/><rect x="1.5" y="6.7" width="2.6" height="2.6" rx="0.6"/><rect x="5" y="6.7" width="2.6" height="2.6" rx="0.6"/><rect x="8.5" y="6.7" width="2.6" height="2.6" rx="0.6"/><rect x="12" y="6.7" width="2.6" height="2.6" rx="0.6"/><rect x="1.5" y="11.9" width="2.6" height="2.6" rx="0.6"/><rect x="5" y="11.9" width="2.6" height="2.6" rx="0.6"/><rect x="8.5" y="11.9" width="2.6" height="2.6" rx="0.6"/><rect x="12" y="11.9" width="2.6" height="2.6" rx="0.6"/></svg>
           <span>Panoramica</span>
         </button>
@@ -105,7 +105,9 @@
           ${gallery.map((media, idx) => {
             const isVid = isVideoEntry(media);
             const src = media.url || media.src || "";
-            const clickAttr = isPreview ? "" : `onclick="openLightbox(${idx})"`;
+            const clickAttr = isPreview
+              ? ""
+              : `tabindex="0" role="button" aria-label="Apri media ${idx + 1} di ${gallery.length}" onclick="openLightbox(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLightbox(${idx});}"`;
             return `
               <figure class="gallery-item" ${clickAttr}>
                 <div class="gallery-img-wrap">
@@ -135,7 +137,9 @@
         grid.classList.remove("density-1", "density-2", "density-3");
         grid.classList.add(`density-${clamped}`);
         bar.querySelectorAll("[data-density]").forEach(b => {
-          b.classList.toggle("is-active", Number(b.dataset.density) === clamped);
+          const on = Number(b.dataset.density) === clamped;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-pressed", String(on));
         });
       };
 

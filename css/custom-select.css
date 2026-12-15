@@ -1,0 +1,397 @@
+/* ==========================================================================
+   GIP-ARC — CUSTOM SELECT & MOBILE BOTTOM SHEET (css/custom-select.css)
+   Sostituisce il menu nativo di Chrome/Android/iOS con tendina svizzera
+   su Desktop e Bottom Sheet fluido stile app nativa su Smartphone (<= 780px).
+   ========================================================================== */
+
+.gsel-native-sr {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+
+.gsel-host {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+  min-width: 0;
+}
+
+.gsel-host.is-full {
+  display: flex;
+  width: 100%;
+}
+
+.gsel-trigger {
+  width: 100%;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ink, #0f0f0f);
+  background: #ffffff;
+  border: 1px solid #cfcfca;
+  border-radius: var(--r-md, 10px);
+  corner-shape: squircle;
+  padding: 8px 11px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.gsel-trigger:hover {
+  border-color: var(--ink, #0f0f0f);
+}
+
+.gsel-trigger:focus-visible,
+.gsel-host.is-open .gsel-trigger {
+  outline: none;
+  border-color: var(--ink, #0f0f0f);
+  box-shadow: 0 0 0 1px var(--ink, #0f0f0f);
+}
+
+.gsel-trigger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Variante Sito Pubblico (.filter-select) */
+.gsel-host.is-filter-select .gsel-trigger {
+  font-size: 0.88rem;
+  font-weight: 500;
+  padding: 9px 12px 9px 14px;
+  border-color: #999999;
+}
+.gsel-host.is-filter-select .gsel-trigger:hover,
+.gsel-host.is-filter-select.is-open .gsel-trigger {
+  border-color: var(--ink, #0f0f0f);
+}
+
+/* Variante compatta Cantiere / tabelle Admin */
+.gsel-host.is-compact .gsel-trigger {
+  padding: 5px 9px;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.gsel-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.35;
+}
+
+.gsel-chevron {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: var(--ink, #0f0f0f);
+  opacity: 0.78;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gsel-host.is-open .gsel-chevron {
+  transform: rotate(180deg);
+  opacity: 1;
+}
+
+/* ================= DESKTOP POPOVER MENU (> 780px) ================= */
+.gsel-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  pointer-events: none;
+}
+
+.gsel-layer.is-open {
+  pointer-events: auto;
+}
+
+.gsel-backdrop {
+  position: fixed;
+  inset: 0;
+  background: transparent;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.gsel-layer.is-sheet .gsel-backdrop {
+  background: rgba(12, 12, 12, 0.48);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.gsel-layer.is-open .gsel-backdrop {
+  opacity: 1;
+}
+
+.gsel-panel {
+  position: fixed;
+  z-index: 1302;
+  background: #ffffff;
+  color: var(--ink, #0f0f0f);
+  border: 1.5px solid var(--ink, #0f0f0f);
+  border-radius: 14px;
+  corner-shape: squircle;
+  box-shadow: 0 18px 46px rgba(15, 15, 15, 0.18), 0 3px 10px rgba(15, 15, 15, 0.08);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+  transition:
+    opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gsel-layer.is-open:not(.is-sheet) .gsel-panel {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.gsel-sheet-head {
+  display: none;
+}
+
+.gsel-search-wrap {
+  padding: 8px 10px;
+  border-bottom: 1px solid #ecece8;
+  background: #fafaf8;
+}
+
+.gsel-search-input {
+  width: 100%;
+  border: 1px solid #d4d4cf;
+  border-radius: 9px;
+  padding: 7px 10px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.82rem;
+  color: var(--ink, #0f0f0f);
+  background: #ffffff;
+  outline: none;
+}
+
+.gsel-search-input:focus {
+  border-color: var(--ink, #0f0f0f);
+}
+
+.gsel-options {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 5px;
+  max-height: min(320px, 56vh);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gsel-group-title {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #72726d;
+  padding: 9px 10px 4px;
+  user-select: none;
+}
+
+.gsel-group-title:not(:first-child) {
+  margin-top: 4px;
+  border-top: 1px solid #efefeb;
+}
+
+.gsel-opt {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--ink, #0f0f0f);
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-align: left;
+  padding: 8px 11px;
+  border-radius: 9px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  transition: background 0.12s ease, color 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gsel-opt:hover,
+.gsel-opt.is-focused {
+  background: #f2f2ee;
+}
+
+.gsel-opt.is-selected {
+  background: var(--ink, #0f0f0f);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.gsel-opt:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.gsel-opt-text {
+  min-width: 0;
+  flex: 1 1 auto;
+  line-height: 1.32;
+}
+
+.gsel-opt-check {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  opacity: 0;
+}
+
+.gsel-opt.is-selected .gsel-opt-check {
+  opacity: 1;
+}
+
+.gsel-empty {
+  padding: 16px 12px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #777772;
+}
+
+/* ================= SMARTPHONE BOTTOM SHEET (<= 780px) ================= */
+@media (max-width: 780px) {
+  .gsel-trigger {
+    min-height: 44px;
+    font-size: 16px !important;
+    padding: 9px 12px;
+  }
+
+  .gsel-host.is-filter-select .gsel-trigger {
+    min-height: 44px;
+    font-size: 0.86rem !important;
+    padding: 9px 10px 9px 12px;
+  }
+
+  .gsel-host.is-compact .gsel-trigger {
+    min-height: 40px;
+    font-size: 0.84rem !important;
+    padding: 7px 10px;
+  }
+
+  .gsel-layer.is-sheet .gsel-panel {
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: min(78dvh, 580px);
+    border-radius: 22px 22px 0 0;
+    border: none;
+    border-top: 1.5px solid var(--ink, #0f0f0f);
+    box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.26);
+    padding-bottom: env(safe-area-inset-bottom, 10px);
+    opacity: 1;
+    transform: translateY(100%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .gsel-layer.is-sheet.is-open .gsel-panel {
+    transform: translateY(0);
+  }
+
+  .gsel-layer.is-sheet .gsel-sheet-head {
+    display: flex;
+    flex-direction: column;
+    padding: 8px 16px 12px;
+    border-bottom: 1px solid #eaeae5;
+    background: #ffffff;
+    flex-shrink: 0;
+  }
+
+  .gsel-sheet-handle {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: #d2d2cc;
+    margin: 0 auto 10px;
+  }
+
+  .gsel-sheet-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .gsel-sheet-title {
+    font-family: "DM Sans", sans-serif;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--ink, #0f0f0f);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gsel-sheet-close {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid #d4d4cf;
+    background: #f5f5f2;
+    color: var(--ink, #0f0f0f);
+    font-family: "DM Sans", sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .gsel-layer.is-sheet .gsel-search-wrap {
+    padding: 10px 14px;
+  }
+
+  .gsel-layer.is-sheet .gsel-search-input {
+    font-size: 16px;
+    min-height: 42px;
+    padding: 9px 12px;
+  }
+
+  .gsel-layer.is-sheet .gsel-options {
+    padding: 8px 12px 14px;
+    max-height: calc(78dvh - 120px);
+    gap: 4px;
+  }
+
+  .gsel-layer.is-sheet .gsel-opt {
+    min-height: 48px;
+    padding: 11px 14px;
+    font-size: 0.96rem;
+    border-radius: 12px;
+  }
+
+  .gsel-layer.is-sheet .gsel-group-title {
+    font-size: 0.7rem;
+    padding: 12px 12px 5px;
+  }
+}

@@ -53,11 +53,13 @@
     }
   </script>
 
-  <link rel="stylesheet" href="css/styles.css?v=2.1">
-  <link rel="stylesheet" href="css/animations.css?v=2.1">
-  <link rel="stylesheet" href="css/cantiere.css">
-  <link rel="stylesheet" href="css/geko.css?v=2.1">
-  <link rel="stylesheet" href="css/media-viewers.css">
+  <link rel="stylesheet" href="css/styles.css?v=4">
+  <link rel="stylesheet" href="css/animations.css?v=4">
+  <link rel="stylesheet" href="css/cantiere.css?v=4">
+  <link rel="stylesheet" href="css/geko.css?v=4">
+  <link rel="stylesheet" href="css/media-viewers.css?v=4">
+  <link rel="stylesheet" href="css/portfolio-book.css?v=4">
+  <link rel="stylesheet" href="css/custom-select.css?v=4">
 </head>
 <body>
   <h1 class="sr-only">GIP-ARC — Archivio di Architettura e Progetti di Giacomo Parravicini</h1>
@@ -68,7 +70,7 @@
   <header class="topbar" id="topbar">
     <a href="#archivio" class="brand giparc-trigger notranslate" id="topbar-brand" aria-label="GIP-ARC — Giacomo Parravicini"></a>
 
-    <nav class="nav-links" id="main-nav">
+    <nav class="nav-links" id="main-nav" aria-label="Sezioni principali">
       <a href="#archivio" data-nav="archivio">Archivio</a>
       <a href="#progetti" data-nav="progetti">Progetti</a>
       <a href="#viaggi" data-nav="viaggi">Viaggi</a>
@@ -79,7 +81,7 @@
     </nav>
 
     <div class="topbar-right">
-      <button class="icon-btn" id="open-search-btn" aria-label="Cerca">
+      <button class="icon-btn" id="open-search-btn" aria-label="Cerca nell'archivio">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -87,8 +89,8 @@
       </button>
 
       <div class="lang-select-wrap notranslate">
-        <button class="lang-btn" id="lang-toggle" title="Cambia lingua">IT</button>
-        <div class="lang-menu" id="lang-menu"></div>
+        <button class="lang-btn" id="lang-toggle" title="Cambia lingua" aria-label="Cambia lingua" aria-haspopup="menu" aria-expanded="false">IT</button>
+        <div class="lang-menu" id="lang-menu" role="menu"></div>
       </div>
 
       <a href="#cv" class="btn-black" data-nav="cv">CV / Info</a>
@@ -100,7 +102,7 @@
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <input type="text" id="search-input" placeholder="Cerca progetti, viaggi, making, coding, luoghi, strumenti...">
+        <input type="text" id="search-input" aria-label="Cerca progetti, viaggi, making, coding, luoghi o strumenti" placeholder="Cerca progetti, viaggi, making, coding, luoghi, strumenti...">
       </div>
       <button class="search-close-btn" id="close-search-btn">Chiudi</button>
     </div>
@@ -123,14 +125,16 @@
     <button class="lb-next" id="lb-next" aria-label="Successiva">→</button>
   </div>
 
-  <!-- Database + Brand + Cantiere + Geko + Media Viewers + Animazioni + Traduttore + Motore Sito -->
-  <script src="data/archivio.js"></script>
-  <script src="js/brand.js"></script>
-  <script src="js/cantiere.js"></script>
-  <script src="js/geko.js?v=2.4"></script>
-  <script src="js/media-viewers.js"></script>
-  <script src="js/animations.js"></script>
-  <script src="js/translate.js"></script>
-  <script src="js/site.js"></script>
+  <!-- Database + Brand + Cantiere + Geko + Media Viewers + Portfolio Book + Select Custom + Animazioni + Traduttore + Motore Sito -->
+  <script src="data/archivio.js?v=4"></script>
+  <script src="js/brand.js?v=4"></script>
+  <script src="js/cantiere.js?v=4"></script>
+  <script src="js/geko.js?v=4"></script>
+  <script src="js/media-viewers.js?v=4"></script>
+  <script src="js/portfolio-book.js?v=4"></script>
+  <script src="js/custom-select.js?v=4"></script>
+  <script src="js/animations.js?v=4"></script>
+  <script src="js/translate.js?v=4"></script>
+  <script src="js/site.js?v=4"></script>
 </body>
 </html>

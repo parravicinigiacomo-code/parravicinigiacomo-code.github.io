@@ -19,7 +19,7 @@ var SITE_CONFIG = {
   "intro_it": "Archivio aperto di progetti universitari, sperimentazioni digitali, appunti work-in-progress e fotografie di viaggio senza limiti di formato. Obbiettivo: lavagna pubblica di progetti finiti o lasciati a metà, senza aspettative o pretese.",
   "intro_en": "Open personal archive of university architecture projects, digital experiments, work-in-progress notes, and uncropped travel photography.",
   "featuredId": "aubecq-3-0-i0u2",
-  "featuredLabel": "Viaggio",
+  "featuredLabel": "In evidenza",
   "featuredColor": "bianco",
   "featuredLayout": "fullbleed",
   "featuredTitleStyle": "bold-italic",
@@ -91,34 +91,40 @@ var SITE_CONFIG = {
   "geko": {
     "enabled": true,
     "thoughtsEnabled": true,
+    "customVectors": [],
     "thoughts": [
       {
         "type": "vector",
-        "value": "sun"
+        "value": "sun",
+        "anim": "native"
       },
       {
         "type": "text",
         "value": "Ops, era dritto questo?"
       },
       {
-        "type": "emoji",
-        "value": "🦎"
+        "type": "vector",
+        "value": "compass",
+        "anim": "native"
       },
       {
         "type": "vector",
-        "value": "ruler"
+        "value": "ruler",
+        "anim": "native"
       },
       {
         "type": "text",
         "value": "Scala 1:100 o 1:50?"
       },
       {
-        "type": "emoji",
-        "value": "💥"
+        "type": "vector",
+        "value": "bolt",
+        "anim": "native"
       },
       {
         "type": "vector",
-        "value": "bulb"
+        "value": "bulb",
+        "anim": "native"
       },
       {
         "type": "text",
@@ -126,15 +132,18 @@ var SITE_CONFIG = {
       },
       {
         "type": "vector",
-        "value": "cube"
-      },
-      {
-        "type": "emoji",
-        "value": "📐"
+        "value": "cube",
+        "anim": "native"
       },
       {
         "type": "vector",
-        "value": "coffee"
+        "value": "blueprint",
+        "anim": "native"
+      },
+      {
+        "type": "vector",
+        "value": "coffee",
+        "anim": "native"
       },
       {
         "type": "text",
