@@ -769,6 +769,31 @@ var ARCHIVIO = [
       {
         "url": "img/posts/scissor-structure-o61k/16.jpg",
         "caption": "Risultato finale 10"
+      },
+      {
+        "url": "media/posts/scissor-structure-o61k/sf40-whatsapp-video-2026-12-15-at-17.51.58.mp4",
+        "caption": "",
+        "tipo": "video"
+      },
+      {
+        "url": "media/posts/scissor-structure-o61k/3g3k-whatsapp-video-2026-12-15-at-17.52.00.mp4",
+        "caption": "",
+        "tipo": "video"
+      },
+      {
+        "url": "media/posts/scissor-structure-o61k/kxq9-whatsapp-video-2026-12-15-at-17.52.03.mp4",
+        "caption": "",
+        "tipo": "video"
+      },
+      {
+        "url": "media/posts/scissor-structure-o61k/rcj3-whatsapp-video-2026-12-15-at-17.52.07.mp4",
+        "caption": "",
+        "tipo": "video"
+      },
+      {
+        "url": "media/posts/scissor-structure-o61k/vmcm-whatsapp-video-2026-12-15-at-17.52.10.mp4",
+        "caption": "",
+        "tipo": "video"
       }
     ],
     "downloads": [
