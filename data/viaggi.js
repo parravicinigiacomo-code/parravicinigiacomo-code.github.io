@@ -56,17 +56,6 @@ var VIAGGI_PINS = [
     "linkArchivio": "#item/rotterdam-av7n"
   },
   {
-    "viaggio": "Lille",
-    "citta": "Lille",
-    "caption": "",
-    "data": "12.2026",
-    "lat": 50.63657,
-    "lng": 3.06353,
-    "colore": "lilla",
-    "img": "",
-    "linkArchivio": "#item/lille-n4mq"
-  },
-  {
     "id": "amsterdam-25a6-1",
     "viaggio": "Amsterdam",
     "citta": "Amsterdam",
