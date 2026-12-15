@@ -1,11 +1,11 @@
 // Database generato da GIP-ARC Studio Admin
 var SITE_CONFIG = {
   "nome": "Giacomo Parravicini",
-  "email": "",
+  "email": "giacomoparravicini@gmail.com",
   "citta": "Como",
-  "heroEyebrow": "BY GIACOMO PARRAVICINI — ARCHIVE & PLAYGROUND",
+  "heroEyebrow": "BY GIACOMO PARRAVICINI - ARCHIVE",
   "footerLeft": "© 2026 Giacomo Parravicini",
-  "footerRight": "GIP-ARC — Archive & Playground",
+  "footerRight": "GIP-ARC - Archive",
   "navLabels": {
     "archivio": "Archivio",
     "wip": "WIP",
@@ -18,7 +18,7 @@ var SITE_CONFIG = {
   },
   "intro_it": "Archivio aperto di progetti universitari, sperimentazioni digitali, appunti work-in-progress e fotografie di viaggio senza limiti di formato. Obbiettivo: lavagna pubblica di progetti finiti o lasciati a metà, senza aspettative o pretese.",
   "intro_en": "Open personal archive of university architecture projects, digital experiments, work-in-progress notes, and uncropped travel photography.",
-  "featuredId": "aubecq-3-0-i0u2",
+  "featuredId": "",
   "featuredLabel": "In evidenza",
   "featuredColor": "bianco",
   "featuredLayout": "fullbleed",
@@ -174,16 +174,16 @@ var SITE_CONFIG = {
     "global": false,
     "title": "Sito in cantiere.",
     "message": "Sto aggiornando l'archivio, riorganizzando i progetti e preparando nuovi contenuti.",
-    "eta": "",
+    "eta": "non lo so, dipende dalla sessione",
     "sections": {
       "archivio": "active",
       "progetti": "active",
       "viaggi": "active",
       "making": "active",
-      "coding": "active",
+      "coding": "cantiere",
       "wip": "active",
-      "portfolio": "active",
-      "cv": "active",
+      "portfolio": "cantiere",
+      "cv": "cantiere",
       "mappamondo": "active",
       "hello": "active"
     }
