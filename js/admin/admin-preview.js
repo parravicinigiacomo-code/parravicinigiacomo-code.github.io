@@ -945,7 +945,7 @@
         ${fakeTopbar}
         <section class="archive-hero">
           <div class="archive-hero-grid">
-            <div class="archive-hero-logo-slot" style="width:100%;max-width:560px;position:relative;">${brandSvg}${gekoBadgeHTML}</div>
+            <div class="archive-hero-logo-slot" style="position:relative;">${brandSvg}${gekoBadgeHTML}</div>
             <div class="archive-hero-copy">
               <div class="archive-eyebrow">${esc(eyebrow)}</div>
               <p class="intro-text">${esc(cfg.intro_it)}</p>
