@@ -182,7 +182,7 @@ var SITE_CONFIG = {
       "making": "active",
       "coding": "active",
       "wip": "active",
-      "portfolio": "hidden",
+      "portfolio": "active",
       "cv": "active",
       "mappamondo": "active",
       "hello": "active"
