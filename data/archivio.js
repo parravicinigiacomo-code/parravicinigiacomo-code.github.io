@@ -321,45 +321,6 @@ var ARCHIVIO = [
     "downloads": []
   },
   {
-    "id": "no-adv-pls-aqpl",
-    "bozza": false,
-    "titolo": "NO ADV PLS",
-    "nonTradurreTitolo": true,
-    "sottotitolo": "adv vecchi con stile",
-    "data": "08.2026",
-    "anno": "2026",
-    "stato": "Work in Progress",
-    "tipo": "Viaggio",
-    "tema": "Fotografia",
-    "luogo": "Albavilla",
-    "strumenti": "",
-    "layout": "fullbleed",
-    "contrastoFoto": "light",
-    "colore": "rosa",
-    "stileTitolo": "tall-poster",
-    "animazione": "glitch-ghost",
-    "ritmoAnimazione": "loop",
-    "animaInDettaglio": false,
-    "altezzaFascia": 560,
-    "scalaTitolo": 1.65,
-    "dimCopertina": 220,
-    "formatoCopertina": "auto",
-    "stileGalleria": "cover",
-    "copertina": "img/posts/no-adv-pls-aqpl/01-x26i.jpg",
-    "didascaliaCopertina": "NO ADV PLS",
-    "abstract": "",
-    "testoHtml": "",
-    "galleria": [
-      {
-        "url": "img/posts/no-adv-pls-aqpl/01-x26i.jpg",
-        "caption": ""
-      }
-    ],
-    "downloads": [],
-    "demoUrl": "",
-    "codice": ""
-  },
-  {
     "id": "no-stop-8ruz",
     "bozza": false,
     "titolo": "NO STOP",
