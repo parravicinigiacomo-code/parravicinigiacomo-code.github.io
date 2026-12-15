@@ -285,7 +285,7 @@ var CV_DATA = {
 var ARCHIVIO = [
   {
     "id": "amsterdam-rr8l",
-    "bozza": true,
+    "bozza": false,
     "titolo": "Amsterdam",
     "nonTradurreTitolo": false,
     "sottotitolo": "Architettura - sull'acqua - moderno",
