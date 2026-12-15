@@ -34,17 +34,6 @@ var VIAGGI_PINS = [
     "linkArchivio": "#item/berlino-3qkx"
   },
   {
-    "viaggio": "prova ciao ciao",
-    "citta": "Lecco",
-    "caption": "ciao a tutti",
-    "data": "12.2026",
-    "lat": 45.90055,
-    "lng": 9.41202,
-    "colore": "ocra",
-    "img": "",
-    "linkArchivio": "#item/prova-ciao-ciao-515n"
-  },
-  {
     "viaggio": "NO STOP",
     "citta": "Taranto",
     "caption": "NEVER STOP",
