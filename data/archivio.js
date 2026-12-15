@@ -14,7 +14,8 @@ var SITE_CONFIG = {
     "progetti": "Progetti",
     "viaggi": "Viaggi",
     "making": "Making",
-    "coding": "Coding"
+    "coding": "Coding",
+    "hello": "Hello"
   },
   "intro_it": "Archivio aperto di progetti universitari, sperimentazioni digitali, appunti work-in-progress e fotografie di viaggio senza limiti di formato. Obbiettivo: lavagna pubblica di progetti finiti o lasciati a metà, senza aspettative o pretese.",
   "intro_en": "Open personal archive of university architecture projects, digital experiments, work-in-progress notes, and uncropped travel photography.",
@@ -75,6 +76,15 @@ var SITE_CONFIG = {
         "Plugin CAD",
         "Interfacce",
         "AI e Dati"
+      ]
+    },
+    {
+      "key": "hello",
+      "label": "Hello",
+      "subtypes": [
+        "Personale",
+        "Universitario",
+        "Professionale"
       ]
     }
   ],
@@ -184,7 +194,8 @@ var SITE_CONFIG = {
       "wip": "active",
       "portfolio": "hidden",
       "cv": "active",
-      "mappamondo": "active"
+      "mappamondo": "active",
+      "hello": "active"
     }
   },
   "portfolio": {
