@@ -307,23 +307,222 @@ var ARCHIVIO = [
     "stack": "",
     "piattaforma": "",
     "repoUrl": "",
-    "layout": "compact",
+    "layout": "hero",
     "contrastoFoto": "light",
-    "colore": "lilla",
+    "colore": "rosso",
     "stileTitolo": "modern-serif",
     "animazione": "lines-mask",
     "ritmoAnimazione": "auto",
     "animaInDettaglio": false,
     "altezzaFascia": 230,
-    "scalaTitolo": 1.15,
+    "scalaTitolo": 0.95,
     "dimCopertina": 220,
     "formatoCopertina": "auto",
     "stileGalleria": "cover",
-    "copertina": "",
-    "didascaliaCopertina": "",
+    "copertina": "img/posts/anversa-kfh9/cover-img_20261111_092814-oje9.jpg",
+    "didascaliaCopertina": "bello.",
     "abstract": "Gita in giornata fuori porta partendo da Bruxelles la mattina presto, il tempo non è stato clemente con noi... decisamente freddo.",
     "testoHtml": "",
-    "galleria": [],
+    "galleria": [
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_144531-ozrd.jpg",
+        "caption": "",
+        "lat": 51.23076,
+        "lng": 4.41439
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_145444-6506.jpg",
+        "caption": "",
+        "lat": 51.23114,
+        "lng": 4.41311
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_145452-bp9k.jpg",
+        "caption": "",
+        "lat": 51.23114,
+        "lng": 4.41311
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_151639-rykx.jpg",
+        "caption": "",
+        "lat": 51.24115,
+        "lng": 4.40806
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_151804-m97y.jpg",
+        "caption": "",
+        "lat": 51.24048,
+        "lng": 4.40744
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_151947-957t.jpg",
+        "caption": "",
+        "lat": 51.24066,
+        "lng": 4.40721
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_170551-j1sl.jpg",
+        "caption": "",
+        "lat": 51.21887,
+        "lng": 4.42115
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_170710-ywa4.jpg",
+        "caption": "",
+        "lat": 51.21814,
+        "lng": 4.42134
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_170805-n2gq.jpg",
+        "caption": "",
+        "lat": 51.21776,
+        "lng": 4.42094
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_092602-m7nw.jpg",
+        "caption": "",
+        "lat": 51.21666,
+        "lng": 4.42106
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_092929-bz9c.jpg",
+        "caption": "",
+        "lat": 51.21659,
+        "lng": 4.42073
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_092944-z7nn.jpg",
+        "caption": "",
+        "lat": 51.21659,
+        "lng": 4.42073
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_093020-mxj5.jpg",
+        "caption": "",
+        "lat": 51.21664,
+        "lng": 4.42111
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_093240-tf01.jpg",
+        "caption": "",
+        "lat": 51.21646,
+        "lng": 4.42108
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_112315-pdmc.jpg",
+        "caption": "",
+        "lat": 51.22109,
+        "lng": 4.39973
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_113224-lchk.jpg",
+        "caption": "",
+        "lat": 51.22265,
+        "lng": 4.39751
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_133031-rmch.jpg",
+        "caption": "",
+        "lat": 51.2276,
+        "lng": 4.40808
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_134908-392f.jpg",
+        "caption": "",
+        "lat": 51.22797,
+        "lng": 4.40712
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_135050-fgdi.jpg",
+        "caption": "",
+        "lat": 51.2281,
+        "lng": 4.40588
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_135210-jgs1.jpg",
+        "caption": "",
+        "lat": 51.22798,
+        "lng": 4.40497
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_135349-6fnf.jpg",
+        "caption": "",
+        "lat": 51.22807,
+        "lng": 4.40467
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_135501-1za7.jpg",
+        "caption": "",
+        "lat": 51.22884,
+        "lng": 4.40521
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_135757-w24l.jpg",
+        "caption": "",
+        "lat": 51.22874,
+        "lng": 4.40491
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_135849-4t2q.jpg",
+        "caption": "",
+        "lat": 51.22801,
+        "lng": 4.40481
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_135937-jkb6.jpg",
+        "caption": "",
+        "lat": 51.22888,
+        "lng": 4.40464
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_140652-ec64.jpg",
+        "caption": "",
+        "lat": 51.22883,
+        "lng": 4.40504
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_140722-fcc0.jpg",
+        "caption": "",
+        "lat": 51.22883,
+        "lng": 4.40495
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_140729-umh4.jpg",
+        "caption": "",
+        "lat": 51.22883,
+        "lng": 4.40495
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_140736-a5lk.jpg",
+        "caption": "",
+        "lat": 51.22883,
+        "lng": 4.40495
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_141226-2l3j.jpg",
+        "caption": "",
+        "lat": 51.22879,
+        "lng": 4.40471
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_141231-qf6c.jpg",
+        "caption": "",
+        "lat": 51.22879,
+        "lng": 4.40471
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_143929-avcs.jpg",
+        "caption": "",
+        "lat": 51.23028,
+        "lng": 4.41299
+      },
+      {
+        "url": "img/posts/anversa-kfh9/img_20261111_144529-2ivb.jpg",
+        "caption": "",
+        "lat": 51.23076,
+        "lng": 4.41439
+      }
+    ],
     "downloads": [],
     "demoUrl": "",
     "codice": ""
