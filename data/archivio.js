@@ -323,7 +323,348 @@ var ARCHIVIO = [
     "didascaliaCopertina": "",
     "abstract": "Seconda volta che visito Amsterdam, tanta architettura da scoprire e da non farsi scappare.",
     "testoHtml": "<div style=\"text-align: justify;\" class=\"align-justify\"><p><h3>Giorno di arrivo</h3>Non è la prima volta che visito Amsterdam: anni fa c'ero già stato con vari amici. Rispetto all'ultima volta, però, non abbiamo visitato musei né gallerie, soprattutto per la finestra di tempo limitata che avevamo a disposizione. Sono partito alle 5:00 di mattina dalla stazione di Bruxelles-Nord in autobus e sono arrivato ad Amsterdam Sloterdijk verso le 8:30. Viaggio da dimenticare.</p><p>Il primo giorno lo abbiamo passato principalmente a girare per il centro, vagabondando e riuscendo a passare dieci volte per la stessa via senza capire bene come. Non me ne pento affatto: dopotutto ho avuto modo di rivedere bene il cuore storico di Amsterdam, ma anche di prendere il traghetto dietro la stazione per attraversare l'IJ e affacciarmi sulla parte più contemporanea. Non ci siamo spinti troppo lontano dal centro, un po' per la stanchezza del viaggio e un po' per godermi il tempo con un amico che non vedevo da un po'.</p><p>La sera, però, abbiamo deciso di fare sul serio e abbiamo buttato giù un itinerario per tutto il giorno successivo e la mattina dell'ultimo giorno. Dormivamo in una zona molto centrale, quindi sapevamo già che avremmo dovuto affidarci ai mezzi per uscire dal perimetro storico. L'obiettivo era chiaro: lasciare da parte i soliti giri turistici e andare a vedere dal vivo, da vicino, alcune opere di architettura sparse tra il centro, il waterfront e i quartieri più esterni.</p><p><h3>Dal centro storico al waterfront dell'IJ</h3>Non che il centro lo abbiamo ignorato, anzi: siamo partiti a piedi proprio dalle architetture più vicine a dove dormivamo. Le prime tappe sono state il <a href=\"https://maps.app.goo.gl/xAN9wwxxG8PLz9k76\">Koninklijk Paleis</a> su Piazza Dam (il palazzo seicentesco di Jacob van Campen) e la <a href=\"https://maps.app.goo.gl/wDinN9J5Fhwe99W26\">Beurs van Berlage</a>, il celebre edificio della Borsa progettato da Hendrik Petrus Berlage all'inizio del Novecento.</p><p>Da lì ci siamo spostati verso l'acqua, prendendo il traghetto per Amsterdam-Noord fino all'<a href=\"https://maps.app.goo.gl/RP7hrL8ZiD3AGpZa6\">Eye Film Museum</a> (firmato dagli austriaci Delugan Meissl Associated Architects), chiamato anche \"la navicella\", che sembra galleggiare sull'IJ al limite tra un edificio e una scultura. Tornati sulla sponda sud, lungo l'Oosterdok, abbiamo proseguito verso il <a href=\"https://maps.app.goo.gl/pFUGDhoLj5mDB6uc8\">Muziekgebouw aan 't IJ</a> (dello studio danese 3XN), che personalmente mi ha impressionato sia a livello strutturale sia per la qualità della luce naturale e per come rimbalza sulle superfici dei materiali interni. Questa parte della città l'abbiamo poi conclusa con il <a href=\"https://maps.app.goo.gl/ZkKtJovhkUGj4TTB6\">NEMO Science Museum</a> di Renzo Piano (Renzone nazionale).</p><p><h3>Verso est e poi a sud: da Sluishuis a Zuidas</h3>Lasciato il centro, ci siamo spostati verso est, fino a IJburg, per vedere <a href=\"https://maps.app.goo.gl/SD87EJzXpSwTaDjR6\">Sluishuis</a>, il complesso residenziale sull'acqua progettato da BIG (Bjarke Ingels Group) e Barcode Architects. A essere sincero, appena arrivato e vedendolo da lontano, su questo edificio avevo avuto solo commenti negativi (probabilmente era dovuto alla luce), ma appena ti avvicini un attimo resti sbalordito dall'effetto della struttura, sia per le viste sia per i riflessi tra il rivestimento esterno in alluminio e l'acqua, che giocano con la luce passandosela a vicenda.</p><p>Con i mezzi siamo poi rientrati verso Amsterdam Zuid, passando dal <a href=\"https://maps.app.goo.gl/kxzRkzWrWvJPowd19\">Rijksmuseum</a>&nbsp;(l'edificio ottocentesco di Pierre Cuypers, poi restaurato da Cruz y Ortiz) per poi andare a cercare una chicca del Movimento Moderno nascosta in una corte residenziale: la <a href=\"https://maps.app.goo.gl/aNoo2qKsZHCEKrQN6\">First Open Air School</a> (Openluchtschool) di Jan Duiker del 1930, tutta vetro, cemento e terrazze. Non ne conoscevo l'esistenza finché non l'ho studiata nel corso di Storia 2, dove ho scoperto che a quanto pare è stata giudicata da Le Corbusier come uno dei migliori esempi del Movimento Moderno.</p><p>Scendendo ancora più a sud siamo arrivati nella zona di <a href=\"https://maps.app.goo.gl/bsHGG4KECdZcSCAe6\">Amsterdam RAI</a>, il grande polo fieristico e congressuale (dove convivono i padiglioni storici di Alexander Bodon e gli innesti contemporanei come la torre triangolare firmata OMA), per poi immergerci in <a href=\"https://maps.app.goo.gl/6F19UtTGk6Wcv4q89\">Zuidas</a>. È il quartiere finanziario e direzionale di Amsterdam: modernissimo e pieno di architetture che lasciano a bocca aperta. Qui ci siamo fermati prima al complesso Student Experience Amsterdam Zuidas, un altro pezzo interessante di come la città sta ripensando l'abitare contemporaneo, e poi sotto <a href=\"https://maps.app.goo.gl/MvvHuh626sYR9WHz9\">Valley di MVRDV</a>, decisamente mozzafiato.</p><p><h3>L'ultima mattina: Houthavens e il rientro</h3>Prima di chiudere il viaggio, l'ultima mattina l'abbiamo dedicata alla zona ovest lungo l'IJ, tra Westerdok e Houthavens. Siamo partiti dal <a href=\"https://maps.app.goo.gl/cQQRuSGackCgSYBB7\">Pontsteiger</a> (di Arons en Gelauff Architecten), un portale sull'acqua impossibile da non notare, per poi spostarci al <a href=\"https://maps.app.goo.gl/ijLqbqZ4Q7NnqFXj9\">Silodam </a>di MVRDV, un famoso blocco residenziale sul molo, esempio di architettura di recupero.</p><p>Ultima tappa alla <a href=\"https://maps.app.goo.gl/uro8CWSzGWXFkXYHA\">City Marina IJdock</a>, l'isola artificiale affacciata sull'acqua a due passi dalla stazione centrale. Da lì ci siamo spostati a piedi proprio in stazione, abbiamo preso il treno diretto per l'aeroporto di Schiphol, poi autobus e rientro a Bruxelles.</p></div>",
-    "galleria": [],
+    "galleria": [
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261120_120249-r92w.jpg",
+        "caption": "",
+        "lat": 52.37474,
+        "lng": 4.90333
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261120_150339-14qn.jpg",
+        "caption": "",
+        "lat": 52.37481,
+        "lng": 4.89755
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261122_124240-rdo8.jpg",
+        "caption": "",
+        "lat": 52.38388,
+        "lng": 4.89512
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261120_152330-gbzd.jpg",
+        "caption": "",
+        "lat": 52.38079,
+        "lng": 4.89641
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261120_152902-8htl.jpg",
+        "caption": "",
+        "lat": 52.38358,
+        "lng": 4.90207
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261120_152927-2wju.jpg",
+        "caption": "",
+        "lat": 52.38379,
+        "lng": 4.90188
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261120_153102-zz3e.jpg",
+        "caption": "",
+        "lat": 52.38421,
+        "lng": 4.90201
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261120_153332-tbem.jpg",
+        "caption": "",
+        "lat": 52.38456,
+        "lng": 4.90041
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261120_153516-iroj.jpg",
+        "caption": "",
+        "lat": 52.38431,
+        "lng": 4.90211
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261120_154354-qx5n.jpg",
+        "caption": "",
+        "lat": 52.38737,
+        "lng": 4.90383
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261120_154427-p3ka.jpg",
+        "caption": "",
+        "lat": 52.38737,
+        "lng": 4.90383
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_104253-nyl5.jpg",
+        "caption": "",
+        "lat": 52.37391,
+        "lng": 4.89862
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_105029-37ga.jpg",
+        "caption": "",
+        "lat": 52.37082,
+        "lng": 4.90062
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_110846-u7tc.jpg",
+        "caption": "",
+        "lat": 52.37136,
+        "lng": 4.91257
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_111610-kkta.jpg",
+        "caption": "",
+        "lat": 52.37443,
+        "lng": 4.91212
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_111619-hakk.jpg",
+        "caption": "",
+        "lat": 52.37443,
+        "lng": 4.91212
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_112252-9cbw.jpg",
+        "caption": "",
+        "lat": 52.37363,
+        "lng": 4.91252
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_112306-zddi.jpg",
+        "caption": "",
+        "lat": 52.37363,
+        "lng": 4.91252
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_112815-xwcu.jpg",
+        "caption": "",
+        "lat": 52.37488,
+        "lng": 4.91164
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_113115-baue.jpg",
+        "caption": "",
+        "lat": 52.37633,
+        "lng": 4.91099
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_113128-bltu.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_113640-g8ux.jpg",
+        "caption": "",
+        "lat": 52.37752,
+        "lng": 4.91159
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_113659-yaat.jpg",
+        "caption": "",
+        "lat": 52.37752,
+        "lng": 4.91159
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_114140-tvdd.jpg",
+        "caption": "",
+        "lat": 52.3775,
+        "lng": 4.91389
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_114859-r5np.jpg",
+        "caption": "",
+        "lat": 52.37813,
+        "lng": 4.91306
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_114933-ri15.jpg",
+        "caption": "",
+        "lat": 52.37815,
+        "lng": 4.91305
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_115022-6aww.jpg",
+        "caption": "",
+        "lat": 52.37828,
+        "lng": 4.91281
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_115133-qye3.jpg",
+        "caption": "",
+        "lat": 52.37825,
+        "lng": 4.91279
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_115135-aaqn.jpg",
+        "caption": "",
+        "lat": 52.37825,
+        "lng": 4.91279
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_115143-907q.jpg",
+        "caption": "",
+        "lat": 52.37825,
+        "lng": 4.91279
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_115334-yxaj.jpg",
+        "caption": "",
+        "lat": 52.37814,
+        "lng": 4.91243
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_122021-izme.jpg",
+        "caption": "",
+        "lat": 52.36365,
+        "lng": 4.98179
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_122135-ipuq.jpg",
+        "caption": "",
+        "lat": 52.36412,
+        "lng": 4.98144
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_122301-dpbu.jpg",
+        "caption": "",
+        "lat": 52.36427,
+        "lng": 4.98112
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_122657-i51z.jpg",
+        "caption": "",
+        "lat": 52.36504,
+        "lng": 4.98251
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_125118-8t23.jpg",
+        "caption": "",
+        "lat": 52.36555,
+        "lng": 4.9819
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_125434-bonh.jpg",
+        "caption": "",
+        "lat": 52.36515,
+        "lng": 4.98097
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_162829-2k89.jpg",
+        "caption": "",
+        "lat": 52.34101,
+        "lng": 4.88843
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_163125-o0r8.jpg",
+        "caption": "",
+        "lat": 52.34086,
+        "lng": 4.8904
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_163355-uf5n.jpg",
+        "caption": "",
+        "lat": 52.3393,
+        "lng": 4.89197
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_164145-mhfb.jpg",
+        "caption": "",
+        "lat": 52.33647,
+        "lng": 4.88881
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_165022_1-p3ur.jpg",
+        "caption": "",
+        "lat": 52.33613,
+        "lng": 4.88448
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_170129-l89w.jpg",
+        "caption": "",
+        "lat": 52.33579,
+        "lng": 4.88025
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_170953-bo88.jpg",
+        "caption": "",
+        "lat": 52.33581,
+        "lng": 4.88241
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_171307-3pub.jpg",
+        "caption": "",
+        "lat": 52.33524,
+        "lng": 4.88082
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_171427-4nma.jpg",
+        "caption": "",
+        "lat": 52.33494,
+        "lng": 4.87919
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_171722-kabu.jpg",
+        "caption": "",
+        "lat": 52.33536,
+        "lng": 4.87804
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261121_173310-34vb.jpg",
+        "caption": "",
+        "lat": 52.33802,
+        "lng": 4.87125
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261122_111739-6f5s.jpg",
+        "caption": "",
+        "lat": 52.37956,
+        "lng": 4.90116
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261122_113454-sj9l.jpg",
+        "caption": "",
+        "lat": 52.39381,
+        "lng": 4.88625
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261122_113459-8uyl.jpg",
+        "caption": "",
+        "lat": 52.39381,
+        "lng": 4.88625
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261122_113756-d652.jpg",
+        "caption": "",
+        "lat": 52.3924,
+        "lng": 4.88624
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261122_115046-ajnq.jpg",
+        "caption": "",
+        "lat": 52.39169,
+        "lng": 4.89061
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261122_115130-17rf.jpg",
+        "caption": "",
+        "lat": 52.39179,
+        "lng": 4.89059
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261122_115426-vfz9.jpg",
+        "caption": "",
+        "lat": 52.39257,
+        "lng": 4.89063
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261122_120411-zfjr.jpg",
+        "caption": "",
+        "lat": 52.39263,
+        "lng": 4.89008
+      },
+      {
+        "url": "img/posts/amsterdam-rr8l/img_20261122_124203-uvv0.jpg",
+        "caption": "",
+        "lat": 52.38392,
+        "lng": 4.89491
+      }
+    ],
     "downloads": [],
     "demoUrl": "",
     "codice": ""
