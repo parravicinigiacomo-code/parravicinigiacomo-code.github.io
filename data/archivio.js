@@ -284,6 +284,148 @@ var CV_DATA = {
 
 var ARCHIVIO = [
   {
+    "id": "aubecq-3-0-ldsg",
+    "bozza": true,
+    "titolo": "Aubecq 3.0",
+    "nonTradurreTitolo": false,
+    "sottotitolo": "pietra - horta - art noveau - heritage",
+    "data": "12.2026",
+    "anno": "2026",
+    "stato": "Completato",
+    "categoria": "Progetti",
+    "sottotipo": "Universitario",
+    "tipo": "Universitario",
+    "tema": "VUB",
+    "luogo": "Bruxelles",
+    "strumenti": "InDesign",
+    "committente": "VUB - Structural Renovation Techniques",
+    "collaboratori": "",
+    "attrezzatura": "",
+    "durata": "",
+    "materiali": "",
+    "macchine": "",
+    "stack": "",
+    "piattaforma": "",
+    "repoUrl": "",
+    "layout": "hero",
+    "contrastoFoto": "light",
+    "colore": "grigio",
+    "stileTitolo": "italic-light",
+    "animazione": "none",
+    "ritmoAnimazione": "auto",
+    "animaInDettaglio": false,
+    "altezzaFascia": 440,
+    "scalaTitolo": 1,
+    "dimCopertina": 220,
+    "formatoCopertina": "auto",
+    "stileGalleria": "cover",
+    "copertina": "",
+    "didascaliaCopertina": "",
+    "abstract": "Report redatto durante il mio semestre Erasmus alla VUB di Bruxelles per il corso di Structural Renovation Techniques. L'elaborato documenta la visita guidata al progetto Aubecq 3.0, dedicato al rimontaggio orizzontale della facciata dell'ex Hôtel Aubecq.",
+    "testoHtml": "L'assignment prevedeva la partecipazione alla visita organizzata da urban.brussels e Constructiv presso la sede di Sint-Agatha-Berchem, seguita dalla stesura di un report tecnico e storico strutturato in due parti: una fase iniziale di preparazione e inquadramento e una valutazione post-visita costruita a partire dal percorso guidato e dai pannelli espositivi.&nbsp;<div><br></div><div>Oltre alla redazione dei testi, il lavoro ha richiesto di reperire immagini d'archivio e realizzare una documentazione fotografica diretta sul posto. Oggetto dello studio è la facciata Art Nouveau dell'Hôtel Aubecq, progettata da Victor Horta nel 1902 e demolita nel 1950, di cui l'allievo Jean Delhaye riuscì a smontare e salvare oltre 600 blocchi. Dopo otto spostamenti, episodi di degrado e recenti campagne di pulizia e fotogrammetria con drone, le pietre sono oggi ricomposte a terra negli spazi di Constructiv.</div><div><br></div><div>Questa disposizione mette in luce la reale natura portante della muratura, realizzata in Petit Granit, granito grigio e granito rosso scozzese, in attesa della futura ricostruzione verticale prevista entro due anni.</div>",
+    "galleria": [
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/whatsapp-image-2026-11-14-at-16.39.34-6-buly.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/whatsapp-image-2026-11-14-at-16.39.34-7-96l9.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/whatsapp-image-2026-11-14-at-16.39.34-8-wzqr.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/whatsapp-image-2026-11-14-at-16.39.34-upkl.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/img_20261107_163043-2h15.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/img_20261107_163111-c1q9.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/img_20261107_163135-zxav.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/img_20261107_163140-hhbg.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/img_20261107_163146-99ba.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/img_20261107_163153-vmo0.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/img_20261107_163155-4brp.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/img_20261107_163159-3f9z.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/img_20261107_163327-hb9f.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/img_20261107_163333-a0iy.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/whatsapp-image-2026-11-14-at-16.39.25-jh2v.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/whatsapp-image-2026-11-14-at-16.39.26-1-q3i4.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/whatsapp-image-2026-11-14-at-16.39.26-2-gy04.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/whatsapp-image-2026-11-14-at-16.39.26-3-cddu.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/whatsapp-image-2026-11-14-at-16.39.26-4-nag9.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/whatsapp-image-2026-11-14-at-16.39.26-ysra.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/whatsapp-image-2026-11-14-at-16.39.34-1-l257.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/whatsapp-image-2026-11-14-at-16.39.34-2-irjv.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/whatsapp-image-2026-11-14-at-16.39.34-3-cf82.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/aubecq-3-0-ldsg/whatsapp-image-2026-11-14-at-16.39.34-4-le7b.jpg",
+        "caption": ""
+      }
+    ],
+    "downloads": [],
+    "demoUrl": "",
+    "codice": ""
+  },
+  {
     "id": "anversa-kfh9",
     "bozza": false,
     "titolo": "ANVERSA",
