@@ -34,17 +34,6 @@ var VIAGGI_PINS = [
     "linkArchivio": "#item/no-stop-8ruz"
   },
   {
-    "viaggio": "Rotterdam",
-    "citta": "Rotterdam",
-    "caption": "folle",
-    "data": "12.2026",
-    "lat": 51.92444,
-    "lng": 4.47775,
-    "colore": "arancio-chiaro",
-    "img": "",
-    "linkArchivio": "#item/rotterdam-av7n"
-  },
-  {
     "id": "amsterdam-25a6-1",
     "viaggio": "Amsterdam",
     "citta": "Amsterdam",
