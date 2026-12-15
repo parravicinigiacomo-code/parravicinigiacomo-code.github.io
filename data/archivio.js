@@ -533,7 +533,7 @@ var ARCHIVIO = [
     "titolo": "Amsterdam",
     "nonTradurreTitolo": false,
     "sottotitolo": "Architettura - sull'acqua - moderno",
-    "data": "12.2026",
+    "data": "11.2026",
     "anno": "2026",
     "stato": "Completato",
     "categoria": "Viaggi",
