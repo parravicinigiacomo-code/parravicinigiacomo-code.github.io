@@ -12,17 +12,6 @@ var VIAGGI_PINS = [
     "linkArchivio": "#item/no-adv-pls-aqpl"
   },
   {
-    "viaggio": "Berlino",
-    "citta": "Berlino",
-    "caption": "",
-    "data": "12.2026",
-    "lat": 52.51739,
-    "lng": 13.39513,
-    "colore": "nero",
-    "img": "",
-    "linkArchivio": "#item/berlino-3qkx"
-  },
-  {
     "viaggio": "NO STOP",
     "citta": "Taranto",
     "caption": "NEVER STOP",
