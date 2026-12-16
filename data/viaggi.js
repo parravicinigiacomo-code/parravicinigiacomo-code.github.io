@@ -3,6 +3,17 @@ var VIAGGI_PINS = [
   {
     "viaggio": "Brugge",
     "citta": "Brugge",
+    "caption": "Primo mese a Bruxelles: appena arrivato a settembre ho trovato subito belle persone, con tanta voglia di conoscersi, passare del tempo insieme, ridere, scherzare e prendersi una boccata d'aria fresca in una tiepida giornata di sole.",
+    "data": "09.2026",
+    "lat": 51.20855,
+    "lng": 3.22677,
+    "colore": "grigio",
+    "img": "img/posts/brugge-3o09/cover-img_20260920_115839-rlzj.jpg",
+    "linkArchivio": "#item/brugge-3o09"
+  },
+  {
+    "viaggio": "Brugge",
+    "citta": "Brugge",
     "caption": "in compagnia",
     "data": "09.2026",
     "lat": 51.20443,
