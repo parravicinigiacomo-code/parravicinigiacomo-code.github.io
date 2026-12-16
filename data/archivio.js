@@ -415,7 +415,13 @@ var ARCHIVIO = [
     ],
     "downloads": [],
     "demoUrl": "",
-    "codice": ""
+    "codice": "",
+    "books": [
+      {
+        "url": "files/posts/aubecq-3-0-cbu9/books/hotel_aubecq-3.0_report_compresso.pdf",
+        "titolo": "Hotel Aubecq 3.0 Report COMPRESSO"
+      }
+    ]
   },
   {
     "id": "anversa-kfh9",
