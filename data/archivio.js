@@ -285,7 +285,7 @@ var CV_DATA = {
 var ARCHIVIO = [
   {
     "id": "brugge-17uk",
-    "bozza": true,
+    "bozza": false,
     "titolo": "Brugge",
     "nonTradurreTitolo": false,
     "sottotitolo": "in compagnia",
