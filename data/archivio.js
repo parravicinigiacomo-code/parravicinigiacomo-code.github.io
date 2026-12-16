@@ -323,7 +323,168 @@ var ARCHIVIO = [
     "didascaliaCopertina": "",
     "abstract": "Primo mese a Bruxelles: appena arrivato a settembre ho trovato subito belle persone, con tanta voglia di conoscersi, passare del tempo insieme, ridere, scherzare e prendersi una boccata d'aria fresca in una tiepida giornata di sole.",
     "testoHtml": "Partiti la mattina tutti insieme da Bruxelles-Central, abbiamo preso il treno e dopo neanche un'ora di viaggio siamo arrivati a Bruges, che ci ha accolto con il clima perfetto per perdersi tra le vie storiche e scoprire scorci quasi fiabeschi. 🧙‍♂️",
-    "galleria": [],
+    "galleria": [
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_115522-wryo.jpg",
+        "caption": "",
+        "lat": 51.20832,
+        "lng": 3.22471
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_115839-9hb2.jpg",
+        "caption": "",
+        "lat": 51.2088,
+        "lng": 3.22461
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_115856-2456.jpg",
+        "caption": "",
+        "lat": 51.2088,
+        "lng": 3.22461
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_115901-ski1.jpg",
+        "caption": "",
+        "lat": 51.2088,
+        "lng": 3.22461
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_115922-gfk9.jpg",
+        "caption": "",
+        "lat": 51.20875,
+        "lng": 3.22458
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_121540-oaqr.jpg",
+        "caption": "",
+        "lat": 51.20878,
+        "lng": 3.22529
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_151738-h3h6.jpg",
+        "caption": "",
+        "lat": 51.21207,
+        "lng": 3.22798
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_161810-v7cl.jpg",
+        "caption": "",
+        "lat": 51.20853,
+        "lng": 3.22654
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_161833-5ul4.jpg",
+        "caption": "",
+        "lat": 51.20853,
+        "lng": 3.22654
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_161902-tlep.jpg",
+        "caption": "",
+        "lat": 51.20854,
+        "lng": 3.22707
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_170504-mnj7.jpg",
+        "caption": "",
+        "lat": 51.20498,
+        "lng": 3.22529
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_171222-rqgn.jpg",
+        "caption": "",
+        "lat": 51.20417,
+        "lng": 3.22431
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_185007-fusv.jpg",
+        "caption": "",
+        "lat": 51.19953,
+        "lng": 3.22665
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_185536-adxu.jpg",
+        "caption": "",
+        "lat": 51.19941,
+        "lng": 3.22459
+      },
+      {
+        "url": "img/posts/brugge-3o09/img-20260920-wa0205-zc4n.jpg",
+        "caption": ""
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_111936-9soh.jpg",
+        "caption": "",
+        "lat": 51.20443,
+        "lng": 3.22321
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_112128-qb1x.jpg",
+        "caption": "",
+        "lat": 51.20441,
+        "lng": 3.22328
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_112140-6cx6.jpg",
+        "caption": "",
+        "lat": 51.20416,
+        "lng": 3.22357
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_112217-6g3q.jpg",
+        "caption": "",
+        "lat": 51.20443,
+        "lng": 3.2232
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_112733-uqw0.jpg",
+        "caption": "",
+        "lat": 51.2052,
+        "lng": 3.22404
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_112741-099m.jpg",
+        "caption": "",
+        "lat": 51.2052,
+        "lng": 3.22404
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_113524-s0lv.jpg",
+        "caption": "",
+        "lat": 51.20634,
+        "lng": 3.22657
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_114159-yjpd.jpg",
+        "caption": "",
+        "lat": 51.20696,
+        "lng": 3.22712
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_114212-mwp6.jpg",
+        "caption": "",
+        "lat": 51.20696,
+        "lng": 3.22712
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_115442-m38i.jpg",
+        "caption": "",
+        "lat": 51.20828,
+        "lng": 3.22464
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_115449-1iwz.jpg",
+        "caption": "",
+        "lat": 51.20828,
+        "lng": 3.22464
+      },
+      {
+        "url": "img/posts/brugge-3o09/img_20260920_115457-k27r.jpg",
+        "caption": "",
+        "lat": 51.20828,
+        "lng": 3.22464
+      }
+    ],
     "downloads": [],
     "demoUrl": "",
     "codice": ""
