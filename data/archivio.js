@@ -284,6 +284,212 @@ var CV_DATA = {
 
 var ARCHIVIO = [
   {
+    "id": "brugge-17uk",
+    "bozza": false,
+    "titolo": "Brugge",
+    "nonTradurreTitolo": false,
+    "sottotitolo": "in compagnia",
+    "data": "09.2026",
+    "anno": "2026",
+    "stato": "Completato",
+    "categoria": "Viaggi",
+    "sottotipo": "Architettura",
+    "tipo": "Architettura",
+    "tema": "Svago",
+    "luogo": "Brugge",
+    "strumenti": "",
+    "committente": "",
+    "collaboratori": "",
+    "attrezzatura": "",
+    "durata": "In giornata",
+    "materiali": "",
+    "macchine": "",
+    "stack": "",
+    "piattaforma": "",
+    "repoUrl": "",
+    "layout": "fullbleed",
+    "contrastoFoto": "light",
+    "colore": "rosso",
+    "stileTitolo": "heavy-caps",
+    "animazione": "breathe",
+    "ritmoAnimazione": "auto",
+    "animaInDettaglio": false,
+    "altezzaFascia": 740,
+    "scalaTitolo": 1.2,
+    "dimCopertina": 220,
+    "formatoCopertina": "auto",
+    "stileGalleria": "cover",
+    "copertina": "img/posts/brugge-17uk/cover-img_20260920_115839-ra3s.jpg",
+    "didascaliaCopertina": "",
+    "abstract": "Primo viaggio fuori Bruxelles in Erasmus.",
+    "testoHtml": "<p>Primo mese a Bruxelles: appena arrivato a settembre ho trovato subito belle persone, con tanta voglia di conoscersi, passare del tempo insieme, ridere, scherzare e prendersi una boccata d'aria fresca in una tiepida giornata di sole.</p><p>Partiti la mattina tutti insieme da Bruxelles-Central, abbiamo preso il treno e dopo neanche un'ora di viaggio siamo arrivati a Bruges, che ci ha accolto con il clima perfetto per perdersi tra le vie storiche e scoprire scorci quasi fiabeschi. 🧙‍♂️</p>",
+    "galleria": [
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_111936-26bo.jpg",
+        "caption": "",
+        "lat": 51.20443,
+        "lng": 3.22321
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_112128-2a0j.jpg",
+        "caption": "",
+        "lat": 51.20441,
+        "lng": 3.22328
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_112140-f0pi.jpg",
+        "caption": "",
+        "lat": 51.20416,
+        "lng": 3.22357
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_112217-2wxc.jpg",
+        "caption": "",
+        "lat": 51.20443,
+        "lng": 3.2232
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_112733-d17h.jpg",
+        "caption": "",
+        "lat": 51.2052,
+        "lng": 3.22404
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_112741-c2xf.jpg",
+        "caption": "",
+        "lat": 51.2052,
+        "lng": 3.22404
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_113524-iiyz.jpg",
+        "caption": "",
+        "lat": 51.20634,
+        "lng": 3.22657
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_114159-inx6.jpg",
+        "caption": "",
+        "lat": 51.20696,
+        "lng": 3.22712
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_114212-9tmy.jpg",
+        "caption": "",
+        "lat": 51.20696,
+        "lng": 3.22712
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_115442-1k2y.jpg",
+        "caption": "",
+        "lat": 51.20828,
+        "lng": 3.22464
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_115449-n3lx.jpg",
+        "caption": "",
+        "lat": 51.20828,
+        "lng": 3.22464
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_115457-kxfy.jpg",
+        "caption": "",
+        "lat": 51.20828,
+        "lng": 3.22464
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_115522-6vsw.jpg",
+        "caption": "",
+        "lat": 51.20832,
+        "lng": 3.22471
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_115839-podc.jpg",
+        "caption": "",
+        "lat": 51.2088,
+        "lng": 3.22461
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_115856-d85w.jpg",
+        "caption": "",
+        "lat": 51.2088,
+        "lng": 3.22461
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_115901-8agj.jpg",
+        "caption": "",
+        "lat": 51.2088,
+        "lng": 3.22461
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_115922-vv5s.jpg",
+        "caption": "",
+        "lat": 51.20875,
+        "lng": 3.22458
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_121540-k8kr.jpg",
+        "caption": "",
+        "lat": 51.20878,
+        "lng": 3.22529
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_151738-m8n3.jpg",
+        "caption": "",
+        "lat": 51.21207,
+        "lng": 3.22798
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_161810-6hpr.jpg",
+        "caption": "",
+        "lat": 51.20853,
+        "lng": 3.22654
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_161833-m29o.jpg",
+        "caption": "",
+        "lat": 51.20853,
+        "lng": 3.22654
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_161902-3nxa.jpg",
+        "caption": "",
+        "lat": 51.20854,
+        "lng": 3.22707
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_170504-zrfn.jpg",
+        "caption": "",
+        "lat": 51.20498,
+        "lng": 3.22529
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_171222-55jm.jpg",
+        "caption": "",
+        "lat": 51.20417,
+        "lng": 3.22431
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_185007-rp9v.jpg",
+        "caption": "",
+        "lat": 51.19953,
+        "lng": 3.22665
+      },
+      {
+        "url": "img/posts/brugge-17uk/img_20260920_185536-6pg0.jpg",
+        "caption": "",
+        "lat": 51.19941,
+        "lng": 3.22459
+      },
+      {
+        "url": "img/posts/brugge-17uk/img-20260920-wa0205-32i9.jpg",
+        "caption": ""
+      }
+    ],
+    "downloads": [],
+    "demoUrl": "",
+    "codice": ""
+  },
+  {
     "id": "aubecq-3-0-cbu9",
     "bozza": false,
     "titolo": "Aubecq 3.0",
