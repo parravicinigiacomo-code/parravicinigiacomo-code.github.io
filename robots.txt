@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin.html
 
-Sitemap: https://parravicinigiacomo-code.github.io/sitemap.xml
+Sitemap: https://giacomoparravicini.com/sitemap.xml

@@ -7,8 +7,8 @@
 (function (global) {
   "use strict";
 
-  const WARN_BYTES = 15 * 1024 * 1024;  // 15 MB: avviso peso GitHub
-  const MAX_GH_BYTES = 24 * 1024 * 1024; // ~24 MB limite pratico Contents API GitHub
+  const WARN_BYTES = 45 * 1024 * 1024;  // 45 MB: nota informativa
+  const MAX_R2_BYTES = 95 * 1024 * 1024; // 95 MB limite singolo upload diretto su Cloudflare R2
 
   let onChangeCb = () => {};
   let compressImgFn = null;
@@ -36,16 +36,16 @@
 
   function checkFileWeight(file, label) {
     const Core = getCore();
-    if (file.size > MAX_GH_BYTES) {
+    if (file.size > MAX_R2_BYTES) {
       Core.showToast(
-        `${label} pesa ${Core.formatBytes(file.size)} (> 24 MB): supera il limite di upload diretto su GitHub. Caricalo su storage esterno (es. Cloudflare R2) e incolla l'URL.`,
+        `${label} pesa ${Core.formatBytes(file.size)} (> 95 MB): supera il limite del singolo upload. Comprimilo leggermente o usa un link OneDrive/esterno.`,
         "error"
       );
       return false;
     }
     if (file.size > WARN_BYTES) {
       Core.showToast(
-        `Attenzione: ${label} pesa ${Core.formatBytes(file.size)}. Per file molto grandi in futuro conviene usare un URL esterno (es. Cloudflare R2).`
+        `Nota: ${label} pesa ${Core.formatBytes(file.size)}. L'upload su Cloudflare R2 richiederà qualche secondo.`
       );
     }
     return true;
@@ -115,7 +115,7 @@
           </div>
           <div class="adm-cover-info">
             <div style="font-size:0.78rem;font-weight:700;word-break:break-all;">
-              ${cov.needsUpload ? `Pronto per upload: ${esc(cov.filename || "media")}` : esc(cov.url)}
+              ${cov.needsUpload ? `Pronto per Cloudflare R2: ${esc(cov.filename || "media")}` : esc(cov.url)}
             </div>
             <div class="adm-card-sub">${vid ? "Video copertina in loop silenzioso automatico" : `Immagine copertina dedicata${qTag}`}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
@@ -127,6 +127,9 @@
       const remBtn = $("btn-remove-cover");
       if (remBtn) {
         remBtn.addEventListener("click", () => {
+          if (state.cover && state.cover._objUrl) {
+            try { URL.revokeObjectURL(state.cover._objUrl); } catch (_) {}
+          }
           state.cover = null;
           renderCoverUI();
           notify(true);
@@ -144,14 +147,15 @@
 
     if (isVid) {
       if (!checkFileWeight(file, "Video copertina")) return;
-      Core.showToast("Preparazione video copertina...");
-      const { dataUrl, base64 } = await fileToBase64(file);
+      const objUrl = URL.createObjectURL(file);
       const safe = Core.safeFileName(file.name);
       stateCoverSet({
-        url: dataUrl,
+        url: objUrl,
+        _objUrl: objUrl,
         tipo: "video",
         needsUpload: true,
-        base64,
+        blob: file,
+        contentType: file.type || "video/mp4",
         filename: `cover-${Math.random().toString(36).slice(2, 6)}-${safe}`
       });
       Core.showToast("Video copertina pronto (loop silenzioso)", "ok");
@@ -167,20 +171,19 @@
     const coverPreset = $("p-cover-quality")?.value || "cover_hq";
 
     if (coverPreset === "original" || typeof compressImgFn !== "function") {
-      if (file.size > 8 * 1024 * 1024 && file.size <= WARN_BYTES) {
-        Core.showToast(`Nota: file originale da ${Core.formatBytes(file.size)} (nessuna compressione applicata).`);
-      }
-      const { dataUrl, base64 } = await fileToBase64(file);
+      const objUrl = URL.createObjectURL(file);
       const safe = Core.safeFileName(file.name);
       stateCoverSet({
-        url: dataUrl,
+        url: objUrl,
+        _objUrl: objUrl,
         tipo: "image",
         qualityLabel: `Originale · ${Core.formatBytes(file.size)}`,
         needsUpload: true,
-        base64,
+        blob: file,
+        contentType: file.type || "image/jpeg",
         filename: `cover-orig-${Math.random().toString(36).slice(2, 6)}-${safe}`
       });
-      Core.showToast("Copertina originale non compressa pronta", "ok");
+      Core.showToast("Copertina originale pronta per Cloudflare R2", "ok");
       return;
     }
 
@@ -191,10 +194,13 @@
     };
     stateCoverSet({
       url: processed.previewUrl,
+      _objUrl: processed._objUrl || "",
       tipo: "image",
       qualityLabel: labelMap[coverPreset] || "Alta qualità",
       needsUpload: true,
+      blob: processed.blob,
       base64: processed.base64,
+      contentType: processed.contentType || "image/jpeg",
       filename: `cover-${processed.filename}`
     });
     Core.showToast("Copertina ad alta nitidezza pronta", "ok");
@@ -202,6 +208,9 @@
 
   function stateCoverSet(coverObj) {
     const { state } = getCore();
+    if (state.cover && state.cover._objUrl) {
+      try { URL.revokeObjectURL(state.cover._objUrl); } catch (_) {}
+    }
     state.cover = coverObj;
     renderCoverUI();
     notify(true);
@@ -228,7 +237,7 @@
         <div class="adm-media-fields">
           <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.78rem;" data-vid-title="${idx}" value="${esc(v.titolo || "")}" placeholder="Titolo video render (es. Animazione struttura)">
           <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.74rem;" data-vid-cap="${idx}" value="${esc(v.didascalia || "")}" placeholder="Didascalia opzionale...">
-          <div class="adm-card-sub" style="word-break:break-all;">${v.needsUpload ? `Upload su GitHub: ${esc(v.filename)}` : esc(v.url)}</div>
+          <div class="adm-card-sub" style="word-break:break-all;">${v.needsUpload ? `Pronto per Cloudflare R2: ${esc(v.filename)}` : esc(v.url)}</div>
         </div>
         <div class="adm-media-btns">
           <button type="button" class="adm-btn is-sm" data-vid-up="${idx}" ${idx === 0 ? "disabled" : ""}>↑</button>
@@ -270,7 +279,10 @@
     });
     wrap.querySelectorAll("[data-vid-del]").forEach(btn => {
       btn.addEventListener("click", () => {
-        state.videos.splice(Number(btn.dataset.vidDel), 1);
+        const [removed] = state.videos.splice(Number(btn.dataset.vidDel), 1);
+        if (removed && removed._objUrl) {
+          try { URL.revokeObjectURL(removed._objUrl); } catch (_) {}
+        }
         renderVideosUI();
         notify(true);
       });
@@ -284,15 +296,16 @@
 
     for (const file of files) {
       if (!checkFileWeight(file, `Video "${file.name}"`)) continue;
-      Core.showToast(`Preparazione video ${file.name}...`);
-      const { dataUrl, base64 } = await fileToBase64(file);
+      const objUrl = URL.createObjectURL(file);
       const safe = Core.safeFileName(file.name);
       Core.state.videos.push({
-        url: dataUrl,
+        url: objUrl,
+        _objUrl: objUrl,
         titolo: Core.cleanFileTitle(file.name),
         didascalia: "",
         needsUpload: true,
-        base64,
+        blob: file,
+        contentType: file.type || "video/mp4",
         filename: `${Math.random().toString(36).slice(2, 6)}-${safe}`
       });
     }
@@ -371,7 +384,10 @@
     });
     wrap.querySelectorAll("[data-tav-del]").forEach(btn => {
       btn.addEventListener("click", () => {
-        state.tavole.splice(Number(btn.dataset.tavDel), 1);
+        const [removed] = state.tavole.splice(Number(btn.dataset.tavDel), 1);
+        if (removed && removed._objUrl) {
+          try { URL.revokeObjectURL(removed._objUrl); } catch (_) {}
+        }
         renderTavoleUI();
         notify(true);
       });
@@ -380,37 +396,44 @@
 
   async function compressTavolaImage(file) {
     const Core = getCore();
-    const { dataUrl } = await fileToBase64(file);
-    const img = await new Promise((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = reject;
-      el.src = dataUrl;
-    });
+    const srcUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = srcUrl;
+      });
 
-    const maxDim = 3400;
-    let { width, height } = img;
-    if (width > maxDim || height > maxDim) {
-      const ratio = Math.min(maxDim / width, maxDim / height);
-      width = Math.round(width * ratio);
-      height = Math.round(height * ratio);
+      const maxDim = 3400;
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        const ratio = Math.min(maxDim / width, maxDim / height);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
+      const previewUrl = URL.createObjectURL(blob);
+      const base = Core.safeFileName(file.name.replace(/\.[^.]+$/, "")) || "tavola";
+      return {
+        previewUrl,
+        _objUrl: previewUrl,
+        blob,
+        contentType: "image/jpeg",
+        filename: `${base}-${Math.random().toString(36).slice(2, 6)}.jpg`
+      };
+    } finally {
+      try { URL.revokeObjectURL(srcUrl); } catch (_) {}
     }
-
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, width, height);
-    ctx.drawImage(img, 0, 0, width, height);
-
-    const outDataUrl = canvas.toDataURL("image/jpeg", 0.92);
-    const base = Core.safeFileName(file.name.replace(/\.[^.]+$/, "")) || "tavola";
-    return {
-      previewUrl: outDataUrl,
-      base64: outDataUrl.split(",")[1],
-      filename: `${base}-${Math.random().toString(36).slice(2, 6)}.jpg`
-    };
   }
 
   async function handleTavoleFiles(fileList) {
@@ -439,6 +462,7 @@
               didascalia: "",
               needsUpload: true,
               base64: pg.base64,
+              contentType: "image/jpeg",
               filename: `${safeBase}-p${pg.pageNumber}-${Math.random().toString(36).slice(2, 5)}.jpg`
             });
           });
@@ -452,11 +476,13 @@
         const processed = await compressTavolaImage(file);
         Core.state.tavole.push({
           url: processed.previewUrl,
+          _objUrl: processed._objUrl,
           titolo: Core.cleanFileTitle(file.name),
           formato: "A1",
           didascalia: "",
           needsUpload: true,
-          base64: processed.base64,
+          blob: processed.blob,
+          contentType: processed.contentType,
           filename: processed.filename
         });
       }
@@ -483,7 +509,7 @@
         <div class="adm-media-thumb is-pdf">PDF</div>
         <div class="adm-media-fields">
           <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.78rem;" data-book-title="${idx}" value="${esc(b.titolo || "")}" placeholder="Titolo Book / Dossier (es. Book Progetto ULB)">
-          <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.74rem;" data-book-url="${idx}" value="${esc(b.url || "")}" ${b.needsUpload ? "readonly" : ""} placeholder="URL PDF (es. Cloudflare R2 o percorso repo)">
+          <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.74rem;" data-book-url="${idx}" value="${esc(b.needsUpload ? `Pronto per Cloudflare R2: ${b.filename}` : (b.url || ""))}" ${b.needsUpload ? "readonly" : ""} placeholder="URL PDF diretto">
         </div>
         <div class="adm-media-btns">
           <button type="button" class="adm-btn is-sm" data-book-up="${idx}" ${idx === 0 ? "disabled" : ""}>↑</button>
@@ -501,8 +527,11 @@
     });
     wrap.querySelectorAll("[data-book-url]").forEach(inp => {
       inp.addEventListener("input", () => {
-        state.books[Number(inp.dataset.bookUrl)].url = inp.value.trim();
-        notify(false);
+        const b = state.books[Number(inp.dataset.bookUrl)];
+        if (b && !b.needsUpload) {
+          b.url = inp.value.trim();
+          notify(false);
+        }
       });
     });
     wrap.querySelectorAll("[data-book-up]").forEach(btn => {
@@ -539,72 +568,106 @@
 
     for (const file of files) {
       if (!checkFileWeight(file, `Book PDF "${file.name}"`)) continue;
-      Core.showToast(`Preparazione Book ${file.name}...`);
-      const { base64 } = await fileToBase64(file);
       const safe = Core.safeFileName(file.name);
       Core.state.books.push({
         titolo: Core.cleanFileTitle(file.name),
-        url: `(verrà caricato su GitHub: ${safe})`,
+        url: "",
         needsUpload: true,
-        base64,
-        filename: safe
+        blob: file,
+        contentType: "application/pdf",
+        filename: `${Math.random().toString(36).slice(2, 6)}-${safe}`
       });
     }
     renderBooksUI();
     notify(true);
   }
 
-  /* ================= 5. UPLOAD PENDING MEDIA SU GITHUB ================= */
-  async function uploadPendingMedia(postId, title, showToast) {
+  /* ================= 5. RACCOLTA TASK UPLOAD PENDING PER CLOUDFLARE R2 ================= */
+  function collectPendingUploadTasks(postId) {
     const Core = getCore();
     const { state } = Core;
+    const tasks = [];
 
-    // Copertina indipendente
-    if (state.cover && state.cover.needsUpload && state.cover.base64) {
-      const folder = state.cover.tipo === "video" ? "media/posts" : "img/posts";
-      const path = `${folder}/${postId}/${state.cover.filename}`;
-      showToast("Upload copertina...");
-      await Core.ghPutFile(path, state.cover.base64, `Copertina per ${title}`);
-      state.cover.url = path;
-      state.cover.needsUpload = false;
-      delete state.cover.base64;
+    if (state.cover && state.cover.needsUpload && (state.cover.blob || state.cover.base64)) {
+      const cov = state.cover;
+      tasks.push({
+        key: `media/posts/${postId}/${cov.filename}`,
+        blob: cov.blob,
+        base64: cov.base64,
+        contentType: cov.contentType || (cov.tipo === "video" ? "video/mp4" : "image/jpeg"),
+        onDone: (url) => {
+          if (cov._objUrl) { try { URL.revokeObjectURL(cov._objUrl); } catch (_) {} delete cov._objUrl; }
+          cov.url = url;
+          cov.needsUpload = false;
+          delete cov.blob;
+          delete cov.base64;
+        }
+      });
     }
 
-    // Video Render
-    for (let i = 0; i < (state.videos || []).length; i++) {
-      const v = state.videos[i];
-      if (!v.needsUpload || !v.base64) continue;
-      const path = `media/posts/${postId}/${v.filename}`;
-      showToast(`Upload video render ${i + 1}/${state.videos.length}...`);
-      await Core.ghPutFile(path, v.base64, `Video render ${v.filename} per ${title}`);
-      v.url = path;
-      v.needsUpload = false;
-      delete v.base64;
-    }
+    (state.videos || []).forEach(v => {
+      if (!v.needsUpload || (!v.blob && !v.base64)) return;
+      tasks.push({
+        key: `media/posts/${postId}/${v.filename}`,
+        blob: v.blob,
+        base64: v.base64,
+        contentType: v.contentType || "video/mp4",
+        onDone: (url) => {
+          if (v._objUrl) { try { URL.revokeObjectURL(v._objUrl); } catch (_) {} delete v._objUrl; }
+          v.url = url;
+          v.needsUpload = false;
+          delete v.blob;
+          delete v.base64;
+        }
+      });
+    });
 
-    // Tavole hi-res
-    for (let i = 0; i < (state.tavole || []).length; i++) {
-      const t = state.tavole[i];
-      if (!t.needsUpload || !t.base64) continue;
-      const path = `img/posts/${postId}/tavole/${t.filename}`;
-      showToast(`Upload tavola ${i + 1}/${state.tavole.length}...`);
-      await Core.ghPutFile(path, t.base64, `Tavola ${t.filename} per ${title}`);
-      t.url = path;
-      t.needsUpload = false;
-      delete t.base64;
-    }
+    (state.tavole || []).forEach(t => {
+      if (!t.needsUpload || (!t.blob && !t.base64)) return;
+      tasks.push({
+        key: `media/posts/${postId}/tavole/${t.filename}`,
+        blob: t.blob,
+        base64: t.base64,
+        contentType: t.contentType || "image/jpeg",
+        onDone: (url) => {
+          if (t._objUrl) { try { URL.revokeObjectURL(t._objUrl); } catch (_) {} delete t._objUrl; }
+          t.url = url;
+          t.needsUpload = false;
+          delete t.blob;
+          delete t.base64;
+        }
+      });
+    });
 
-    // Book PDF
-    for (let i = 0; i < (state.books || []).length; i++) {
-      const b = state.books[i];
-      if (!b.needsUpload || !b.base64) continue;
-      const path = `files/posts/${postId}/books/${b.filename}`;
-      showToast(`Upload Book PDF ${b.filename}...`);
-      await Core.ghPutFile(path, b.base64, `Book PDF ${b.filename} per ${title}`);
-      b.url = path;
-      b.needsUpload = false;
-      delete b.base64;
-    }
+    (state.books || []).forEach(b => {
+      if (!b.needsUpload || (!b.blob && !b.base64)) return;
+      tasks.push({
+        key: `media/files/posts/${postId}/books/${b.filename}`,
+        blob: b.blob,
+        base64: b.base64,
+        contentType: b.contentType || "application/pdf",
+        onDone: (url) => {
+          b.url = url;
+          b.needsUpload = false;
+          delete b.blob;
+          delete b.base64;
+        }
+      });
+    });
+
+    return tasks;
+  }
+
+  async function uploadPendingMedia(postId, title, showToast) {
+    const Core = getCore();
+    const tasks = collectPendingUploadTasks(postId);
+    if (!tasks.length) return;
+    await Core.r2UploadBatch(tasks, {
+      concurrency: 6,
+      onProgress: (done, total) => {
+        if (showToast) showToast(`Upload media su Cloudflare R2 (${done}/${total})...`);
+      }
+    });
   }
 
   /* ================= 6. BINDING EVENTI & VISTA MEDIA LARGA ================= */
@@ -736,6 +799,7 @@
     renderBooksUI,
     updateMediaCounts,
     syncFoldPanels,
+    collectPendingUploadTasks,
     uploadPendingMedia,
     checkFileWeight,
     fileToBase64,

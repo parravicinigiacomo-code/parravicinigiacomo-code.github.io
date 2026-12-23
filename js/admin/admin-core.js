@@ -383,74 +383,324 @@
     toastTimer = setTimeout(() => el.classList.remove("is-open"), 4000);
   }
 
-  /* ================= CONFIGURAZIONE & API GITHUB ================= */
-  const GH_STORAGE_KEY = "giparc_gh_cfg";
+  /* ================= CONFIGURAZIONE & API CLOUDFLARE R2 ================= */
+  const R2_STORAGE_KEY = "giparc_r2_cfg";
+  const DEFAULT_R2_API = "https://media.giacomoparravicini.com";
+  const SITE_PUBLIC_URL = "https://giacomoparravicini.com/";
 
-  function cleanRepoPart(val) {
-    return String(val || "")
-      .trim()
-      .replace(/^https?:\/\/github\.com\//i, "")
-      .replace(/^\/+|\/+$/g, "");
+  function normalizeApiUrl(raw) {
+    const clean = String(raw || "").trim().replace(/\/+$/, "");
+    if (!clean) return DEFAULT_R2_API;
+    return /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
   }
 
-  function loadGhConfig() {
+  function loadCloudConfig() {
     let saved = {};
-    try { saved = JSON.parse(localStorage.getItem(GH_STORAGE_KEY) || "{}"); } catch (_) {}
-
-    const rawToken =
-      saved.token ||
-      localStorage.getItem("gh_token") ||
-      localStorage.getItem("github_token") ||
-      "";
-
-    let owner = cleanRepoPart(saved.owner || localStorage.getItem("gh_owner") || "parravicinigiacomo-code");
-    let repo = cleanRepoPart(saved.repo || localStorage.getItem("gh_repo") || "parravicinigiacomo-code.github.io");
-
-    if (repo.includes("/")) {
-      const parts = repo.split("/").filter(Boolean);
-      if (parts.length >= 2) {
-        owner = parts[0];
-        repo = parts[1];
-      }
-    }
-
+    try { saved = JSON.parse(localStorage.getItem(R2_STORAGE_KEY) || "{}"); } catch (_) {}
     return {
-      token: String(rawToken).trim().replace(/^["']|["']$/g, ""),
-      owner: owner || "parravicinigiacomo-code",
-      repo: repo || "parravicinigiacomo-code.github.io",
-      branch: String(saved.branch || localStorage.getItem("gh_branch") || "main").trim() || "main"
+      apiUrl: normalizeApiUrl(saved.apiUrl || DEFAULT_R2_API),
+      key: String(saved.key || "").trim().replace(/^["']|["']$/g, "")
     };
   }
 
-  function saveGhConfig(cfg) {
-    let owner = cleanRepoPart(cfg.owner) || "parravicinigiacomo-code";
-    let repo = cleanRepoPart(cfg.repo) || "parravicinigiacomo-code.github.io";
-    if (repo.includes("/")) {
-      const parts = repo.split("/").filter(Boolean);
-      if (parts.length >= 2) {
-        owner = parts[0];
-        repo = parts[1];
-      }
-    }
+  function saveCloudConfig(cfg) {
     const clean = {
-      token: String(cfg.token || "").trim().replace(/^["']|["']$/g, ""),
-      owner,
-      repo,
-      branch: String(cfg.branch || "main").trim() || "main"
+      apiUrl: normalizeApiUrl(cfg && cfg.apiUrl),
+      key: String((cfg && cfg.key) || "").trim().replace(/^["']|["']$/g, "")
     };
-    localStorage.setItem(GH_STORAGE_KEY, JSON.stringify(clean));
-    updateGhIndicator();
+    localStorage.setItem(R2_STORAGE_KEY, JSON.stringify(clean));
+    updateCloudIndicator();
     return clean;
   }
 
-  function updateGhIndicator() {
-    const cfg = loadGhConfig();
-    const ok = Boolean(cfg.token && cfg.owner && cfg.repo);
+  function formatStorageShort(storage) {
+    if (!storage || !Number.isFinite(storage.totalBytes)) return "";
+    const mb = storage.totalBytes / (1024 * 1024);
+    if (mb >= 1024) return `${(mb / 1024).toFixed(2)} GB`;
+    return `${Math.round(mb)} MB`;
+  }
+
+  function renderStorageMeter(storage) {
+    if (!storage) return;
+    state.r2Storage = storage;
+    const total = Number(storage.totalBytes) || 0;
+    const limit = Number(storage.limitBytes) || (10 * 1024 * 1024 * 1024);
+    const pct = Math.min(100, (total / limit) * 100);
+    const count = Number(storage.mediaCount) || 0;
+    const backups = Number(storage.backupCount) || 0;
+
+    const fill = $("r2-storage-fill");
+    const label = $("r2-storage-label");
+    const meta = $("r2-storage-meta");
+    if (fill) {
+      fill.style.width = `${Math.max(pct, total > 0 ? 1.5 : 0).toFixed(1)}%`;
+      fill.style.background = pct > 85 ? "#c7413d" : (pct > 65 ? "#d2a42b" : "#111111");
+    }
+    if (label) {
+      label.textContent = `${formatBytes(total)} / 10 GB (${pct.toFixed(1)}%)`;
+    }
+    if (meta) {
+      meta.textContent = `${count} file media · ${backups} backup automatici`;
+    }
+    updateCloudIndicator();
+  }
+
+  function updateCloudIndicator() {
+    const cfg = loadCloudConfig();
+    const ok = Boolean(cfg.key && cfg.apiUrl);
     const dot = $("gh-dot");
     const txt = $("gh-status-text");
     if (dot) dot.classList.toggle("is-connected", ok);
-    if (txt) txt.textContent = ok ? `${cfg.owner.split("-")[0]} · OK` : "Configura GitHub";
+    if (txt) {
+      if (!ok) {
+        txt.textContent = "Connetti Cloudflare";
+      } else if (state.r2Storage) {
+        txt.textContent = `Cloudflare · ${formatStorageShort(state.r2Storage)}`;
+      } else {
+        txt.textContent = "Cloudflare · OK";
+      }
+    }
   }
+
+  /* Barra progresso upload + blocco chiusura scheda durante il trasferimento */
+  let activeUploadOps = 0;
+
+  function setUploadProgress(done, total, label = "") {
+    const bar = $("admin-upload-bar");
+    const fill = $("admin-upload-fill");
+    const txt = $("admin-upload-text");
+    if (!bar) return;
+    if (!total || total <= 0) {
+      bar.classList.remove("is-open");
+      return;
+    }
+    const pct = Math.min(100, Math.round((done / total) * 100));
+    bar.classList.add("is-open");
+    if (fill) fill.style.width = `${pct}%`;
+    if (txt) txt.textContent = label || `Upload su Cloudflare R2: ${done}/${total} (${pct}%)`;
+  }
+
+  function beginUploadGuard() {
+    activeUploadOps++;
+  }
+
+  function endUploadGuard() {
+    activeUploadOps = Math.max(0, activeUploadOps - 1);
+    if (activeUploadOps === 0) {
+      setTimeout(() => {
+        if (activeUploadOps === 0) setUploadProgress(0, 0);
+      }, 650);
+    }
+  }
+
+  global.addEventListener("beforeunload", (e) => {
+    if (activeUploadOps > 0) {
+      e.preventDefault();
+      e.returnValue = "Upload dei file su Cloudflare ancora in corso. Attendi qualche secondo prima di chiudere.";
+      return e.returnValue;
+    }
+  });
+
+  function extractR2KeyFromUrl(url) {
+    if (typeof url !== "string" || !url) return "";
+    const m = url.match(/(?:^|\/)(media\/[^\s"'?#<>]+)/);
+    if (!m || !m[1]) return "";
+    try {
+      return decodeURIComponent(m[1]).replace(/^\/+/, "");
+    } catch (_) {
+      return m[1].replace(/^\/+/, "");
+    }
+  }
+
+  function extractR2KeysFromObject(obj) {
+    const keys = new Set();
+    const walk = (node) => {
+      if (typeof node === "string") {
+        const direct = extractR2KeyFromUrl(node);
+        if (direct && direct.startsWith("media/")) keys.add(direct);
+        const re = /\/(media\/[^\s"'?#<>]+)/g;
+        let m;
+        while ((m = re.exec(node)) !== null) {
+          const clean = extractR2KeyFromUrl(m[1]);
+          if (clean && clean.startsWith("media/")) keys.add(clean);
+        }
+        return;
+      }
+      if (Array.isArray(node)) {
+        node.forEach(walk);
+      } else if (node && typeof node === "object") {
+        Object.values(node).forEach(walk);
+      }
+    };
+    walk(obj);
+    return [...keys];
+  }
+
+  function sanitizeNoDataUris(obj) {
+    const walk = (node, path = "") => {
+      if (typeof node === "string") {
+        if (node.startsWith("data:") && node.length > 8000) {
+          throw new Error(`Bloccato file Base64 non caricato (${path || "media"}): riprova a caricarlo prima di pubblicare.`);
+        }
+        if (node.startsWith("blob:")) {
+          throw new Error(`Trovato file temporaneo non ancora caricato (${path || "media"}): riprova a pubblicare.`);
+        }
+        return;
+      }
+      if (Array.isArray(node)) node.forEach((v, i) => walk(v, `${path}[${i}]`));
+      else if (node && typeof node === "object") {
+        Object.entries(node).forEach(([k, v]) => walk(v, path ? `${path}.${k}` : k));
+      }
+    };
+    walk(obj);
+  }
+
+  function base64ToBlob(b64, mime = "application/octet-stream") {
+    const bin = atob(b64);
+    const len = bin.length;
+    const arr = new Uint8Array(len);
+    for (let i = 0; i < len; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+
+  async function r2ApiRequest(path, options = {}) {
+    const cfg = loadCloudConfig();
+    if (!cfg.key) {
+      throw new Error("Chiave Cloudflare non configurata. Clicca su 'Connetti Cloudflare' in alto a destra.");
+    }
+    const url = `${cfg.apiUrl}${path}`;
+    const headers = {
+      Authorization: `Bearer ${cfg.key}`,
+      ...(options.headers || {})
+    };
+    let res;
+    try {
+      res = await fetch(url, { ...options, headers, cache: "no-store" });
+    } catch (netErr) {
+      throw new Error(`Errore rete verso Cloudflare R2: ${netErr.message}`);
+    }
+    let data = null;
+    try { data = await res.json(); } catch (_) {}
+    if (!res.ok || (data && data.ok === false)) {
+      const msg = (data && data.error) || `Cloudflare HTTP ${res.status}`;
+      throw new Error(msg);
+    }
+    if (data && data.storage) renderStorageMeter(data.storage);
+    return data || { ok: true };
+  }
+
+  async function r2Ping() {
+    return r2ApiRequest("/api/ping", { method: "GET" });
+  }
+
+  async function r2UploadBlob(r2Key, blobOrFileOrB64, contentType) {
+    const cleanKey = String(r2Key || "").replace(/^\/+/, "");
+    const key = cleanKey.startsWith("media/") ? cleanKey : `media/${cleanKey}`;
+    const body = typeof blobOrFileOrB64 === "string"
+      ? base64ToBlob(blobOrFileOrB64, contentType || "application/octet-stream")
+      : blobOrFileOrB64;
+    const ct = contentType || (body && body.type) || "application/octet-stream";
+
+    let lastErr = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await r2ApiRequest(`/api/upload?key=${encodeURIComponent(key)}`, {
+          method: "PUT",
+          headers: { "Content-Type": ct },
+          body
+        });
+      } catch (err) {
+        lastErr = err;
+        if (attempt === 0) await new Promise(r => setTimeout(r, 700));
+      }
+    }
+    throw lastErr;
+  }
+
+  /**
+   * Carica in parallelo (default 6 file contemporanei) su Cloudflare R2 con barra di progresso.
+   * tasks: [{ key, blob, base64, contentType, onDone(url, res) }]
+   */
+  async function r2UploadBatch(tasks, opts = {}) {
+    const list = Array.isArray(tasks) ? tasks : [];
+    if (!list.length) return [];
+    const concurrency = Math.max(1, Math.min(8, Number(opts.concurrency) || 6));
+    const total = list.length;
+    let nextIdx = 0;
+    let done = 0;
+    const results = new Array(total);
+
+    beginUploadGuard();
+    setUploadProgress(0, total, `Invio su Cloudflare R2: 0/${total}...`);
+    try {
+      const workers = Array.from({ length: Math.min(concurrency, total) }, async () => {
+        while (nextIdx < total) {
+          const i = nextIdx++;
+          const t = list[i];
+          const res = await r2UploadBlob(t.key, t.blob || t.file || t.base64, t.contentType);
+          results[i] = res;
+          if (typeof t.onDone === "function") t.onDone(res.url, res);
+          done++;
+          setUploadProgress(done, total, `Invio su Cloudflare R2: ${done}/${total} (${Math.round((done / total) * 100)}%)`);
+          if (typeof opts.onProgress === "function") opts.onProgress(done, total, t);
+        }
+      });
+      await Promise.all(workers);
+      return results;
+    } finally {
+      endUploadGuard();
+    }
+  }
+
+  async function r2DeleteKeys(keys) {
+    const clean = [...new Set((keys || []).map(k => extractR2KeyFromUrl(k) || String(k || "").replace(/^\/+/, "")))]
+      .filter(k => k.startsWith("media/"));
+    if (!clean.length) return { ok: true, deletedCount: 0 };
+    return r2ApiRequest("/api/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ keys: clean })
+    });
+  }
+
+  async function r2CleanupOrphans() {
+    return r2ApiRequest("/api/cleanup-orphans", { method: "POST" });
+  }
+
+  async function r2SaveContent(opts = {}) {
+    const deleteKeys = Array.isArray(opts.deleteKeys)
+      ? [...new Set(opts.deleteKeys.map(k => extractR2KeyFromUrl(k) || String(k || "").replace(/^\/+/, "")))].filter(k => k.startsWith("media/"))
+      : [];
+
+    const payload = {
+      siteConfig: state.siteConfig,
+      cvData: state.cvData,
+      archivio: state.archivio,
+      viaggiPins: state.viaggiPins,
+      deleteKeys
+    };
+
+    sanitizeNoDataUris(payload);
+
+    beginUploadGuard();
+    setUploadProgress(95, 100, "Pubblicazione istantanea su Cloudflare...");
+    try {
+      const res = await r2ApiRequest("/api/content", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      setUploadProgress(100, 100, "Pubblicato online!");
+      return res;
+    } finally {
+      endUploadGuard();
+    }
+  }
+
+  /* Alias retrocompatibili per eventuali moduli secondari */
+  function loadGhConfig() { return loadCloudConfig(); }
+  function saveGhConfig(c) { return saveCloudConfig(c); }
+  function updateGhIndicator() { return updateCloudIndicator(); }
 
   function utf8ToBase64(str) {
     const bytes = new TextEncoder().encode(str);
@@ -460,70 +710,6 @@
       binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
     }
     return btoa(binary);
-  }
-
-  function encodeRepoPath(filePath) {
-    return String(filePath || "")
-      .replace(/^\/+/, "")
-      .split("/")
-      .map(encodeURIComponent)
-      .join("/");
-  }
-
-  async function ghRequest(path, options = {}) {
-    const cfg = loadGhConfig();
-    if (!cfg.token) throw new Error("Token GitHub non configurato. Clicca su 'GitHub' in alto a destra.");
-    const suffix = path ? `/${String(path).replace(/^\/+/, "")}` : "";
-    const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}${suffix}`;
-
-    const headers = {
-      Authorization: `Bearer ${cfg.token}`,
-      Accept: "application/vnd.github+json",
-      ...(options.headers || {})
-    };
-    if (options.body) headers["Content-Type"] = "application/json";
-
-    let res;
-    try {
-      res = await fetch(url, { ...options, headers, cache: "no-store" });
-    } catch (netErr) {
-      throw new Error(`Errore rete/CORS verso GitHub (${cfg.owner}/${cfg.repo}): ${netErr.message}`);
-    }
-
-    if (!res.ok) {
-      let detail = "";
-      try {
-        const j = await res.json();
-        detail = j.message || "";
-      } catch (_) {}
-      throw new Error(`GitHub ${res.status}${detail ? ": " + detail : ""}`);
-    }
-    return res.json();
-  }
-
-  async function ghGetSha(filePath) {
-    const cfg = loadGhConfig();
-    try {
-      const data = await ghRequest(`contents/${encodeRepoPath(filePath)}?ref=${encodeURIComponent(cfg.branch)}`);
-      return data.sha || null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  async function ghPutFile(filePath, contentBase64, message) {
-    const cfg = loadGhConfig();
-    const sha = await ghGetSha(filePath);
-    const body = {
-      message,
-      content: contentBase64,
-      branch: cfg.branch
-    };
-    if (sha) body.sha = sha;
-    return ghRequest(`contents/${encodeRepoPath(filePath)}`, {
-      method: "PUT",
-      body: JSON.stringify(body)
-    });
   }
 
   function serializeArchivioJS() {
@@ -750,12 +936,25 @@
     getPortfolioConfig,
     getCantiereConfig,
     showToast,
+    DEFAULT_R2_API,
+    SITE_PUBLIC_URL,
+    loadCloudConfig,
+    saveCloudConfig,
+    updateCloudIndicator,
+    renderStorageMeter,
+    setUploadProgress,
+    extractR2KeyFromUrl,
+    extractR2KeysFromObject,
+    r2Ping,
+    r2UploadBlob,
+    r2UploadBatch,
+    r2DeleteKeys,
+    r2CleanupOrphans,
+    r2SaveContent,
     loadGhConfig,
     saveGhConfig,
     updateGhIndicator,
     utf8ToBase64,
-    ghRequest,
-    ghPutFile,
     serializeArchivioJS,
     serializeViaggiJS,
     collectPostFromForm,

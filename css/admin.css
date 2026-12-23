@@ -1978,3 +1978,117 @@ details.adm-fold[open] .adm-fold-chev { transform: rotate(90deg); color: var(--i
     font-size: 0.74rem;
   }
 }
+
+/* ================= CLOUDFLARE R2: SUONO, PROGRESS UPLOAD & STORAGE METER ================= */
+.sound-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid #d4d4d0;
+  background: #ffffff;
+  color: var(--ink);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s, border-color 0.14s, opacity 0.14s;
+}
+.sound-toggle-btn:hover {
+  border-color: var(--ink);
+  background: #f5f5f2;
+}
+.sound-toggle-btn.is-muted {
+  color: var(--muted);
+  opacity: 0.7;
+}
+@media (max-width: 960px) {
+  .sound-toggle-btn {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+.admin-upload-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%) translateY(18px);
+  width: min(440px, calc(100vw - 32px));
+  background: #141414;
+  color: #ffffff;
+  border-radius: 14px;
+  padding: 12px 16px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+  z-index: 4100;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.admin-upload-bar.is-open {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.admin-upload-text {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.admin-upload-track {
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.admin-upload-fill {
+  height: 100%;
+  width: 0%;
+  background: #e6e72a;
+  border-radius: 999px;
+  transition: width 0.18s ease;
+}
+
+.r2-storage-box {
+  background: #f8f8f5;
+  border: 1px solid #e0e0dc;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.r2-storage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+.r2-storage-track {
+  width: 100%;
+  height: 7px;
+  background: #e4e4df;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.r2-storage-fill {
+  height: 100%;
+  width: 0%;
+  background: #111111;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+.r2-storage-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+

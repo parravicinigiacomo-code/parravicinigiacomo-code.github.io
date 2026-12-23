@@ -265,47 +265,47 @@
     const { maxDim, q } = Core.QUALITY_PRESETS[presetKey] || Core.QUALITY_PRESETS.standard;
     const isPng = file.type === "image/png";
 
-    const dataUrl = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
+    const srcUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = srcUrl;
+      });
 
-    const img = await new Promise((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = reject;
-      el.src = dataUrl;
-    });
+      let { width, height } = img;
+      if (maxDim && (width > maxDim || height > maxDim)) {
+        const ratio = Math.min(maxDim / width, maxDim / height);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+      }
 
-    let { width, height } = img;
-    if (maxDim && (width > maxDim || height > maxDim)) {
-      const ratio = Math.min(maxDim / width, maxDim / height);
-      width = Math.round(width * ratio);
-      height = Math.round(height * ratio);
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const outMime = isPng ? "image/png" : "image/jpeg";
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, outMime, isPng ? undefined : q));
+      const previewUrl = URL.createObjectURL(blob);
+      const ext = isPng ? "png" : "jpg";
+      const baseName = Core.safeFileName(file.name.replace(/\.[^.]+$/, "")) || "foto";
+      const uniq = Math.random().toString(36).slice(2, 6);
+
+      return {
+        previewUrl,
+        _objUrl: previewUrl,
+        blob,
+        contentType: outMime,
+        filename: `${baseName}-${uniq}.${ext}`
+      };
+    } finally {
+      try { URL.revokeObjectURL(srcUrl); } catch (_) {}
     }
-
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(img, 0, 0, width, height);
-
-    const outMime = isPng ? "image/png" : "image/jpeg";
-    const outDataUrl = canvas.toDataURL(outMime, isPng ? undefined : q);
-    const base64 = outDataUrl.split(",")[1];
-    const ext = isPng ? "png" : "jpg";
-    const baseName = Core.safeFileName(file.name.replace(/\.[^.]+$/, "")) || "foto";
-    const uniq = Math.random().toString(36).slice(2, 6);
-
-    return {
-      previewUrl: outDataUrl,
-      base64,
-      filename: `${baseName}-${uniq}.${ext}`
-    };
   }
 
   async function handleImageFiles(fileList) {
@@ -320,16 +320,18 @@
       const isVid = file.type.startsWith("video/") || (AdminMedia && AdminMedia.isVideo(file.name));
       if (isVid) {
         if (AdminMedia && !AdminMedia.checkFileWeight(file, `Video galleria "${file.name}"`)) continue;
-        const { dataUrl, base64 } = await AdminMedia.fileToBase64(file);
+        const objUrl = URL.createObjectURL(file);
         const safe = Core.safeFileName(file.name);
         state.gallery.push({
-          url: dataUrl,
+          url: objUrl,
+          _objUrl: objUrl,
           tipo: "video",
           caption: "",
           lat: null,
           lng: null,
           needsUpload: true,
-          base64,
+          blob: file,
+          contentType: file.type || "video/mp4",
           filename: `${Math.random().toString(36).slice(2, 6)}-${safe}`
         });
         added++;
@@ -349,12 +351,14 @@
       const processed = await compressImageFile(file);
       state.gallery.push({
         url: processed.previewUrl,
+        _objUrl: processed._objUrl,
         tipo: "image",
         caption: "",
         lat: gps ? gps.lat : null,
         lng: gps ? gps.lng : null,
         needsUpload: true,
-        base64: processed.base64,
+        blob: processed.blob,
+        contentType: processed.contentType,
         filename: processed.filename
       });
       added++;
@@ -538,22 +542,18 @@
   async function handleDownloadFiles(fileList) {
     const files = Array.from(fileList || []);
     for (const file of files) {
-      const base64 = await new Promise((resolve, reject) => {
-        const r = new FileReader();
-        r.onload = () => resolve(String(r.result).split(",")[1]);
-        r.onerror = reject;
-        r.readAsDataURL(file);
-      });
+      if (AdminMedia && !AdminMedia.checkFileWeight(file, `File "${file.name}"`)) continue;
       const safeName = Core.safeFileName(file.name);
       state.downloads.push({
         titolo: Core.cleanFileTitle(file.name),
         formato: Core.extractExt(file.name),
-        url: `(verrà caricato su GitHub: ${safeName})`,
+        url: `(verrà caricato su Cloudflare R2: ${safeName})`,
         peso: Core.formatBytes(file.size),
         data: $("p-data").value.trim() || Core.todayMMYYYY().mmYYYY,
         needsUpload: true,
-        base64,
-        filename: safeName
+        blob: file,
+        contentType: file.type || "application/octet-stream",
+        filename: `${Math.random().toString(36).slice(2, 6)}-${safeName}`
       });
     }
     renderDownloadsUI();
@@ -781,37 +781,63 @@
 
     const btn = $("btn-publish-post");
     btn.disabled = true;
-    btn.textContent = "Pubblicazione...";
+    btn.textContent = "Caricamento...";
 
     try {
       const postId = $("p-id").value.trim() || Core.slugify(title);
       $("p-id").value = postId;
 
-      for (let i = 0; i < state.gallery.length; i++) {
-        const g = state.gallery[i];
-        if (!g.needsUpload || !g.base64) continue;
-        const folder = g.tipo === "video" ? "media/posts" : "img/posts";
-        const path = `${folder}/${postId}/${g.filename}`;
-        showToast(`Upload media galleria ${i + 1}/${state.gallery.length}...`);
-        await Core.ghPutFile(path, g.base64, `Media ${g.filename} per ${title}`);
-        g.url = path;
-        g.needsUpload = false;
-        delete g.base64;
+      const prevPost = state.archivio.find(x => x.id === postId) || null;
+      const oldKeys = prevPost ? Core.extractR2KeysFromObject(prevPost) : [];
+
+      // Raccoglie TUTTI i file da caricare (Galleria + Cover/Video/Tavole/Book + Download) in un unico batch parallelo
+      const tasks = [];
+
+      (state.gallery || []).forEach(g => {
+        if (!g.needsUpload || (!g.blob && !g.base64)) return;
+        tasks.push({
+          key: `media/posts/${postId}/${g.filename}`,
+          blob: g.blob,
+          base64: g.base64,
+          contentType: g.contentType || (g.tipo === "video" ? "video/mp4" : "image/jpeg"),
+          onDone: (url) => {
+            if (g._objUrl) { try { URL.revokeObjectURL(g._objUrl); } catch (_) {} delete g._objUrl; }
+            g.url = url;
+            g.needsUpload = false;
+            delete g.blob;
+            delete g.base64;
+          }
+        });
+      });
+
+      if (AdminMedia && AdminMedia.collectPendingUploadTasks) {
+        tasks.push(...AdminMedia.collectPendingUploadTasks(postId));
       }
 
-      if (AdminMedia) {
-        await AdminMedia.uploadPendingMedia(postId, title, showToast);
-      }
+      (state.downloads || []).forEach(d => {
+        if (!d.needsUpload || (!d.blob && !d.base64)) return;
+        tasks.push({
+          key: `media/files/posts/${postId}/${d.filename}`,
+          blob: d.blob,
+          base64: d.base64,
+          contentType: d.contentType || "application/octet-stream",
+          onDone: (url) => {
+            d.url = url;
+            d.needsUpload = false;
+            delete d.blob;
+            delete d.base64;
+          }
+        });
+      });
 
-      for (let i = 0; i < state.downloads.length; i++) {
-        const d = state.downloads[i];
-        if (!d.needsUpload || !d.base64) continue;
-        const path = `files/posts/${postId}/${d.filename}`;
-        showToast(`Upload file ${d.filename}...`);
-        await Core.ghPutFile(path, d.base64, `File ${d.filename} per ${title}`);
-        d.url = path;
-        d.needsUpload = false;
-        delete d.base64;
+      if (tasks.length) {
+        showToast(`Caricamento parallelo su Cloudflare R2 (0/${tasks.length})...`);
+        await Core.r2UploadBatch(tasks, {
+          concurrency: 6,
+          onProgress: (done, total) => {
+            btn.textContent = `Upload ${done}/${total}...`;
+          }
+        });
       }
 
       const postObj = Core.collectPostFromForm();
@@ -822,23 +848,17 @@
       if (idx >= 0) state.archivio[idx] = postObj;
       else state.archivio.unshift(postObj);
 
-      showToast("Salvataggio data/archivio.js...");
-      const archivioContent = Core.serializeArchivioJS();
-      await Core.ghPutFile(
-        Core.DATA_PATHS.archivio,
-        Core.utf8ToBase64(archivioContent),
-        `Pubblica/aggiorna ${title}${postObj.bozza ? " (bozza)" : ""}`
-      );
+      // Calcola eventuali media rimossi o sostituiti rispetto alla versione precedente del post
+      const newKeysSet = new Set(Core.extractR2KeysFromObject(postObj));
+      const deleteKeys = oldKeys.filter(k => !newKeysSet.has(k));
 
-      // Gestione pin Mappamondo in data/viaggi.js
+      // Aggiorna i pin Mappamondo prima del salvataggio atomico unico
       const linkArchivio = `#item/${postId}`;
-      const hadExistingPins = state.viaggiPins.some(p => (p.linkArchivio || "").includes(postId));
+      state.viaggiPins = state.viaggiPins.filter(p => !(p.linkArchivio || "").includes(postId));
 
       if ($("p-globe-enabled").checked && !postObj.bozza) {
         const fallbackLat = parseFloat($("p-lat").value.replace(",", "."));
         const fallbackLng = parseFloat($("p-lng").value.replace(",", "."));
-
-        state.viaggiPins = state.viaggiPins.filter(p => !(p.linkArchivio || "").includes(postId));
 
         const newPins = [];
         state.gallery.forEach((g) => {
@@ -876,21 +896,12 @@
 
         if (newPins.length) {
           state.viaggiPins.unshift(...newPins);
-          showToast("Aggiornamento pin in data/viaggi.js...");
-          await Core.ghPutFile(
-            Core.DATA_PATHS.viaggi,
-            Core.utf8ToBase64(Core.serializeViaggiJS()),
-            `Aggiorna pin globo per ${title}`
-          );
         }
-      } else if (hadExistingPins && (!$("p-globe-enabled").checked || postObj.bozza)) {
-        state.viaggiPins = state.viaggiPins.filter(p => !(p.linkArchivio || "").includes(postId));
-        await Core.ghPutFile(
-          Core.DATA_PATHS.viaggi,
-          Core.utf8ToBase64(Core.serializeViaggiJS()),
-          `Rimuovi pin globo per ${title}`
-        );
       }
+
+      btn.textContent = "Pubblicazione...";
+      showToast("Pubblicazione istantanea su Cloudflare...");
+      const saveRes = await Core.r2SaveContent({ deleteKeys });
 
       state.isEditingExisting = true;
       setDirty("editor", false);
@@ -902,18 +913,24 @@
       renderGalleryUI();
       renderDownloadsUI();
       if (AdminMedia) AdminMedia.renderAll();
-      showToast(postObj.bozza ? "Bozza salvata!" : "Post pubblicato! Verifica live avviata...", "ok");
+
+      const cleanedMsg = saveRes.deletedCount ? ` (${saveRes.deletedCount} file vecchi rimossi)` : "";
+      showToast(
+        postObj.bozza
+          ? `Bozza salvata subito!${cleanedMsg} Puoi anche chiudere la scheda.`
+          : `Pubblicato online subito!${cleanedMsg} Puoi anche chiudere la scheda.`,
+        "ok"
+      );
 
       if (Notify) {
-        Notify.watchDeploy({
-          filePath: Core.DATA_PATHS.archivio,
-          expectedContent: archivioContent,
+        Notify.notifyLiveSuccess({
           label: postObj.bozza ? `${title} (bozza)` : title,
           hashRoute: postObj.bozza ? "#archivio" : `#item/${postId}`
         });
       }
     } catch (err) {
       console.error(err);
+      if (Notify && Notify.playNotificationSound) Notify.playNotificationSound("error");
       showToast(err.message || "Errore durante la pubblicazione", "error");
     } finally {
       btn.disabled = false;
@@ -1006,33 +1023,41 @@
       btn.addEventListener("click", async () => {
         const id = btn.dataset.delPost;
         const it = state.archivio.find(x => x.id === id);
-        if (!it || !confirm(`Eliminare definitivamente "${it.titolo}"?`)) return;
-        state.archivio = state.archivio.filter(x => x.id !== id);
-        const hadPins = state.viaggiPins.some(p => (p.linkArchivio || "").includes(id));
-        if (hadPins) state.viaggiPins = state.viaggiPins.filter(p => !(p.linkArchivio || "").includes(id));
+        if (!it || !confirm(`Eliminare definitivamente "${it.titolo}" e TUTTI i suoi file media da Cloudflare R2?`)) return;
 
+        const prevArchivio = state.archivio.slice();
+        const prevPins = state.viaggiPins.slice();
+        const deleteKeys = Core.extractR2KeysFromObject(it);
+
+        state.archivio = state.archivio.filter(x => x.id !== id);
+        state.viaggiPins = state.viaggiPins.filter(p => !(p.linkArchivio || "").includes(id));
+
+        btn.disabled = true;
+        btn.textContent = "Elimino...";
         try {
-          const archivioContent = Core.serializeArchivioJS();
-          await Core.ghPutFile(Core.DATA_PATHS.archivio, Core.utf8ToBase64(archivioContent), `Elimina post ${it.titolo}`);
-          if (hadPins) {
-            await Core.ghPutFile(Core.DATA_PATHS.viaggi, Core.utf8ToBase64(Core.serializeViaggiJS()), `Rimuovi pin per ${it.titolo}`);
-          }
+          const saveRes = await Core.r2SaveContent({ deleteKeys });
           postsOrderSnapshot = null;
           if ($("posts-order-bar")) $("posts-order-bar").classList.add("is-hidden");
+          if ($("p-id")?.value === id) resetPostForm(true);
           renderPostsList();
           renderPinsList();
           populateFeaturedSelect();
-          showToast("Post eliminato", "ok");
+          const freed = saveRes.deletedCount ? ` (${saveRes.deletedCount} media eliminati da R2)` : "";
+          showToast(`Post eliminato definitivamente${freed}`, "ok");
           if (Notify) {
-            Notify.watchDeploy({
-              filePath: Core.DATA_PATHS.archivio,
-              expectedContent: archivioContent,
+            Notify.notifyLiveSuccess({
               label: `Eliminato: ${it.titolo}`,
               hashRoute: "#archivio"
             });
           }
         } catch (err) {
+          state.archivio = prevArchivio;
+          state.viaggiPins = prevPins;
+          if (Notify && Notify.playNotificationSound) Notify.playNotificationSound("error");
           showToast(err.message, "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Elimina";
         }
       });
     });
@@ -1274,24 +1299,18 @@
       state.cvData.pdfData = $("cv-pdf-data").value.trim();
       state.cvData.pdfPeso = $("cv-pdf-peso").value.trim();
 
-      const archivioContent = Core.serializeArchivioJS();
-      await Core.ghPutFile(
-        Core.DATA_PATHS.archivio,
-        Core.utf8ToBase64(archivioContent),
-        commitMsg
-      );
+      await Core.r2SaveContent();
       if (dirtyScope) setDirty(dirtyScope, false);
-      showToast(okMsg, "ok");
+      showToast(`${okMsg} (online subito!)`, "ok");
 
       if (Notify) {
-        Notify.watchDeploy({
-          filePath: Core.DATA_PATHS.archivio,
-          expectedContent: archivioContent,
+        Notify.notifyLiveSuccess({
           label: commitMsg,
           hashRoute
         });
       }
     } catch (err) {
+      if (Notify && Notify.playNotificationSound) Notify.playNotificationSound("error");
       showToast(err.message || "Errore salvataggio", "error");
     } finally {
       btn.disabled = false;
@@ -1315,27 +1334,30 @@
       state.cvData.pdfData = $("cv-pdf-data").value.trim();
       state.cvData.pdfPeso = $("cv-pdf-peso").value.trim();
 
-      showToast("Salvataggio Portfolio in data/archivio.js...");
-      const archivioContent = Core.serializeArchivioJS();
-      await Core.ghPutFile(
-        Core.DATA_PATHS.archivio,
-        Core.utf8ToBase64(archivioContent),
-        "Pubblica/aggiorna Portfolio Book sfogliabile"
-      );
+      const deleteKeys = AdminPortfolio && AdminPortfolio.getRemovedR2Keys
+        ? AdminPortfolio.getRemovedR2Keys()
+        : [];
+
+      showToast("Pubblicazione Portfolio su Cloudflare...");
+      const saveRes = await Core.r2SaveContent({ deleteKeys });
+      if (AdminPortfolio && AdminPortfolio.captureSavedSnapshot) {
+        AdminPortfolio.captureSavedSnapshot();
+      }
       setDirty("portfolio", false);
       if (Preview.renderPortfolioPreview) Preview.renderPortfolioPreview();
-      showToast("Portfolio pubblicato! Verifica live avviata...", "ok");
+
+      const cleanedMsg = saveRes.deletedCount ? ` (${saveRes.deletedCount} vecchi file eliminati da R2)` : "";
+      showToast(`Portfolio pubblicato subito!${cleanedMsg}`, "ok");
 
       if (Notify) {
-        Notify.watchDeploy({
-          filePath: Core.DATA_PATHS.archivio,
-          expectedContent: archivioContent,
+        Notify.notifyLiveSuccess({
           label: "Portfolio Book",
           hashRoute: "#portfolio"
         });
       }
     } catch (err) {
       console.error(err);
+      if (Notify && Notify.playNotificationSound) Notify.playNotificationSound("error");
       showToast(err.message || "Errore durante la pubblicazione del Portfolio", "error");
     } finally {
       btn.disabled = false;
@@ -1376,20 +1398,21 @@
       btn.addEventListener("click", async () => {
         const i = Number(btn.dataset.delPin);
         if (!confirm("Rimuovere questo luogo dal Mappamondo 3D?")) return;
+        const prevPins = state.viaggiPins.slice();
         state.viaggiPins.splice(i, 1);
         try {
-          const viaggiContent = Core.serializeViaggiJS();
-          await Core.ghPutFile(Core.DATA_PATHS.viaggi, Core.utf8ToBase64(viaggiContent), "Rimuovi pin dal mappamondo");
+          await Core.r2SaveContent();
           renderPinsList();
-          showToast("Luogo rimosso dal Mappamondo 3D", "ok");
+          showToast("Luogo rimosso dal Mappamondo 3D (online subito!)", "ok");
           if (Notify) {
-            Notify.watchDeploy({
-              filePath: Core.DATA_PATHS.viaggi,
-              expectedContent: viaggiContent,
-              label: "Aggiornamento Pin Mappamondo"
+            Notify.notifyLiveSuccess({
+              label: "Aggiornamento Pin Mappamondo",
+              openUrl: `${Core.SITE_PUBLIC_URL}mappamondo.html`
             });
           }
         } catch (err) {
+          state.viaggiPins = prevPins;
+          if (Notify && Notify.playNotificationSound) Notify.playNotificationSound("error");
           showToast(err.message, "error");
         }
       });
@@ -1475,20 +1498,18 @@
         btnSaveOrder.disabled = true;
         btnSaveOrder.textContent = "Pubblicazione...";
         try {
-          const archivioContent = Core.serializeArchivioJS();
-          await Core.ghPutFile(Core.DATA_PATHS.archivio, Core.utf8ToBase64(archivioContent), "Riordina elementi archivio");
+          await Core.r2SaveContent();
           postsOrderSnapshot = null;
           if ($("posts-order-bar")) $("posts-order-bar").classList.add("is-hidden");
-          showToast("Nuovo ordine pubblicato!", "ok");
+          showToast("Nuovo ordine pubblicato subito!", "ok");
           if (Notify) {
-            Notify.watchDeploy({
-              filePath: Core.DATA_PATHS.archivio,
-              expectedContent: archivioContent,
+            Notify.notifyLiveSuccess({
               label: "Nuovo ordine archivio",
               hashRoute: "#archivio"
             });
           }
         } catch (err) {
+          if (Notify && Notify.playNotificationSound) Notify.playNotificationSound("error");
           showToast(err.message || "Errore salvataggio ordine", "error");
         } finally {
           btnSaveOrder.disabled = false;
@@ -1731,10 +1752,10 @@
     });
     $("btn-add-dl-manual").addEventListener("click", () => {
       state.downloads.push({
-        titolo: "Nuovo file",
-        formato: "PDF",
-        url: "https://",
-        peso: "File",
+        titolo: "Materiale progetto (OneDrive)",
+        formato: "ZIP",
+        url: "https://1drv.ms/",
+        peso: "OneDrive",
         data: $("p-data").value.trim() || Core.todayMMYYYY().mmYYYY,
         needsUpload: false
       });
@@ -1755,48 +1776,71 @@
     $("posts-search").addEventListener("input", renderPostsList);
     $("posts-filter-status").addEventListener("change", renderPostsList);
 
-    // Modal GitHub
-    const openGhModal = () => {
-      const cfg = Core.loadGhConfig();
-      $("gh-token").value = cfg.token;
-      $("gh-owner").value = cfg.owner;
-      $("gh-repo").value = cfg.repo;
-      $("gh-branch").value = cfg.branch;
+    // Modal Connessione Cloudflare R2 & Spazio Archiviazione
+    const openCloudModal = () => {
+      const cfg = Core.loadCloudConfig();
+      if ($("cf-admin-key")) $("cf-admin-key").value = cfg.key;
+      if ($("cf-api-url")) $("cf-api-url").value = cfg.apiUrl;
       $("gh-modal").classList.add("is-open");
+      if (cfg.key) {
+        Core.r2Ping().catch(() => {});
+      }
     };
-    $("btn-gh-config").addEventListener("click", openGhModal);
+    $("btn-gh-config").addEventListener("click", openCloudModal);
     $("btn-close-gh").addEventListener("click", () => $("gh-modal").classList.remove("is-open"));
     $("gh-modal").addEventListener("click", (e) => {
       if (e.target === $("gh-modal")) $("gh-modal").classList.remove("is-open");
     });
-    $("btn-save-gh").addEventListener("click", () => {
-      const clean = Core.saveGhConfig({
-        token: $("gh-token").value,
-        owner: $("gh-owner").value,
-        repo: $("gh-repo").value,
-        branch: $("gh-branch").value
+    $("btn-save-gh").addEventListener("click", async () => {
+      const clean = Core.saveCloudConfig({
+        key: $("cf-admin-key")?.value || "",
+        apiUrl: $("cf-api-url")?.value || Core.DEFAULT_R2_API
       });
-      $("gh-owner").value = clean.owner;
-      $("gh-repo").value = clean.repo;
-      $("gh-branch").value = clean.branch;
+      if ($("cf-api-url")) $("cf-api-url").value = clean.apiUrl;
       $("gh-modal").classList.remove("is-open");
-      showToast("Configurazione GitHub salvata", "ok");
+      showToast("Chiave Cloudflare salvata", "ok");
+      if (clean.key) {
+        try {
+          await Core.r2Ping();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      }
     });
     $("btn-test-gh").addEventListener("click", async () => {
-      const clean = Core.saveGhConfig({
-        token: $("gh-token").value,
-        owner: $("gh-owner").value,
-        repo: $("gh-repo").value,
-        branch: $("gh-branch").value
+      const clean = Core.saveCloudConfig({
+        key: $("cf-admin-key")?.value || "",
+        apiUrl: $("cf-api-url")?.value || Core.DEFAULT_R2_API
       });
-      $("gh-owner").value = clean.owner;
-      $("gh-repo").value = clean.repo;
-      $("gh-branch").value = clean.branch;
+      if ($("cf-api-url")) $("cf-api-url").value = clean.apiUrl;
       try {
-        const repo = await Core.ghRequest("");
-        showToast(`Connesso a ${repo.full_name}`, "ok");
+        const res = await Core.r2Ping();
+        if (Notify && Notify.playNotificationSound) Notify.playNotificationSound("ok");
+        showToast(`Connesso a Cloudflare R2 (${Core.formatBytes(res.storage?.totalBytes || 0)} usati su 10 GB)`, "ok");
+      } catch (err) {
+        if (Notify && Notify.playNotificationSound) Notify.playNotificationSound("error");
+        showToast(err.message, "error");
+      }
+    });
+    $("btn-r2-cleanup")?.addEventListener("click", async () => {
+      if (!confirm("Scansionare Cloudflare R2 ed eliminare tutti i file media orfani non più usati da nessun post o dal Portfolio?")) return;
+      const btn = $("btn-r2-cleanup");
+      btn.disabled = true;
+      btn.textContent = "Pulizia...";
+      try {
+        const res = await Core.r2CleanupOrphans();
+        if (Notify && Notify.playNotificationSound) Notify.playNotificationSound("ok");
+        showToast(
+          res.deletedCount > 0
+            ? `Puliti ${res.deletedCount} file orfani (${Core.formatBytes(res.freedBytes || 0)} liberati!)`
+            : "Tutto già pulito: zero file orfani trovati su R2!",
+          "ok"
+        );
       } catch (err) {
         showToast(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Pulisci file orfani";
       }
     });
 
@@ -1844,9 +1888,12 @@
       }
     });
   }
-  if (Notify) Notify.init("btn-notify-toggle");
+  if (Notify) Notify.init("btn-notify-toggle", "btn-sound-toggle");
   bindAllEvents();
-  Core.updateGhIndicator();
+  Core.updateCloudIndicator();
+  if (Core.loadCloudConfig().key) {
+    Core.r2Ping().catch(() => {});
+  }
   resetPostForm(true);
   loadSiteForm();
   renderPostsList();

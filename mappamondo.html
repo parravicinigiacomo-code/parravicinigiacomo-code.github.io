@@ -6,7 +6,8 @@
   <title>Mappamondo 3D/2D | GIP-ARC</title>
   <meta name="description" content="Mappamondo interattivo 3D e 2D di GIP-ARC: esplora i viaggi, le città e le fotografie di architettura di Giacomo Parravicini.">
   <meta name="author" content="Giacomo Parravicini">
-  <link rel="canonical" href="https://parravicinigiacomo-code.github.io/mappamondo.html">
+  <link rel="canonical" href="https://giacomoparravicini.com/mappamondo.html">
+  <link rel="preconnect" href="https://media.giacomoparravicini.com" crossorigin>
 
   <!-- Favicon & Aggancio Logo futuro -->
   <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
@@ -19,12 +20,12 @@
   <meta property="og:site_name" content="GIP-ARC">
   <meta property="og:title" content="Mappamondo 3D / 2D — GIP-ARC">
   <meta property="og:description" content="Mappamondo interattivo 3D e 2D con tutti i viaggi e le fotografie dell'archivio GIP-ARC.">
-  <meta property="og:url" content="https://parravicinigiacomo-code.github.io/mappamondo.html">
+  <meta property="og:url" content="https://giacomoparravicini.com/mappamondo.html">
 
-  <link rel="stylesheet" href="css/styles.css?v=4">
-  <link rel="stylesheet" href="css/animations.css?v=4">
-  <link rel="stylesheet" href="css/globe.css?v=4">
-  <link rel="stylesheet" href="css/cantiere.css?v=4">
+  <link rel="stylesheet" href="css/styles.css?v=5">
+  <link rel="stylesheet" href="css/animations.css?v=5">
+  <link rel="stylesheet" href="css/globe.css?v=5">
+  <link rel="stylesheet" href="css/cantiere.css?v=5">
 
   <script type="importmap">
     {
@@ -146,11 +147,15 @@
     </div>
   </main>
 
-  <script src="data/archivio.js?v=4"></script>
-  <script src="data/viaggi.js?v=4"></script>
-  <script src="js/brand.js?v=4"></script>
-  <script src="js/cantiere.js?v=4"></script>
-  <script src="js/translate.js?v=4"></script>
-  <script type="module" src="js/globe/globe-main.js?v=4"></script>
+  <script src="https://media.giacomoparravicini.com/data/archivio.js"></script>
+  <script src="https://media.giacomoparravicini.com/data/viaggi.js"></script>
+  <script>
+    if (typeof ARCHIVIO === "undefined") { document.write('<scr' + 'ipt src="data/archivio.js?v=5"><\/scr' + 'ipt>'); }
+    if (typeof VIAGGI_PINS === "undefined") { document.write('<scr' + 'ipt src="data/viaggi.js?v=5"><\/scr' + 'ipt>'); }
+  </script>
+  <script src="js/brand.js?v=5"></script>
+  <script src="js/cantiere.js?v=5"></script>
+  <script src="js/translate.js?v=5"></script>
+  <script type="module" src="js/globe/globe-main.js?v=5"></script>
 </body>
 </html>

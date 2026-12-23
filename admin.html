@@ -6,17 +6,18 @@
   <title>Studio GIP-ARC</title>
   <meta name="robots" content="noindex, nofollow">
 
+  <link rel="preconnect" href="https://media.giacomoparravicini.com" crossorigin>
   <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/brand/favicon.png">
 
-  <link rel="stylesheet" href="css/styles.css?v=4">
-  <link rel="stylesheet" href="css/animations.css?v=4">
-  <link rel="stylesheet" href="css/cantiere.css?v=4">
-  <link rel="stylesheet" href="css/geko.css?v=4">
-  <link rel="stylesheet" href="css/media-viewers.css?v=4">
-  <link rel="stylesheet" href="css/portfolio-book.css?v=4">
-  <link rel="stylesheet" href="css/custom-select.css?v=4">
-  <link rel="stylesheet" href="css/admin.css?v=4">
+  <link rel="stylesheet" href="css/styles.css?v=5">
+  <link rel="stylesheet" href="css/animations.css?v=5">
+  <link rel="stylesheet" href="css/cantiere.css?v=5">
+  <link rel="stylesheet" href="css/geko.css?v=5">
+  <link rel="stylesheet" href="css/media-viewers.css?v=5">
+  <link rel="stylesheet" href="css/portfolio-book.css?v=5">
+  <link rel="stylesheet" href="css/custom-select.css?v=5">
+  <link rel="stylesheet" href="css/admin.css?v=5">
 </head>
 <body class="admin-body">
 
@@ -36,13 +37,14 @@
     </nav>
 
     <div class="admin-top-actions">
+      <button type="button" class="sound-toggle-btn" id="btn-sound-toggle" aria-label="Suono notifiche" aria-pressed="true" title="Suono notifica attivo"></button>
       <button type="button" class="notify-status-btn" id="btn-notify-toggle" title="Ricevi una notifica sul PC appena il sito pubblica le modifiche">
         <span class="notify-dot"></span>
-        <span class="notify-text">Notifiche PC</span>
+        <span class="notify-text">Notifiche</span>
       </button>
-      <button type="button" class="gh-status-btn" id="btn-gh-config" title="Stato connessione pubblicazione">
+      <button type="button" class="gh-status-btn" id="btn-gh-config" title="Stato connessione Cloudflare R2 e spazio usato">
         <span class="gh-dot" id="gh-dot"></span>
-        <span id="gh-status-text">GitHub</span>
+        <span id="gh-status-text">Cloudflare</span>
       </button>
       <a href="index.html?preview=1#archivio" target="_blank" class="btn-black adm-open-site-btn" title="Apre l'anteprima privata del sito">Apri Sito ↗</a>
     </div>
@@ -525,7 +527,7 @@
             <div class="adm-fold-body">
               <div class="dropzone" id="book-dropzone">
                 <div class="dropzone-title">Trascina qui il PDF del Book o Dossier</div>
-                <div class="dropzone-sub">Sfogliabile pagina per pagina (anche 100+ pagine e formati misti) · Per PDF &gt; 24 MB usa un link diretto</div>
+                <div class="dropzone-sub">Sfogliabile pagina per pagina (anche 100+ pagine e formati misti) · Upload diretto su Cloudflare R2 fino a 95 MB</div>
                 <input type="file" id="book-file-input" accept="application/pdf" multiple class="is-hidden">
               </div>
 
@@ -541,18 +543,21 @@
           <details class="adm-card adm-fold" id="panel-downloads">
             <summary class="adm-fold-summary">
               <div class="adm-card-title">
-                Materiali &amp; Download
+                Materiali &amp; Download (OneDrive)
                 <span class="tab-pill-count" id="downloads-count-pill">0</span>
               </div>
-              <span class="adm-fold-meta">PDF · CAD · Drive <span class="adm-fold-chev" aria-hidden="true">▾</span></span>
+              <span class="adm-fold-meta">OneDrive · CAD · ZIP <span class="adm-fold-chev" aria-hidden="true">▾</span></span>
             </summary>
             <div class="adm-fold-body">
+              <div style="font-size:0.76rem;color:var(--muted);line-height:1.45;">
+                I file scaricabili pesanti (ZIP, modelli 3D, CAD, pacchetti progetto) vanno collegati con un <strong>link OneDrive</strong> per tenere leggeri sia GitHub che Cloudflare.
+              </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <label class="adm-btn" style="cursor:pointer;">
-                  Carica file
+                <button type="button" class="adm-btn is-primary" id="btn-add-dl-manual">+ Link OneDrive / Esterno</button>
+                <label class="adm-btn" style="cursor:pointer;" title="Carica un file direttamente su Cloudflare R2 (solo se piccolo)">
+                  Carica su R2
                   <input type="file" id="dl-file-input" multiple class="is-hidden">
                 </label>
-                <button type="button" class="adm-btn" id="btn-add-dl-manual">+ Link esterno / Drive</button>
               </div>
 
               <div id="dl-list" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -973,6 +978,7 @@
             <div class="adm-card-sub">Esperienza Book a pagina intera · PDF unico oppure pagine PNG / JPG</div>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="adm-btn is-sm is-danger" id="btn-pf-clear-all" title="Svuota PDF e pagine del Portfolio">Svuota</button>
             <button type="button" class="adm-btn is-sm" id="btn-pf-test-reader">Prova sfoglio ⤢</button>
             <button type="button" class="adm-btn is-primary" id="btn-save-portfolio">Pubblica Portfolio</button>
           </div>
@@ -1009,7 +1015,7 @@
         <div class="adm-card">
           <div class="adm-card-head">
             <div class="adm-card-title">Sorgente Elaborati (Risultato Visivo Identico)</div>
-            <span class="adm-card-sub">Alta Risoluzione</span>
+            <span class="adm-card-sub">Cloudflare R2 · Alta Risoluzione</span>
           </div>
 
           <div style="font-size:0.78rem;color:var(--muted);line-height:1.45;">
@@ -1027,12 +1033,12 @@
 
             <div class="dropzone" id="pf-pdf-dropzone">
               <div class="dropzone-title">Trascina qui il file PDF completo del tuo Portfolio</div>
-              <div class="dropzone-sub">Qualsiasi formato (A4, A3, orizzontale o misto) · La Pagina 1 diventa in automatico la copertina 3D · Max 24 MB su GitHub</div>
+              <div class="dropzone-sub">Qualsiasi formato (A4, A3, orizzontale o misto) · La Pagina 1 diventa la copertina 3D · Fino a 95 MB su Cloudflare R2</div>
               <input type="file" id="pf-pdf-file" accept="application/pdf" class="is-hidden">
             </div>
 
             <div class="adm-url-row">
-              <input type="text" class="adm-input" id="pf-pdf-url" name="giparc_pf_pdf_url_nf" autocomplete="new-password" data-lpignore="true" placeholder="Oppure incolla link diretto al PDF (utile per PDF oltre 24 MB)...">
+              <input type="text" class="adm-input" id="pf-pdf-url" name="giparc_pf_pdf_url_nf" autocomplete="new-password" data-lpignore="true" placeholder="Oppure incolla link diretto al PDF (es. OneDrive o URL esterno)...">
               <button type="button" class="adm-btn" id="btn-pf-set-pdf-url">Imposta link PDF</button>
             </div>
 
@@ -1145,31 +1151,39 @@
     </button>
   </nav>
 
-  <!-- MODAL CONFIGURAZIONE GITHUB -->
+  <!-- MODAL CONNESSIONE CLOUDFLARE R2 & SPAZIO ARCHIVIAZIONE -->
   <div class="adm-modal" id="gh-modal">
     <div class="adm-modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="font-size:1.05rem;">Connessione GitHub</strong>
+        <strong style="font-size:1.05rem;">Connessione Cloudflare R2</strong>
         <button type="button" class="adm-btn is-sm" id="btn-close-gh">✕</button>
       </div>
-      <div class="field">
-        <label for="gh-token">Chiave di pubblicazione GitHub (ghp_... / github_pat_...)</label>
-        <input type="password" class="adm-input" id="gh-token" name="giparc_gh_pat_isolated" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Incolla il tuo token GitHub">
+      <div style="font-size:0.78rem;color:var(--muted);line-height:1.45;">
+        Media, testi, Portfolio e Pin Mappamondo si salvano direttamente sul tuo spazio <strong>Cloudflare R2</strong> (10 GB gratuiti, pubblicazione istantanea in 1–2 secondi).
       </div>
       <div class="field">
-        <label for="gh-repo">Repository</label>
-        <input type="text" class="adm-input" id="gh-repo" name="giparc_gh_repo_nf" autocomplete="new-password" data-lpignore="true" value="parravicinigiacomo-code.github.io">
+        <label for="cf-admin-key">Chiave segreta Studio Admin</label>
+        <input type="password" class="adm-input" id="cf-admin-key" name="giparc_cf_key_isolated" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Incolla la tua chiave Studio Admin (giparc-...)">
       </div>
-      <div class="field-grid-2">
-        <div class="field">
-          <label for="gh-owner">Utente GitHub</label>
-          <input type="text" class="adm-input" id="gh-owner" name="giparc_gh_owner_nf" autocomplete="new-password" data-lpignore="true" value="parravicinigiacomo-code">
+      <div class="field">
+        <label for="cf-api-url">Server Cloudflare R2</label>
+        <input type="text" class="adm-input" id="cf-api-url" name="giparc_cf_url_nf" autocomplete="new-password" data-lpignore="true" value="https://media.giacomoparravicini.com">
+      </div>
+
+      <div class="r2-storage-box">
+        <div class="r2-storage-head">
+          <strong>Spazio usato su Cloudflare R2</strong>
+          <span id="r2-storage-label" style="font-family:'IBM Plex Mono',monospace;font-size:0.73rem;">— / 10 GB</span>
         </div>
-        <div class="field">
-          <label for="gh-branch">Branch</label>
-          <input type="text" class="adm-input" id="gh-branch" name="giparc_gh_branch_nf" autocomplete="new-password" data-lpignore="true" value="main">
+        <div class="r2-storage-track">
+          <div class="r2-storage-fill" id="r2-storage-fill"></div>
+        </div>
+        <div class="r2-storage-foot">
+          <span class="adm-card-sub" id="r2-storage-meta">Inserisci la chiave e testa per vedere lo spazio usato</span>
+          <button type="button" class="adm-btn is-sm" id="btn-r2-cleanup" title="Rimuove da R2 eventuali file non collegati a nessun post">Pulisci file orfani</button>
         </div>
       </div>
+
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
         <button type="button" class="adm-btn" id="btn-test-gh">Testa connessione</button>
         <button type="button" class="adm-btn is-primary" id="btn-save-gh">Salva</button>
@@ -1177,27 +1191,39 @@
     </div>
   </div>
 
+  <!-- BARRA PROGRESSO UPLOAD PARALLELO CLOUDFLARE R2 -->
+  <div class="admin-upload-bar" id="admin-upload-bar" role="status" aria-live="polite">
+    <div class="admin-upload-text" id="admin-upload-text">Invio su Cloudflare R2...</div>
+    <div class="admin-upload-track">
+      <div class="admin-upload-fill" id="admin-upload-fill"></div>
+    </div>
+  </div>
+
   <div class="admin-toast" id="admin-toast"></div>
 
-  <!-- Libreria EXIF + Database + Brand + Cantiere + Geko + Media + Portfolio + Select Custom + Moduli Admin -->
+  <!-- Libreria EXIF + Database Live da Cloudflare R2 + Brand + Cantiere + Geko + Media + Portfolio + Select Custom + Moduli Admin -->
   <script src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
-  <script src="data/archivio.js?v=4"></script>
-  <script src="data/viaggi.js?v=4"></script>
-  <script src="js/brand.js?v=4"></script>
-  <script src="js/cantiere.js?v=4"></script>
-  <script src="js/geko.js?v=4"></script>
-  <script src="js/media-viewers.js?v=4"></script>
-  <script src="js/portfolio-book.js?v=4"></script>
-  <script src="js/custom-select.js?v=4"></script>
-  <script src="js/animations.js?v=4"></script>
-  <script src="js/admin/admin-core.js?v=4"></script>
-  <script src="js/admin/admin-editor.js?v=4"></script>
-  <script src="js/admin/admin-preview.js?v=4"></script>
-  <script src="js/admin/admin-taxonomy.js?v=4"></script>
-  <script src="js/admin/admin-geko.js?v=4"></script>
-  <script src="js/admin/admin-media.js?v=4"></script>
-  <script src="js/admin/admin-portfolio.js?v=4"></script>
-  <script src="js/admin/admin-notify.js?v=4"></script>
-  <script src="js/admin/admin-ui.js?v=4"></script>
+  <script src="https://media.giacomoparravicini.com/data/archivio.js"></script>
+  <script src="https://media.giacomoparravicini.com/data/viaggi.js"></script>
+  <script>
+    if (typeof ARCHIVIO === "undefined") { document.write('<scr' + 'ipt src="data/archivio.js?v=5"><\/scr' + 'ipt>'); }
+    if (typeof VIAGGI_PINS === "undefined") { document.write('<scr' + 'ipt src="data/viaggi.js?v=5"><\/scr' + 'ipt>'); }
+  </script>
+  <script src="js/brand.js?v=5"></script>
+  <script src="js/cantiere.js?v=5"></script>
+  <script src="js/geko.js?v=5"></script>
+  <script src="js/media-viewers.js?v=5"></script>
+  <script src="js/portfolio-book.js?v=5"></script>
+  <script src="js/custom-select.js?v=5"></script>
+  <script src="js/animations.js?v=5"></script>
+  <script src="js/admin/admin-core.js?v=5"></script>
+  <script src="js/admin/admin-editor.js?v=5"></script>
+  <script src="js/admin/admin-preview.js?v=5"></script>
+  <script src="js/admin/admin-taxonomy.js?v=5"></script>
+  <script src="js/admin/admin-geko.js?v=5"></script>
+  <script src="js/admin/admin-media.js?v=5"></script>
+  <script src="js/admin/admin-portfolio.js?v=5"></script>
+  <script src="js/admin/admin-notify.js?v=5"></script>
+  <script src="js/admin/admin-ui.js?v=5"></script>
 </body>
 </html>

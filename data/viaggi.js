@@ -1,4 +1,4 @@
-// Pin Mappamondo 3D generati da GIP-ARC Studio Admin
+// Fallback locale (i pin live sono serviti da Cloudflare R2: https://media.giacomoparravicini.com/data/viaggi.js)
 var VIAGGI_PINS = [
   {
     "viaggio": "Brugge",
@@ -8,7 +8,7 @@ var VIAGGI_PINS = [
     "lat": 51.20832,
     "lng": 3.22471,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_115522-wryo.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_115522-wryo.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -19,7 +19,7 @@ var VIAGGI_PINS = [
     "lat": 51.2088,
     "lng": 3.22461,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_115839-9hb2.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_115839-9hb2.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -30,7 +30,7 @@ var VIAGGI_PINS = [
     "lat": 51.2088,
     "lng": 3.22461,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_115856-2456.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_115856-2456.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -41,7 +41,7 @@ var VIAGGI_PINS = [
     "lat": 51.2088,
     "lng": 3.22461,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_115901-ski1.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_115901-ski1.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -52,7 +52,7 @@ var VIAGGI_PINS = [
     "lat": 51.20875,
     "lng": 3.22458,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_115922-gfk9.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_115922-gfk9.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -63,7 +63,7 @@ var VIAGGI_PINS = [
     "lat": 51.20878,
     "lng": 3.22529,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_121540-oaqr.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_121540-oaqr.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -74,7 +74,7 @@ var VIAGGI_PINS = [
     "lat": 51.21207,
     "lng": 3.22798,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_151738-h3h6.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_151738-h3h6.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -85,7 +85,7 @@ var VIAGGI_PINS = [
     "lat": 51.20853,
     "lng": 3.22654,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_161810-v7cl.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_161810-v7cl.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -96,7 +96,7 @@ var VIAGGI_PINS = [
     "lat": 51.20853,
     "lng": 3.22654,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_161833-5ul4.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_161833-5ul4.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -107,7 +107,7 @@ var VIAGGI_PINS = [
     "lat": 51.20854,
     "lng": 3.22707,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_161902-tlep.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_161902-tlep.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -118,7 +118,7 @@ var VIAGGI_PINS = [
     "lat": 51.20498,
     "lng": 3.22529,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_170504-mnj7.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_170504-mnj7.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -129,7 +129,7 @@ var VIAGGI_PINS = [
     "lat": 51.20417,
     "lng": 3.22431,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_171222-rqgn.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_171222-rqgn.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -140,7 +140,7 @@ var VIAGGI_PINS = [
     "lat": 51.19953,
     "lng": 3.22665,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_185007-fusv.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_185007-fusv.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -151,7 +151,7 @@ var VIAGGI_PINS = [
     "lat": 51.19941,
     "lng": 3.22459,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_185536-adxu.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_185536-adxu.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -162,7 +162,7 @@ var VIAGGI_PINS = [
     "lat": 51.20855,
     "lng": 3.22677,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img-20260920-wa0205-zc4n.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img-20260920-wa0205-zc4n.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -173,7 +173,7 @@ var VIAGGI_PINS = [
     "lat": 51.20443,
     "lng": 3.22321,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_111936-9soh.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_111936-9soh.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -184,7 +184,7 @@ var VIAGGI_PINS = [
     "lat": 51.20441,
     "lng": 3.22328,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_112128-qb1x.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_112128-qb1x.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -195,7 +195,7 @@ var VIAGGI_PINS = [
     "lat": 51.20416,
     "lng": 3.22357,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_112140-6cx6.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_112140-6cx6.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -206,7 +206,7 @@ var VIAGGI_PINS = [
     "lat": 51.20443,
     "lng": 3.2232,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_112217-6g3q.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_112217-6g3q.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -217,7 +217,7 @@ var VIAGGI_PINS = [
     "lat": 51.2052,
     "lng": 3.22404,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_112733-uqw0.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_112733-uqw0.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -228,7 +228,7 @@ var VIAGGI_PINS = [
     "lat": 51.2052,
     "lng": 3.22404,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_112741-099m.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_112741-099m.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -239,7 +239,7 @@ var VIAGGI_PINS = [
     "lat": 51.20634,
     "lng": 3.22657,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_113524-s0lv.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_113524-s0lv.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -250,7 +250,7 @@ var VIAGGI_PINS = [
     "lat": 51.20696,
     "lng": 3.22712,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_114159-yjpd.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_114159-yjpd.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -261,7 +261,7 @@ var VIAGGI_PINS = [
     "lat": 51.20696,
     "lng": 3.22712,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_114212-mwp6.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_114212-mwp6.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -272,7 +272,7 @@ var VIAGGI_PINS = [
     "lat": 51.20828,
     "lng": 3.22464,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_115442-m38i.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_115442-m38i.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -283,7 +283,7 @@ var VIAGGI_PINS = [
     "lat": 51.20828,
     "lng": 3.22464,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_115449-1iwz.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_115449-1iwz.jpg",
     "linkArchivio": "#item/brugge-3o09"
   },
   {
@@ -294,305 +294,8 @@ var VIAGGI_PINS = [
     "lat": 51.20828,
     "lng": 3.22464,
     "colore": "grigio",
-    "img": "img/posts/brugge-3o09/img_20260920_115457-k27r.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/brugge-3o09/img_20260920_115457-k27r.jpg",
     "linkArchivio": "#item/brugge-3o09"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20443,
-    "lng": 3.22321,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_111936-26bo.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20441,
-    "lng": 3.22328,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_112128-2a0j.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20416,
-    "lng": 3.22357,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_112140-f0pi.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20443,
-    "lng": 3.2232,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_112217-2wxc.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.2052,
-    "lng": 3.22404,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_112733-d17h.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.2052,
-    "lng": 3.22404,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_112741-c2xf.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20634,
-    "lng": 3.22657,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_113524-iiyz.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20696,
-    "lng": 3.22712,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_114159-inx6.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20696,
-    "lng": 3.22712,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_114212-9tmy.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20828,
-    "lng": 3.22464,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_115442-1k2y.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20828,
-    "lng": 3.22464,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_115449-n3lx.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20828,
-    "lng": 3.22464,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_115457-kxfy.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20832,
-    "lng": 3.22471,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_115522-6vsw.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.2088,
-    "lng": 3.22461,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_115839-podc.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.2088,
-    "lng": 3.22461,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_115856-d85w.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.2088,
-    "lng": 3.22461,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_115901-8agj.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20875,
-    "lng": 3.22458,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_115922-vv5s.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20878,
-    "lng": 3.22529,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_121540-k8kr.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.21207,
-    "lng": 3.22798,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_151738-m8n3.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20853,
-    "lng": 3.22654,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_161810-6hpr.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20853,
-    "lng": 3.22654,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_161833-m29o.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20854,
-    "lng": 3.22707,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_161902-3nxa.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20498,
-    "lng": 3.22529,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_170504-zrfn.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20417,
-    "lng": 3.22431,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_171222-55jm.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.19953,
-    "lng": 3.22665,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_185007-rp9v.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.19941,
-    "lng": 3.22459,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img_20260920_185536-6pg0.jpg",
-    "linkArchivio": "#item/brugge-17uk"
-  },
-  {
-    "viaggio": "Brugge",
-    "citta": "Brugge",
-    "caption": "in compagnia",
-    "data": "09.2026",
-    "lat": 51.20855,
-    "lng": 3.22677,
-    "colore": "rosso",
-    "img": "img/posts/brugge-17uk/img-20260920-wa0205-32i9.jpg",
-    "linkArchivio": "#item/brugge-17uk"
   },
   {
     "viaggio": "Amsterdam",
@@ -602,7 +305,7 @@ var VIAGGI_PINS = [
     "lat": 52.37474,
     "lng": 4.90333,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261120_120249-r92w.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261120_120249-r92w.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -613,7 +316,7 @@ var VIAGGI_PINS = [
     "lat": 52.37481,
     "lng": 4.89755,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261120_150339-14qn.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261120_150339-14qn.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -624,7 +327,7 @@ var VIAGGI_PINS = [
     "lat": 52.38388,
     "lng": 4.89512,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261122_124240-rdo8.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261122_124240-rdo8.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -635,7 +338,7 @@ var VIAGGI_PINS = [
     "lat": 52.38079,
     "lng": 4.89641,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261120_152330-gbzd.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261120_152330-gbzd.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -646,7 +349,7 @@ var VIAGGI_PINS = [
     "lat": 52.38358,
     "lng": 4.90207,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261120_152902-8htl.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261120_152902-8htl.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -657,7 +360,7 @@ var VIAGGI_PINS = [
     "lat": 52.38379,
     "lng": 4.90188,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261120_152927-2wju.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261120_152927-2wju.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -668,7 +371,7 @@ var VIAGGI_PINS = [
     "lat": 52.38421,
     "lng": 4.90201,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261120_153102-zz3e.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261120_153102-zz3e.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -679,7 +382,7 @@ var VIAGGI_PINS = [
     "lat": 52.38456,
     "lng": 4.90041,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261120_153332-tbem.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261120_153332-tbem.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -690,7 +393,7 @@ var VIAGGI_PINS = [
     "lat": 52.38431,
     "lng": 4.90211,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261120_153516-iroj.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261120_153516-iroj.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -701,7 +404,7 @@ var VIAGGI_PINS = [
     "lat": 52.38737,
     "lng": 4.90383,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261120_154354-qx5n.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261120_154354-qx5n.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -712,7 +415,7 @@ var VIAGGI_PINS = [
     "lat": 52.38737,
     "lng": 4.90383,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261120_154427-p3ka.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261120_154427-p3ka.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -723,7 +426,7 @@ var VIAGGI_PINS = [
     "lat": 52.37391,
     "lng": 4.89862,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_104253-nyl5.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_104253-nyl5.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -734,7 +437,7 @@ var VIAGGI_PINS = [
     "lat": 52.37082,
     "lng": 4.90062,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_105029-37ga.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_105029-37ga.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -745,7 +448,7 @@ var VIAGGI_PINS = [
     "lat": 52.37136,
     "lng": 4.91257,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_110846-u7tc.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_110846-u7tc.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -756,7 +459,7 @@ var VIAGGI_PINS = [
     "lat": 52.37443,
     "lng": 4.91212,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_111610-kkta.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_111610-kkta.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -767,7 +470,7 @@ var VIAGGI_PINS = [
     "lat": 52.37443,
     "lng": 4.91212,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_111619-hakk.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_111619-hakk.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -778,7 +481,7 @@ var VIAGGI_PINS = [
     "lat": 52.37363,
     "lng": 4.91252,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_112252-9cbw.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_112252-9cbw.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -789,7 +492,7 @@ var VIAGGI_PINS = [
     "lat": 52.37363,
     "lng": 4.91252,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_112306-zddi.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_112306-zddi.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -800,7 +503,7 @@ var VIAGGI_PINS = [
     "lat": 52.37488,
     "lng": 4.91164,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_112815-xwcu.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_112815-xwcu.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -811,7 +514,7 @@ var VIAGGI_PINS = [
     "lat": 52.37633,
     "lng": 4.91099,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_113115-baue.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_113115-baue.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -822,7 +525,7 @@ var VIAGGI_PINS = [
     "lat": 52.37474,
     "lng": 4.90333,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_113128-bltu.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_113128-bltu.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -833,7 +536,7 @@ var VIAGGI_PINS = [
     "lat": 52.37752,
     "lng": 4.91159,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_113640-g8ux.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_113640-g8ux.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -844,7 +547,7 @@ var VIAGGI_PINS = [
     "lat": 52.37752,
     "lng": 4.91159,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_113659-yaat.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_113659-yaat.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -855,7 +558,7 @@ var VIAGGI_PINS = [
     "lat": 52.3775,
     "lng": 4.91389,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_114140-tvdd.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_114140-tvdd.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -866,7 +569,7 @@ var VIAGGI_PINS = [
     "lat": 52.37813,
     "lng": 4.91306,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_114859-r5np.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_114859-r5np.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -877,7 +580,7 @@ var VIAGGI_PINS = [
     "lat": 52.37815,
     "lng": 4.91305,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_114933-ri15.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_114933-ri15.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -888,7 +591,7 @@ var VIAGGI_PINS = [
     "lat": 52.37828,
     "lng": 4.91281,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_115022-6aww.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_115022-6aww.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -899,7 +602,7 @@ var VIAGGI_PINS = [
     "lat": 52.37825,
     "lng": 4.91279,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_115133-qye3.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_115133-qye3.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -910,7 +613,7 @@ var VIAGGI_PINS = [
     "lat": 52.37825,
     "lng": 4.91279,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_115135-aaqn.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_115135-aaqn.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -921,7 +624,7 @@ var VIAGGI_PINS = [
     "lat": 52.37825,
     "lng": 4.91279,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_115143-907q.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_115143-907q.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -932,7 +635,7 @@ var VIAGGI_PINS = [
     "lat": 52.37814,
     "lng": 4.91243,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_115334-yxaj.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_115334-yxaj.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -943,7 +646,7 @@ var VIAGGI_PINS = [
     "lat": 52.36365,
     "lng": 4.98179,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_122021-izme.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_122021-izme.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -954,7 +657,7 @@ var VIAGGI_PINS = [
     "lat": 52.36412,
     "lng": 4.98144,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_122135-ipuq.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_122135-ipuq.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -965,7 +668,7 @@ var VIAGGI_PINS = [
     "lat": 52.36427,
     "lng": 4.98112,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_122301-dpbu.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_122301-dpbu.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -976,7 +679,7 @@ var VIAGGI_PINS = [
     "lat": 52.36504,
     "lng": 4.98251,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_122657-i51z.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_122657-i51z.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -987,7 +690,7 @@ var VIAGGI_PINS = [
     "lat": 52.36555,
     "lng": 4.9819,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_125118-8t23.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_125118-8t23.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -998,7 +701,7 @@ var VIAGGI_PINS = [
     "lat": 52.36515,
     "lng": 4.98097,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_125434-bonh.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_125434-bonh.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1009,7 +712,7 @@ var VIAGGI_PINS = [
     "lat": 52.34101,
     "lng": 4.88843,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_162829-2k89.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_162829-2k89.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1020,7 +723,7 @@ var VIAGGI_PINS = [
     "lat": 52.34086,
     "lng": 4.8904,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_163125-o0r8.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_163125-o0r8.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1031,7 +734,7 @@ var VIAGGI_PINS = [
     "lat": 52.3393,
     "lng": 4.89197,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_163355-uf5n.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_163355-uf5n.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1042,7 +745,7 @@ var VIAGGI_PINS = [
     "lat": 52.33647,
     "lng": 4.88881,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_164145-mhfb.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_164145-mhfb.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1053,7 +756,7 @@ var VIAGGI_PINS = [
     "lat": 52.33613,
     "lng": 4.88448,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_165022_1-p3ur.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_165022_1-p3ur.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1064,7 +767,7 @@ var VIAGGI_PINS = [
     "lat": 52.33579,
     "lng": 4.88025,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_170129-l89w.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_170129-l89w.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1075,7 +778,7 @@ var VIAGGI_PINS = [
     "lat": 52.33581,
     "lng": 4.88241,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_170953-bo88.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_170953-bo88.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1086,7 +789,7 @@ var VIAGGI_PINS = [
     "lat": 52.33524,
     "lng": 4.88082,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_171307-3pub.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_171307-3pub.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1097,7 +800,7 @@ var VIAGGI_PINS = [
     "lat": 52.33494,
     "lng": 4.87919,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_171427-4nma.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_171427-4nma.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1108,7 +811,7 @@ var VIAGGI_PINS = [
     "lat": 52.33536,
     "lng": 4.87804,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_171722-kabu.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_171722-kabu.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1119,7 +822,7 @@ var VIAGGI_PINS = [
     "lat": 52.33802,
     "lng": 4.87125,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261121_173310-34vb.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261121_173310-34vb.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1130,7 +833,7 @@ var VIAGGI_PINS = [
     "lat": 52.37956,
     "lng": 4.90116,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261122_111739-6f5s.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261122_111739-6f5s.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1141,7 +844,7 @@ var VIAGGI_PINS = [
     "lat": 52.39381,
     "lng": 4.88625,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261122_113454-sj9l.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261122_113454-sj9l.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1152,7 +855,7 @@ var VIAGGI_PINS = [
     "lat": 52.39381,
     "lng": 4.88625,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261122_113459-8uyl.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261122_113459-8uyl.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1163,7 +866,7 @@ var VIAGGI_PINS = [
     "lat": 52.3924,
     "lng": 4.88624,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261122_113756-d652.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261122_113756-d652.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1174,7 +877,7 @@ var VIAGGI_PINS = [
     "lat": 52.39169,
     "lng": 4.89061,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261122_115046-ajnq.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261122_115046-ajnq.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1185,7 +888,7 @@ var VIAGGI_PINS = [
     "lat": 52.39179,
     "lng": 4.89059,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261122_115130-17rf.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261122_115130-17rf.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1196,7 +899,7 @@ var VIAGGI_PINS = [
     "lat": 52.39257,
     "lng": 4.89063,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261122_115426-vfz9.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261122_115426-vfz9.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1207,7 +910,7 @@ var VIAGGI_PINS = [
     "lat": 52.39263,
     "lng": 4.89008,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261122_120411-zfjr.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261122_120411-zfjr.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1218,7 +921,7 @@ var VIAGGI_PINS = [
     "lat": 52.38392,
     "lng": 4.89491,
     "colore": "ottanio",
-    "img": "img/posts/amsterdam-rr8l/img_20261122_124203-uvv0.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/amsterdam-rr8l/img_20261122_124203-uvv0.jpg",
     "linkArchivio": "#item/amsterdam-rr8l"
   },
   {
@@ -1229,7 +932,7 @@ var VIAGGI_PINS = [
     "lat": 51.23076,
     "lng": 4.41439,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_144531-ozrd.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_144531-ozrd.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1240,7 +943,7 @@ var VIAGGI_PINS = [
     "lat": 51.23114,
     "lng": 4.41311,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_145444-6506.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_145444-6506.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1251,7 +954,7 @@ var VIAGGI_PINS = [
     "lat": 51.23114,
     "lng": 4.41311,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_145452-bp9k.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_145452-bp9k.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1262,7 +965,7 @@ var VIAGGI_PINS = [
     "lat": 51.24115,
     "lng": 4.40806,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_151639-rykx.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_151639-rykx.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1273,7 +976,7 @@ var VIAGGI_PINS = [
     "lat": 51.24048,
     "lng": 4.40744,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_151804-m97y.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_151804-m97y.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1284,7 +987,7 @@ var VIAGGI_PINS = [
     "lat": 51.24066,
     "lng": 4.40721,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_151947-957t.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_151947-957t.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1295,7 +998,7 @@ var VIAGGI_PINS = [
     "lat": 51.21887,
     "lng": 4.42115,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_170551-j1sl.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_170551-j1sl.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1306,7 +1009,7 @@ var VIAGGI_PINS = [
     "lat": 51.21814,
     "lng": 4.42134,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_170710-ywa4.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_170710-ywa4.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1317,7 +1020,7 @@ var VIAGGI_PINS = [
     "lat": 51.21776,
     "lng": 4.42094,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_170805-n2gq.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_170805-n2gq.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1328,7 +1031,7 @@ var VIAGGI_PINS = [
     "lat": 51.21666,
     "lng": 4.42106,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_092602-m7nw.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_092602-m7nw.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1339,7 +1042,7 @@ var VIAGGI_PINS = [
     "lat": 51.21659,
     "lng": 4.42073,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_092929-bz9c.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_092929-bz9c.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1350,7 +1053,7 @@ var VIAGGI_PINS = [
     "lat": 51.21659,
     "lng": 4.42073,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_092944-z7nn.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_092944-z7nn.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1361,7 +1064,7 @@ var VIAGGI_PINS = [
     "lat": 51.21664,
     "lng": 4.42111,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_093020-mxj5.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_093020-mxj5.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1372,7 +1075,7 @@ var VIAGGI_PINS = [
     "lat": 51.21646,
     "lng": 4.42108,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_093240-tf01.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_093240-tf01.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1383,7 +1086,7 @@ var VIAGGI_PINS = [
     "lat": 51.22109,
     "lng": 4.39973,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_112315-pdmc.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_112315-pdmc.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1394,7 +1097,7 @@ var VIAGGI_PINS = [
     "lat": 51.22265,
     "lng": 4.39751,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_113224-lchk.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_113224-lchk.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1405,7 +1108,7 @@ var VIAGGI_PINS = [
     "lat": 51.2276,
     "lng": 4.40808,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_133031-rmch.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_133031-rmch.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1416,7 +1119,7 @@ var VIAGGI_PINS = [
     "lat": 51.22797,
     "lng": 4.40712,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_134908-392f.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_134908-392f.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1427,7 +1130,7 @@ var VIAGGI_PINS = [
     "lat": 51.2281,
     "lng": 4.40588,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_135050-fgdi.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_135050-fgdi.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1438,7 +1141,7 @@ var VIAGGI_PINS = [
     "lat": 51.22798,
     "lng": 4.40497,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_135210-jgs1.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_135210-jgs1.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1449,7 +1152,7 @@ var VIAGGI_PINS = [
     "lat": 51.22807,
     "lng": 4.40467,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_135349-6fnf.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_135349-6fnf.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1460,7 +1163,7 @@ var VIAGGI_PINS = [
     "lat": 51.22884,
     "lng": 4.40521,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_135501-1za7.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_135501-1za7.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1471,7 +1174,7 @@ var VIAGGI_PINS = [
     "lat": 51.22874,
     "lng": 4.40491,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_135757-w24l.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_135757-w24l.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1482,7 +1185,7 @@ var VIAGGI_PINS = [
     "lat": 51.22801,
     "lng": 4.40481,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_135849-4t2q.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_135849-4t2q.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1493,7 +1196,7 @@ var VIAGGI_PINS = [
     "lat": 51.22888,
     "lng": 4.40464,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_135937-jkb6.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_135937-jkb6.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1504,7 +1207,7 @@ var VIAGGI_PINS = [
     "lat": 51.22883,
     "lng": 4.40504,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_140652-ec64.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_140652-ec64.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1515,7 +1218,7 @@ var VIAGGI_PINS = [
     "lat": 51.22883,
     "lng": 4.40495,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_140722-fcc0.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_140722-fcc0.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1526,7 +1229,7 @@ var VIAGGI_PINS = [
     "lat": 51.22883,
     "lng": 4.40495,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_140729-umh4.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_140729-umh4.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1537,7 +1240,7 @@ var VIAGGI_PINS = [
     "lat": 51.22883,
     "lng": 4.40495,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_140736-a5lk.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_140736-a5lk.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1548,7 +1251,7 @@ var VIAGGI_PINS = [
     "lat": 51.22879,
     "lng": 4.40471,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_141226-2l3j.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_141226-2l3j.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1559,7 +1262,7 @@ var VIAGGI_PINS = [
     "lat": 51.22879,
     "lng": 4.40471,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_141231-qf6c.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_141231-qf6c.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1570,7 +1273,7 @@ var VIAGGI_PINS = [
     "lat": 51.23028,
     "lng": 4.41299,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_143929-avcs.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_143929-avcs.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   },
   {
@@ -1581,7 +1284,7 @@ var VIAGGI_PINS = [
     "lat": 51.23076,
     "lng": 4.41439,
     "colore": "rosso",
-    "img": "img/posts/anversa-kfh9/img_20261111_144529-2ivb.jpg",
+    "img": "https://media.giacomoparravicini.com/media/posts/anversa-kfh9/img_20261111_144529-2ivb.jpg",
     "linkArchivio": "#item/anversa-kfh9"
   }
 ];

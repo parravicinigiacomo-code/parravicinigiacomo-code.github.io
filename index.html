@@ -6,7 +6,8 @@
   <title>GIP-ARC | Giacomo Parravicini</title>
   <meta name="description" content="GIP-ARC (GIPARC) è l'archivio digitale di Giacomo Parravicini: progetti di architettura, viaggi, making, coding, portfolio e mappamondo interattivo 3D/2D.">
   <meta name="author" content="Giacomo Parravicini">
-  <link rel="canonical" href="https://parravicinigiacomo-code.github.io/">
+  <link rel="canonical" href="https://giacomoparravicini.com/">
+  <link rel="preconnect" href="https://media.giacomoparravicini.com" crossorigin>
 
   <!-- Favicon & Aggancio Logo futuro (sostituire i file in assets/brand/) -->
   <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
@@ -19,7 +20,7 @@
   <meta property="og:site_name" content="GIP-ARC">
   <meta property="og:title" content="GIP-ARC — Giacomo Parravicini">
   <meta property="og:description" content="Archivio di architettura, progetti, viaggi, making e coding di Giacomo Parravicini.">
-  <meta property="og:url" content="https://parravicinigiacomo-code.github.io/">
+  <meta property="og:url" content="https://giacomoparravicini.com/">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="GIP-ARC — Giacomo Parravicini">
   <meta name="twitter:description" content="Archivio di architettura, progetti, viaggi, making e coding di Giacomo Parravicini.">
@@ -31,35 +32,35 @@
       "@graph": [
         {
           "@type": "WebSite",
-          "@id": "https://parravicinigiacomo-code.github.io/#website",
-          "url": "https://parravicinigiacomo-code.github.io/",
+          "@id": "https://giacomoparravicini.com/#website",
+          "url": "https://giacomoparravicini.com/",
           "name": "GIP-ARC",
           "alternateName": ["GIPARC", "GIP-ARC — Archive & Playground"],
           "description": "Archivio di architettura, progetti, viaggi, making e coding di Giacomo Parravicini.",
-          "image": "https://parravicinigiacomo-code.github.io/assets/brand/favicon.png",
+          "image": "https://giacomoparravicini.com/assets/brand/favicon.png",
           "inLanguage": "it-IT",
           "publisher": {
-            "@id": "https://parravicinigiacomo-code.github.io/#person"
+            "@id": "https://giacomoparravicini.com/#person"
           }
         },
         {
           "@type": "Person",
-          "@id": "https://parravicinigiacomo-code.github.io/#person",
+          "@id": "https://giacomoparravicini.com/#person",
           "name": "Giacomo Parravicini",
-          "url": "https://parravicinigiacomo-code.github.io/",
-          "image": "https://parravicinigiacomo-code.github.io/assets/brand/favicon.png"
+          "url": "https://giacomoparravicini.com/",
+          "image": "https://giacomoparravicini.com/assets/brand/favicon.png"
         }
       ]
     }
   </script>
 
-  <link rel="stylesheet" href="css/styles.css?v=4">
-  <link rel="stylesheet" href="css/animations.css?v=4">
-  <link rel="stylesheet" href="css/cantiere.css?v=4">
-  <link rel="stylesheet" href="css/geko.css?v=4">
-  <link rel="stylesheet" href="css/media-viewers.css?v=4">
-  <link rel="stylesheet" href="css/portfolio-book.css?v=4">
-  <link rel="stylesheet" href="css/custom-select.css?v=4">
+  <link rel="stylesheet" href="css/styles.css?v=5">
+  <link rel="stylesheet" href="css/animations.css?v=5">
+  <link rel="stylesheet" href="css/cantiere.css?v=5">
+  <link rel="stylesheet" href="css/geko.css?v=5">
+  <link rel="stylesheet" href="css/media-viewers.css?v=5">
+  <link rel="stylesheet" href="css/portfolio-book.css?v=5">
+  <link rel="stylesheet" href="css/custom-select.css?v=5">
 </head>
 <body>
   <h1 class="sr-only">GIP-ARC — Archivio di Architettura e Progetti di Giacomo Parravicini</h1>
@@ -125,16 +126,17 @@
     <button class="lb-next" id="lb-next" aria-label="Successiva">→</button>
   </div>
 
-  <!-- Database + Brand + Cantiere + Geko + Media Viewers + Portfolio Book + Select Custom + Animazioni + Traduttore + Motore Sito -->
-  <script src="data/archivio.js?v=4"></script>
-  <script src="js/brand.js?v=4"></script>
-  <script src="js/cantiere.js?v=4"></script>
-  <script src="js/geko.js?v=4"></script>
-  <script src="js/media-viewers.js?v=4"></script>
-  <script src="js/portfolio-book.js?v=4"></script>
-  <script src="js/custom-select.js?v=4"></script>
-  <script src="js/animations.js?v=4"></script>
-  <script src="js/translate.js?v=4"></script>
-  <script src="js/site.js?v=4"></script>
+  <!-- Database Live da Cloudflare R2 + Brand + Cantiere + Geko + Media Viewers + Portfolio Book + Select Custom + Animazioni + Traduttore + Motore Sito -->
+  <script src="https://media.giacomoparravicini.com/data/archivio.js"></script>
+  <script>if (typeof ARCHIVIO === "undefined") { document.write('<scr' + 'ipt src="data/archivio.js?v=5"><\/scr' + 'ipt>'); }</script>
+  <script src="js/brand.js?v=5"></script>
+  <script src="js/cantiere.js?v=5"></script>
+  <script src="js/geko.js?v=5"></script>
+  <script src="js/media-viewers.js?v=5"></script>
+  <script src="js/portfolio-book.js?v=5"></script>
+  <script src="js/custom-select.js?v=5"></script>
+  <script src="js/animations.js?v=5"></script>
+  <script src="js/translate.js?v=5"></script>
+  <script src="js/site.js?v=5"></script>
 </body>
 </html>

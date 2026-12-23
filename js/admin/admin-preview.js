@@ -990,7 +990,9 @@
     const ctx = ensurePreviewIframe(vp);
     if (!ctx) return;
 
-    const pf = cfg.portfolio || {};
+    const pf = (global.AdminPortfolio && global.AdminPortfolio.getPreviewConfig)
+      ? global.AdminPortfolio.getPreviewConfig()
+      : (cfg.portfolio || {});
     const hasContent = global.GiparcPortfolio
       ? global.GiparcPortfolio.hasReadableContent(pf)
       : false;
