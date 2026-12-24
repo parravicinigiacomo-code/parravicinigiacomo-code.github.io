@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — GLOBE MAIN SCENE, CAMERA & CONTROLS (js/globe/globe-main.js)
+   GIP-ARC - GLOBE MAIN SCENE, CAMERA & CONTROLS (js/globe/globe-main.js)
    ========================================================================== */
 
 import * as THREE from "three";

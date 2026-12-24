@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — MOTORE ANIMAZIONI CINETICHE (VANILLA JS, ZERO DIPENDENZE)
+   GIP-ARC - MOTORE ANIMAZIONI CINETICHE (VANILLA JS, ZERO DIPENDENZE)
    Condiviso tra index.html e admin.html.
    ========================================================================== */
 
@@ -66,12 +66,12 @@
       group: "Segnale, Codice & Glitch",
       items: [
         { id: "scramble",        label: "Decodifica rumore (Scramble)" },
-        { id: "glitch-slice",    label: "Glitch — Bande orizzontali (Slice)" },
-        { id: "glitch-blocks",   label: "Glitch — Blocchi (Blocks)" },
-        { id: "glitch-skew",     label: "Glitch — Inclinazione (Skew)" },
-        { id: "glitch-ghost",    label: "Glitch — Eco fantasma (Ghost)" },
-        { id: "glitch-weight",   label: "Glitch — Spessore lettere (Weight)" },
-        { id: "glitch-scanline", label: "Glitch — Scanline verticale" }
+        { id: "glitch-slice",    label: "Glitch - Bande orizzontali (Slice)" },
+        { id: "glitch-blocks",   label: "Glitch - Blocchi (Blocks)" },
+        { id: "glitch-skew",     label: "Glitch - Inclinazione (Skew)" },
+        { id: "glitch-ghost",    label: "Glitch - Eco fantasma (Ghost)" },
+        { id: "glitch-weight",   label: "Glitch - Spessore lettere (Weight)" },
+        { id: "glitch-scanline", label: "Glitch - Scanline verticale" }
       ]
     }
   ];

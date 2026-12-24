@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — ADMIN TAB DEDICATA PORTFOLIO BOOK (js/admin/admin-portfolio.js)
+   GIP-ARC - ADMIN TAB DEDICATA PORTFOLIO BOOK (js/admin/admin-portfolio.js)
    Gestisce caricamento PDF unico (fino a 95 MB) oppure Pagine Immagine ad
    altissima qualità su Cloudflare R2 in binario puro (zero Base64!),
    riordino pagine, test sfoglio e cancellazione fisica dei file rimossi.
@@ -268,7 +268,7 @@
     notify(true);
     Core.showToast(
       pf.pdfPagesCount > 0
-        ? `PDF pronto (${pf.pdfPagesCount} pagine) — premi Pubblica Portfolio!`
+        ? `PDF pronto (${pf.pdfPagesCount} pagine) - premi Pubblica Portfolio!`
         : "PDF pronto per la pubblicazione su Cloudflare R2",
       "ok"
     );
@@ -388,7 +388,7 @@
   function syncFromInputs() {
     const pf = ensurePf();
     if ($("pf-attivo")) pf.attivo = $("pf-attivo").checked;
-    if ($("pf-titolo")) pf.titolo = $("pf-titolo").value.trim() || "Portfolio — Architettura & Ingegneria";
+    if ($("pf-titolo")) pf.titolo = $("pf-titolo").value.trim() || "Portfolio - Architettura & Ingegneria";
     if ($("pf-anno")) pf.anno = $("pf-anno").value.trim() || "2026";
     if ($("pf-sottotitolo")) pf.sottotitolo = $("pf-sottotitolo").value.trim();
     if ($("pf-allow-download")) pf.allowDownload = $("pf-allow-download").checked;

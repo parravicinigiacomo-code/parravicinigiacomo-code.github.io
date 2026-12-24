@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — MOTORE PROCEDURALE GEKO NPC v2.1
+   GIP-ARC - MOTORE PROCEDURALE GEKO NPC v2.1
    Spina dorsale a 24 vertebre + cinematica inversa (IK) + trotto diagonale
    con piedi ancorati al suolo (stance/swing), vincolo anatomico anti-trascinamento,
    fase coda integrata (zero flicker), 3 polpastrelli tondi per zampa, lingua

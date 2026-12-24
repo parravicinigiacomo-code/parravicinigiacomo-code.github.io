@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — MOTORE PORTFOLIO BOOK SFOGLIABILE (js/portfolio-book.js)
+   GIP-ARC - MOTORE PORTFOLIO BOOK SFOGLIABILE (js/portfolio-book.js)
    Unifica sorgenti PDF (pdf.js ad alta risoluzione dinamica) e Pagine Immagine
    (PNG / JPG / WebP) in un'unica esperienza di Book cartaceo a pagina intera:
    frecce tastiera, swipe trackpad a 2 dita, swipe touch mobile, animazione
@@ -9,8 +9,8 @@
 (function (global) {
   "use strict";
 
-  const PDFJS_CDN_SCRIPT = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
-  const PDFJS_CDN_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  const PDFJS_CDN_SCRIPT = "assets/vendor/pdf.min.js";
+  const PDFJS_CDN_WORKER = "assets/vendor/pdf.worker.min.js";
   let pdfJsPromise = null;
 
   function esc(str) {
@@ -71,7 +71,7 @@
     const pdfUrl = String(raw.pdfUrl || "").trim();
     return {
       attivo,
-      titolo: String(raw.titolo || "").trim() || "Portfolio — Architettura & Ingegneria",
+      titolo: String(raw.titolo || "").trim() || "Portfolio - Architettura & Ingegneria",
       sottotitolo: String(raw.sottotitolo || "").trim() || "Selezione curata di progetti ed elaborati tecnici.",
       anno: String(raw.anno || "").trim() || "2026",
       sourceType,
@@ -505,7 +505,7 @@
       if (entry.kind === "image") {
         const img = document.createElement("img");
         img.src = entry.src;
-        img.alt = `${reader.pf.titolo} — Pagina ${clamped}`;
+        img.alt = `${reader.pf.titolo} - Pagina ${clamped}`;
         mountEl.appendChild(img);
       } else {
         const c = document.createElement("canvas");

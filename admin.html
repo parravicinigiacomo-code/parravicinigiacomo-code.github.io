@@ -10,18 +10,18 @@
   <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/brand/favicon.png">
 
-  <link rel="stylesheet" href="css/styles.css?v=5">
-  <link rel="stylesheet" href="css/animations.css?v=5">
-  <link rel="stylesheet" href="css/cantiere.css?v=5">
-  <link rel="stylesheet" href="css/geko.css?v=5">
-  <link rel="stylesheet" href="css/media-viewers.css?v=5">
-  <link rel="stylesheet" href="css/portfolio-book.css?v=5">
-  <link rel="stylesheet" href="css/custom-select.css?v=5">
-  <link rel="stylesheet" href="css/admin.css?v=5">
+  <link rel="stylesheet" href="css/styles.css?v=6">
+  <link rel="stylesheet" href="css/animations.css?v=6">
+  <link rel="stylesheet" href="css/cantiere.css?v=6">
+  <link rel="stylesheet" href="css/geko.css?v=6">
+  <link rel="stylesheet" href="css/media-viewers.css?v=6">
+  <link rel="stylesheet" href="css/portfolio-book.css?v=6">
+  <link rel="stylesheet" href="css/custom-select.css?v=6">
+  <link rel="stylesheet" href="css/admin.css?v=6">
 </head>
 <body class="admin-body">
 
-  <!-- TOPBAR (DESKTOP 5 TAB · MOBILE COMPATTA) -->
+  <!-- TOPBAR (DESKTOP 6 TAB · MOBILE COMPATTA) -->
   <header class="admin-topbar">
     <a href="index.html#archivio" class="admin-brand-wrap notranslate">
       <span id="admin-brand-logo" aria-label="GIP-ARC"></span>
@@ -29,11 +29,12 @@
     </a>
 
     <nav class="admin-tabs" aria-label="Sezioni Studio Admin">
+      <button class="admin-tab" data-tab="dashboard">Dashboard</button>
       <button class="admin-tab is-active" data-tab="editor">Editor Post</button>
       <button class="admin-tab" data-tab="posts">I miei post <span class="tab-pill-count" id="count-posts">0</span></button>
       <button class="admin-tab" data-tab="site">Sito</button>
       <button class="admin-tab" data-tab="portfolio">Portfolio</button>
-      <button class="admin-tab" data-tab="pins">Pin Mappamondo <span class="tab-pill-count" id="count-pins">0</span></button>
+      <button class="admin-tab" data-tab="pins">Pin Mappa <span class="tab-pill-count" id="count-pins">0</span></button>
     </nav>
 
     <div class="admin-top-actions">
@@ -70,7 +71,7 @@
         <div class="edit-context-banner is-hidden" id="edit-context-banner">
           <div style="min-width:0;">
             <div class="ecb-label">Stai modificando il post</div>
-            <div class="ecb-title" id="ecb-title">—</div>
+            <div class="ecb-title" id="ecb-title">-</div>
           </div>
           <button type="button" class="adm-btn is-sm" id="btn-cancel-edit">Annulla / Nuovo Post</button>
         </div>
@@ -183,7 +184,7 @@
               <!-- Progetti -->
               <div class="field" data-meta-cats="progetti">
                 <label for="p-committente">Corso / Committente</label>
-                <input type="text" class="adm-input" id="p-committente" name="giparc_post_client_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Es. ULB — Transformable Structures">
+                <input type="text" class="adm-input" id="p-committente" name="giparc_post_client_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Es. ULB · Transformable Structures">
               </div>
               <div class="field" data-meta-cats="progetti">
                 <label for="p-collaboratori">Collaboratori</label>
@@ -490,11 +491,11 @@
             </div>
           </details>
 
-          <!-- 5.4 TAVOLE TECNICHE (A3–A0 CON ZOOM & PAN · COLLASSABILE) -->
+          <!-- 5.4 TAVOLE TECNICHE (A3-A0 CON ZOOM & PAN · COLLASSABILE) -->
           <details class="adm-card adm-fold" id="fold-tavole">
             <summary class="adm-fold-summary">
               <div class="adm-card-title">
-                Tavole (A3–A0 · Zoom &amp; Pan)
+                Tavole (A3-A0 · Zoom &amp; Pan)
                 <span class="tab-pill-count" id="tavole-count-pill">0</span>
               </div>
               <span class="adm-fold-meta">JPG, PNG o PDF <span class="adm-fold-chev" aria-hidden="true">▾</span></span>
@@ -633,7 +634,7 @@
       <div class="posts-order-bar is-hidden" id="posts-order-bar">
         <div class="posts-order-msg">
           <span class="dirty-dot" aria-hidden="true"></span>
-          <span>Ordine modificato — pubblica per aggiornarlo sul sito</span>
+          <span>Ordine modificato: pubblica per aggiornarlo sul sito</span>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
           <button type="button" class="adm-btn is-sm" id="btn-cancel-order">Annulla</button>
@@ -699,7 +700,7 @@
 
             <div class="field">
               <label for="s-hero-eyebrow">Occhiello sopra il testo introduttivo</label>
-              <input type="text" class="adm-input" id="s-hero-eyebrow" name="giparc_site_eyebrow_nf" autocomplete="new-password" data-lpignore="true" placeholder="BY GIACOMO PARRAVICINI — ARCHIVE & PLAYGROUND">
+              <input type="text" class="adm-input" id="s-hero-eyebrow" name="giparc_site_eyebrow_nf" autocomplete="new-password" data-lpignore="true" placeholder="BY GIACOMO PARRAVICINI · ARCHIVE & PLAYGROUND">
             </div>
 
             <div class="field">
@@ -714,7 +715,7 @@
               </div>
               <div class="field">
                 <label for="s-footer-right">Footer destra</label>
-                <input type="text" class="adm-input" id="s-footer-right" name="giparc_footer_r_nf" autocomplete="new-password" data-lpignore="true" placeholder="GIP-ARC — Archive & Playground">
+                <input type="text" class="adm-input" id="s-footer-right" name="giparc_footer_r_nf" autocomplete="new-password" data-lpignore="true" placeholder="GIP-ARC · Archive & Playground">
               </div>
             </div>
 
@@ -780,10 +781,10 @@
               <div class="field">
                 <label for="s-feat-layout">Layout blocco</label>
                 <select class="adm-select" id="s-feat-layout">
-                  <option value="split-left">Split — Foto a sinistra</option>
-                  <option value="split-right">Split — Foto a destra</option>
-                  <option value="compact">Compatto — Allineato a sinistra</option>
-                  <option value="fullbleed">A tutto schermo — Foto piena</option>
+                  <option value="split-left">Split · Foto a sinistra</option>
+                  <option value="split-right">Split · Foto a destra</option>
+                  <option value="compact">Compatto · Fascia essenziale</option>
+                  <option value="fullbleed">A tutto schermo · Foto piena</option>
                 </select>
               </div>
               <div class="field">
@@ -998,7 +999,7 @@
           <div class="field-grid-2">
             <div class="field">
               <label for="pf-titolo">Titolo Book Portfolio</label>
-              <input type="text" class="adm-input" id="pf-titolo" name="giparc_pf_title_nf" autocomplete="new-password" data-lpignore="true" placeholder="Portfolio — Architettura & Ingegneria">
+              <input type="text" class="adm-input" id="pf-titolo" name="giparc_pf_title_nf" autocomplete="new-password" data-lpignore="true" placeholder="Portfolio · Architettura & Ingegneria">
             </div>
             <div class="field">
               <label for="pf-anno">Anno / Edizione</label>
@@ -1121,30 +1122,140 @@
     </div>
   </section>
 
+  <!-- ======================================================================
+       TAB 6: DASHBOARD GENERALE (DEPLOY LIVE, STATISTICHE GDPR & SISTEMA)
+       ====================================================================== -->
+  <section class="admin-view" id="view-dashboard">
+    <div class="page-container dash-container">
+      <div class="list-toolbar dash-head-bar">
+        <div>
+          <strong style="font-size:1.02rem;">Centro di Controllo · Dashboard</strong>
+          <div class="adm-card-sub">Stato pubblicazioni live, deploy GitHub Pages, visite GDPR senza cookie e registro attività</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button type="button" class="adm-btn" id="btn-dash-refresh">Aggiorna tutto</button>
+          <a href="https://giacomoparravicini.com/" target="_blank" rel="noopener" class="btn-black">Sito Pubblico ↗</a>
+        </div>
+      </div>
+
+      <!-- 1. BARRA DI AVANZAMENTO OPERAZIONE ATTIVA / ULTIMO STATO -->
+      <div class="adm-card dash-op-card" id="dash-op-card">
+        <div class="dash-op-top">
+          <div style="min-width:0;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="dash-status-pill is-online" id="dash-op-badge">Pronto · Sincronizzato</span>
+              <strong id="dash-op-title" style="font-size:0.92rem;">Nessun caricamento in coda: tutto sincronizzato</strong>
+            </div>
+            <div class="adm-card-sub" id="dash-op-detail" style="margin-top:4px;">Quando carichi foto, pubblichi, modifichi o elimini un contenuto vedrai qui l'avanzamento passo per passo fino alla messa online.</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+            <a href="https://giacomoparravicini.com/#archivio" target="_blank" rel="noopener" class="adm-btn is-sm is-hidden" id="dash-op-open-link">Vedi sul sito ↗</a>
+            <span class="dash-op-pct" id="dash-op-pct">100%</span>
+          </div>
+        </div>
+        <div class="dash-op-track">
+          <div class="dash-op-fill" id="dash-op-fill" style="width:100%;"></div>
+        </div>
+        <div class="dash-op-steps">
+          <span class="dash-step-pill is-done" data-dash-step="1">1. Preparazione</span>
+          <span class="dash-step-pill is-done" data-dash-step="2">2. Upload file</span>
+          <span class="dash-step-pill is-done" data-dash-step="3">3. Salvataggio</span>
+          <span class="dash-step-pill is-done" data-dash-step="4">4. Ufficialmente online</span>
+        </div>
+      </div>
+
+      <!-- 2. STATO PUBBLICAZIONE & DEPLOY LIVE (CLOUDFLARE R2 + GITHUB PAGES) -->
+      <div class="dash-deploy-grid">
+        <div class="adm-card dash-deploy-card">
+          <div class="adm-card-head">
+            <div class="adm-card-title">Contenuti, Foto &amp; Post (Cloudflare R2)</div>
+            <span class="dash-status-pill is-online" id="dash-r2-status-pill">Verifica...</span>
+          </div>
+          <div class="dash-deploy-desc">
+            Ogni creazione, modifica o eliminazione fatta dall'Admin va online istantaneamente su <strong>media.giacomoparravicini.com</strong> senza attese di build.
+          </div>
+          <div class="dash-deploy-foot">
+            <span class="adm-card-sub" id="dash-r2-updated-at">Controllo stato live...</span>
+            <button type="button" class="adm-btn is-sm" id="btn-dash-verify-r2">Verifica ora</button>
+          </div>
+        </div>
+
+        <div class="adm-card dash-deploy-card">
+          <div class="adm-card-head">
+            <div class="adm-card-title">Codice Sito &amp; Deploy GitHub Pages</div>
+            <span class="dash-status-pill is-online" id="dash-gh-status-pill">Verifica...</span>
+          </div>
+          <div class="dash-deploy-desc" id="dash-gh-commit">
+            Monitora in tempo reale le build del codice statico su GitHub Pages per <strong>giacomoparravicini.com</strong>.
+          </div>
+          <div class="dash-deploy-foot">
+            <span class="adm-card-sub" id="dash-gh-updated-at">Controllo ultimo deploy...</span>
+            <button type="button" class="adm-btn is-sm" id="btn-dash-verify-gh">Controlla deploy</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. STATISTICHE VISITE SITO (100% GDPR · ZERO COOKIE) -->
+      <div class="adm-card">
+        <div class="adm-card-head">
+          <div>
+            <div class="adm-card-title">Statistiche &amp; Traffico Sito</div>
+            <div class="adm-card-sub">Conteggio proprietario su Cloudflare R2 · 100% conforme GDPR (zero cookie, zero IP salvati)</div>
+          </div>
+          <span class="tab-pill-count" style="padding:3px 9px;">Zero Cookie</span>
+        </div>
+        <div id="dash-analytics-body"></div>
+      </div>
+
+      <!-- 4. RIEPILOGO SISTEMA & REGISTRO ULTIME AZIONI -->
+      <div class="dash-two-cols">
+        <div class="adm-card">
+          <div class="adm-card-head">
+            <div class="adm-card-title">Riepilogo Sistema &amp; Spazio</div>
+            <span class="adm-card-sub">Stato generale</span>
+          </div>
+          <div id="dash-system-summary"></div>
+        </div>
+
+        <div class="adm-card">
+          <div class="adm-card-head">
+            <div class="adm-card-title">Registro Ultime Azioni Admin</div>
+            <span class="adm-card-sub">Upload, modifiche, eliminazioni</span>
+          </div>
+          <div class="dash-activity-list" id="dash-activity-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- MOBILE BOTTOM TAB BAR (VISIBILE SOLO SU SMARTPHONE <= 780px) -->
   <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Navigazione mobile">
+    <button type="button" class="mbn-btn" data-tab="dashboard">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      <span>Stato</span>
+    </button>
     <button type="button" class="mbn-btn is-active" data-tab="editor">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
       <span>Editor</span>
     </button>
     <button type="button" class="mbn-btn" data-tab="posts">
       <span class="mbn-icon-wrap">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="14" y2="13"/></svg>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="14" y2="13"/></svg>
         <span class="mbn-badge" id="m-count-posts">0</span>
       </span>
       <span>Post</span>
     </button>
     <button type="button" class="mbn-btn" data-tab="site">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       <span>Sito</span>
     </button>
     <button type="button" class="mbn-btn" data-tab="portfolio">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
       <span>Portfolio</span>
     </button>
     <button type="button" class="mbn-btn" data-tab="pins">
       <span class="mbn-icon-wrap">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
         <span class="mbn-badge" id="m-count-pins">0</span>
       </span>
       <span>Mappa</span>
@@ -1159,7 +1270,7 @@
         <button type="button" class="adm-btn is-sm" id="btn-close-gh">✕</button>
       </div>
       <div style="font-size:0.78rem;color:var(--muted);line-height:1.45;">
-        Media, testi, Portfolio e Pin Mappamondo si salvano direttamente sul tuo spazio <strong>Cloudflare R2</strong> (10 GB gratuiti, pubblicazione istantanea in 1–2 secondi).
+        Media, testi, Portfolio e Pin Mappamondo si salvano direttamente sul tuo spazio <strong>Cloudflare R2</strong> (10 GB gratuiti, pubblicazione istantanea in 1-2 secondi).
       </div>
       <div class="field">
         <label for="cf-admin-key">Chiave segreta Studio Admin</label>
@@ -1173,7 +1284,7 @@
       <div class="r2-storage-box">
         <div class="r2-storage-head">
           <strong>Spazio usato su Cloudflare R2</strong>
-          <span id="r2-storage-label" style="font-family:'IBM Plex Mono',monospace;font-size:0.73rem;">— / 10 GB</span>
+          <span id="r2-storage-label" style="font-family:'IBM Plex Mono',monospace;font-size:0.73rem;">- / 10 GB</span>
         </div>
         <div class="r2-storage-track">
           <div class="r2-storage-fill" id="r2-storage-fill"></div>
@@ -1191,39 +1302,54 @@
     </div>
   </div>
 
-  <!-- BARRA PROGRESSO UPLOAD PARALLELO CLOUDFLARE R2 -->
+  <!-- BARRA DI AVANZAMENTO MULTI-STEP PERSISTENTE (UPLOAD, MODIFICHE, ELIMINAZIONI, STATO LIVE) -->
   <div class="admin-upload-bar" id="admin-upload-bar" role="status" aria-live="polite">
-    <div class="admin-upload-text" id="admin-upload-text">Invio su Cloudflare R2...</div>
+    <div class="admin-upload-head">
+      <span class="admin-upload-text" id="admin-upload-text">Operazione in corso...</span>
+      <div class="admin-upload-head-right">
+        <span class="admin-upload-pct" id="admin-upload-pct">0%</span>
+        <a href="https://giacomoparravicini.com/#archivio" target="_blank" rel="noopener" class="admin-upload-link is-hidden" id="admin-upload-link">Vedi sul sito ↗</a>
+        <button type="button" class="admin-upload-close" id="admin-upload-close" aria-label="Chiudi barra avanzamento">✕</button>
+      </div>
+    </div>
+    <div class="admin-upload-detail" id="admin-upload-detail">Preparazione dati...</div>
     <div class="admin-upload-track">
       <div class="admin-upload-fill" id="admin-upload-fill"></div>
+    </div>
+    <div class="admin-upload-steps">
+      <span class="admin-op-step" data-op-step="1">1. Prep</span>
+      <span class="admin-op-step" data-op-step="2">2. Upload</span>
+      <span class="admin-op-step" data-op-step="3">3. Salvataggio</span>
+      <span class="admin-op-step" data-op-step="4">4. Online</span>
     </div>
   </div>
 
   <div class="admin-toast" id="admin-toast"></div>
 
-  <!-- Libreria EXIF + Database Live da Cloudflare R2 + Brand + Cantiere + Geko + Media + Portfolio + Select Custom + Moduli Admin -->
-  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
+  <!-- Libreria EXIF Self-Hosted + Database Live da Cloudflare R2 + Moduli Studio Admin -->
+  <script src="assets/vendor/exifr-lite.umd.js?v=6"></script>
   <script src="https://media.giacomoparravicini.com/data/archivio.js"></script>
   <script src="https://media.giacomoparravicini.com/data/viaggi.js"></script>
   <script>
-    if (typeof ARCHIVIO === "undefined") { document.write('<scr' + 'ipt src="data/archivio.js?v=5"><\/scr' + 'ipt>'); }
-    if (typeof VIAGGI_PINS === "undefined") { document.write('<scr' + 'ipt src="data/viaggi.js?v=5"><\/scr' + 'ipt>'); }
+    if (typeof ARCHIVIO === "undefined") { document.write('<scr' + 'ipt src="data/archivio.js?v=6"><\/scr' + 'ipt>'); }
+    if (typeof VIAGGI_PINS === "undefined") { document.write('<scr' + 'ipt src="data/viaggi.js?v=6"><\/scr' + 'ipt>'); }
   </script>
-  <script src="js/brand.js?v=5"></script>
-  <script src="js/cantiere.js?v=5"></script>
-  <script src="js/geko.js?v=5"></script>
-  <script src="js/media-viewers.js?v=5"></script>
-  <script src="js/portfolio-book.js?v=5"></script>
-  <script src="js/custom-select.js?v=5"></script>
-  <script src="js/animations.js?v=5"></script>
-  <script src="js/admin/admin-core.js?v=5"></script>
-  <script src="js/admin/admin-editor.js?v=5"></script>
-  <script src="js/admin/admin-preview.js?v=5"></script>
-  <script src="js/admin/admin-taxonomy.js?v=5"></script>
-  <script src="js/admin/admin-geko.js?v=5"></script>
-  <script src="js/admin/admin-media.js?v=5"></script>
-  <script src="js/admin/admin-portfolio.js?v=5"></script>
-  <script src="js/admin/admin-notify.js?v=5"></script>
-  <script src="js/admin/admin-ui.js?v=5"></script>
+  <script src="js/brand.js?v=6"></script>
+  <script src="js/cantiere.js?v=6"></script>
+  <script src="js/geko.js?v=6"></script>
+  <script src="js/media-viewers.js?v=6"></script>
+  <script src="js/portfolio-book.js?v=6"></script>
+  <script src="js/custom-select.js?v=6"></script>
+  <script src="js/animations.js?v=6"></script>
+  <script src="js/admin/admin-core.js?v=6"></script>
+  <script src="js/admin/admin-editor.js?v=6"></script>
+  <script src="js/admin/admin-preview.js?v=6"></script>
+  <script src="js/admin/admin-taxonomy.js?v=6"></script>
+  <script src="js/admin/admin-geko.js?v=6"></script>
+  <script src="js/admin/admin-media.js?v=6"></script>
+  <script src="js/admin/admin-portfolio.js?v=6"></script>
+  <script src="js/admin/admin-notify.js?v=6"></script>
+  <script src="js/admin/admin-dashboard.js?v=6"></script>
+  <script src="js/admin/admin-ui.js?v=6"></script>
 </body>
 </html>

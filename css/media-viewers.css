@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — SISTEMA MEDIA EVOLUTO (VIDEO, GALLERIA 3 LIVELLI, TAVOLE, BOOK)
+   GIP-ARC - SISTEMA MEDIA EVOLUTO (VIDEO, GALLERIA 3 LIVELLI, TAVOLE, BOOK)
    File: css/media-viewers.css
    ========================================================================== */
 
@@ -100,7 +100,7 @@ video.hero-thumb {
   transition: gap 0.2s ease;
 }
 
-/* Livello 1 — Dettaglio / Editoriale */
+/* Livello 1 - Dettaglio / Editoriale */
 .gallery-grid.density-1 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 26px;
@@ -111,13 +111,13 @@ video.hero-thumb {
   padding: 10px 4px 4px;
 }
 
-/* Livello 2 — Griglia Media */
+/* Livello 2 - Griglia Media */
 .gallery-grid.density-2 {
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 16px;
 }
 
-/* Livello 3 — Panoramica (Mosaico stile galleria telefono, senza didascalie) */
+/* Livello 3 - Panoramica (Mosaico stile galleria telefono, senza didascalie) */
 .gallery-grid.density-3 {
   grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
   gap: 6px;
@@ -252,7 +252,7 @@ video.hero-thumb {
   color: var(--muted);
 }
 
-/* ================= SEZIONE TAVOLE (A3–A0 IMPILATE IN GRANDE) ================= */
+/* ================= SEZIONE TAVOLE (A3-A0 IMPILATE IN GRANDE) ================= */
 .tavole-stack {
   display: flex;
   flex-direction: column;
@@ -538,7 +538,7 @@ video.hero-thumb {
   white-space: nowrap;
 }
 
-/* ================= SEZIONE BOOK SFOGLIABILE (PDF.JS — FORMATI MISTI) ================= */
+/* ================= SEZIONE BOOK SFOGLIABILE (PDF.JS - FORMATI MISTI) ================= */
 .books-stack {
   display: flex;
   flex-direction: column;
@@ -840,4 +840,446 @@ video.hero-thumb {
   .book-page-format {
     display: none;
   }
+
+  /* Nei post di Viaggio la modalità ampia (density-1) mostra le foto nel loro formato naturale pieno */
+  .gallery-grid.is-travel-gallery.density-1 .gallery-img-wrap img {
+    aspect-ratio: auto;
+    max-height: 78dvh;
+    object-fit: cover;
+  }
 }
+
+/* ================= SWITCHER VIAGGI (DIARI | TUTTE LE FOTO) & GRIGLIA RULLINO ================= */
+.viaggi-actions-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.viaggi-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: #f3f3ef;
+  border: 1px solid #dcdcd6;
+  border-radius: 10px;
+  padding: 3px;
+}
+
+.viaggi-mode-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #555550;
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+.viaggi-mode-btn:hover {
+  color: var(--ink);
+}
+.viaggi-mode-btn.is-active {
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.09);
+}
+.viaggi-mode-pill {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(15, 15, 15, 0.08);
+  color: inherit;
+}
+
+.travel-photos-stage {
+  padding: 18px 28px 64px;
+  max-width: 1480px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.travel-photos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 6px;
+}
+
+.travel-photo-tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: #efefeb;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  display: block;
+  width: 100%;
+}
+
+.travel-photo-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.travel-photo-tile:hover img {
+  transform: scale(1.035);
+}
+
+.travel-photo-tile-badge {
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: 7px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: rgba(12, 12, 12, 0.64);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  pointer-events: none;
+}
+
+.travel-photo-tile:hover .travel-photo-tile-badge,
+.travel-photo-tile:focus-visible .travel-photo-tile-badge {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 780px) {
+  .travel-photos-stage {
+    padding: 4px 3px 44px;
+  }
+  .travel-photos-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.5px;
+  }
+  .travel-photo-tile {
+    border-radius: 2px;
+  }
+  .travel-photo-tile-badge {
+    display: none;
+  }
+  .viaggi-actions-group {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .viaggi-mode-btn {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+  }
+}
+
+/* ================= FEED VERTICALE STILE INSTAGRAM (MOBILE) ================= */
+.ig-feed-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  background: #ffffff;
+  color: var(--ink, #0f0f0f);
+  display: none;
+  flex-direction: column;
+}
+.ig-feed-modal.is-open {
+  display: flex;
+}
+
+.ig-feed-topbar {
+  height: 52px;
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 0 12px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid #eaeae5;
+}
+
+.ig-feed-back {
+  justify-self: start;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink, #0f0f0f);
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  min-height: 40px;
+  padding: 0 6px 0 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.ig-feed-top-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  max-width: 48vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+.ig-feed-top-count {
+  justify-self: end;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  color: #666660;
+  padding-right: 4px;
+}
+
+.ig-feed-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 0 calc(36px + env(safe-area-inset-bottom, 12px));
+  background: #ffffff;
+}
+
+.ig-card {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid #efefeb;
+  padding-bottom: 16px;
+  margin-bottom: 6px;
+}
+
+.ig-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+}
+
+.ig-card-loc-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ig-card-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 15, 15, 0.22);
+  flex-shrink: 0;
+}
+
+.ig-card-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ig-card-place {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink, #0f0f0f);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ig-card-date {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.71rem;
+  color: #6a6a64;
+  line-height: 1.28;
+  margin-top: 1px;
+}
+
+.ig-card-right {
+  flex-shrink: 0;
+}
+
+.ig-card-num {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  color: #82827c;
+  background: #f5f5f2;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.ig-card-post-btn {
+  appearance: none;
+  border: 1px solid #d4d4ce;
+  background: #fafaf8;
+  color: var(--ink, #0f0f0f);
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.76rem;
+  font-weight: 600;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.ig-card-media {
+  width: 100%;
+  background: #f6f6f4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ig-card-media img,
+.ig-card-media video {
+  width: 100%;
+  height: auto;
+  max-height: 82dvh;
+  object-fit: contain;
+  display: block;
+}
+
+.ig-card-caption {
+  padding: 11px 14px 0;
+  font-size: 0.88rem;
+  line-height: 1.48;
+  color: #222220;
+}
+
+/* ================= LIGHTBOX DESKTOP: LUOGO, DATA & LINK DIARIO ================= */
+.lb-meta-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.lb-meta-pill-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.lb-loc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.lb-open-post-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0f0f0f;
+  text-decoration: none;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.lb-open-post-link:hover {
+  background: var(--c-giallo, #e6e72a);
+}
+
+/* ================= TRANSIZIONE DI CARICAMENTO RAPIDA CON GEKO ================= */
+.gpost-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 1950;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+.gpost-loader.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+.gpost-loader-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  width: min(260px, 76vw);
+}
+.gpost-loader-geko {
+  width: 38px;
+  height: 38px;
+  color: var(--ink, #0f0f0f);
+  animation: gpostGekoStride 0.85s ease-in-out infinite alternate;
+}
+.gpost-loader-geko svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+@keyframes gpostGekoStride {
+  0%   { transform: translateX(-8px) rotate(-6deg); }
+  100% { transform: translateX(8px) rotate(6deg); }
+}
+.gpost-loader-track {
+  width: 100%;
+  height: 3px;
+  background: #e6e6e1;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.gpost-loader-fill {
+  height: 100%;
+  width: 18%;
+  background: var(--ink, #0f0f0f);
+  border-radius: 999px;
+  transition: width 0.16s ease;
+}
+.gpost-loader-label {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #62625d;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gpost-loader-geko { animation: none; }
+}
+

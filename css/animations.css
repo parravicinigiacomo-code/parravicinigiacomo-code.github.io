@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — LIBRERIA ANIMAZIONI CINETICHE & SUPPORTO MOTORE JS
+   GIP-ARC - LIBRERIA ANIMAZIONI CINETICHE & SUPPORTO MOTORE JS
    ========================================================================== */
 
 /* ----------------- 1. ANIMAZIONI CONTINUE IN CSS PURO ----------------- */
@@ -309,7 +309,7 @@
   100% { transform: scale(3); opacity: 0; }
 }
 
-/* ----------------- 4. GIP-ARC WORDMARK — HOVER ELASTICO DISCIPLINATO (7 ELEMENTI) ----------------- */
+/* ----------------- 4. GIP-ARC WORDMARK - HOVER ELASTICO DISCIPLINATO (7 ELEMENTI) ----------------- */
 
 .giparc-logo {
   display: block;

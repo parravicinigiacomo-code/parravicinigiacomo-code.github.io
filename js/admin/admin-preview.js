@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — MOTORE ANTEPRIMA LIVE 1:1 IN IFRAME (js/admin/admin-preview.js)
+   GIP-ARC - MOTORE ANTEPRIMA LIVE 1:1 IN IFRAME (js/admin/admin-preview.js)
    Viewport reale 1440px (Desktop) e 390px (Mobile) dentro iframe same-origin
    così @media query, unità vw e proporzioni Geko coincidono 1:1 col sito vero.
    Anteprime dedicate per: Editor Post, Sito (Home / CV / Cantiere) e Portfolio Book.
@@ -439,7 +439,10 @@
         <section ${idPart} class="band band-compact ${bgClass} ${cssClass}" ${dataAttrs} ${vars}>
           ${kineticBg}
           ${ticket}
-          ${buildTitle("h2", "compact-title")}
+          <div class="compact-main">
+            ${buildTitle("h2", "compact-title")}
+            ${item.sottotitolo ? `<p class="band-subtitle">${esc(item.sottotitolo)}</p>` : ""}
+          </div>
         </section>
       `;
     }
@@ -696,6 +699,9 @@
     };
 
     const cvHidden = secStates.cv === "hidden";
+    const pfHidden = secStates.portfolio === "hidden";
+    const pfCantiere = secStates.portfolio === "cantiere" ? " is-section-cantiere" : "";
+    const pfActive = activeRoute === "portfolio" ? " active" : "";
 
     const fakeTopbar = `
       <header class="topbar" style="position:relative;">
@@ -704,17 +710,17 @@
           ${navItem("archivio", activeRoute === "home")}
           ${cats.map(c => navItem(c.key, activeRoute === c.key, nav[c.key] || c.label)).join("")}
           ${navItem("wip", activeRoute === "wip")}
-          ${navItem("portfolio", activeRoute === "portfolio")}
         </nav>
         <div class="topbar-right">
           <span class="lang-btn">IT</span>
-          ${!cvHidden ? `<span class="btn-black">${esc(nav.cv)}</span>` : ""}
+          ${!pfHidden ? `<span class="btn-top-portfolio${pfActive}${pfCantiere}">${esc(nav.portfolio)}</span>` : ""}
+          ${!cvHidden ? `<span class="btn-black${activeRoute === "cv" ? " active" : ""}">${esc(nav.cv)}</span>` : ""}
         </div>
       </header>
     `;
 
-    const defaultFooterLeft = `© 2026 ${cfg.nome}${cfg.citta ? " — " + cfg.citta : ""}`;
-    const defaultFooterRight = cfg.email || "GIP-ARC — Archive & Playground";
+    const defaultFooterLeft = `© 2026 ${cfg.nome}${cfg.citta ? " - " + cfg.citta : ""}`;
+    const defaultFooterRight = cfg.email || "GIP-ARC · Archive & Playground";
     const fakeFooter = `
       <footer>
         <span>${esc(cfg.footerLeft || defaultFooterLeft)}</span>
@@ -852,7 +858,7 @@
           </div>
           <div class="dl-card bg-giallo">
             <div class="dl-meta"><span>${esc(pdfData)}</span><span>${esc(pdfPeso)}</span><span class="dl-format"><b>PDF</b></span></div>
-            <div class="dl-title">Curriculum Vitae — ${esc(cfg.nome)}</div>
+            <div class="dl-title">Curriculum Vitae - ${esc(cfg.nome)}</div>
             <span class="dl-btn">Download CV.pdf ↓</span>
           </div>
         </div>
@@ -886,7 +892,7 @@
       ctx.root.innerHTML = buildCvPreviewHTML(cfg, fakeTopbar, fakeFooter);
     } else {
       const featItem = publicItems.find(x => x.id === cfg.featuredId);
-      const eyebrow = cfg.heroEyebrow || `BY ${cfg.nome.toUpperCase()} — ARCHIVE & PLAYGROUND`;
+      const eyebrow = cfg.heroEyebrow || `BY ${cfg.nome.toUpperCase()} - ARCHIVE & PLAYGROUND`;
 
       const marqueeHTML = publicItems.length
         ? `<div class="marquee-bar"><div class="marquee-track" style="animation:none;">${publicItems.slice(0, 8).map(it => {
@@ -1013,7 +1019,7 @@
       `;
     } else {
       const standbyBanner = !pf.attivo
-        ? `<div class="pv-standby-banner">ANTEPRIMA BOZZA — Attualmente spento sul sito pubblico (attiva l'interruttore a sinistra quando sei pronto)</div>`
+        ? `<div class="pv-standby-banner">ANTEPRIMA BOZZA - Attualmente spento sul sito pubblico (attiva l'interruttore a sinistra quando sei pronto)</div>`
         : "";
       const previewCfg = {
         ...cfg,

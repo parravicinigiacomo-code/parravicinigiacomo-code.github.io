@@ -18,20 +18,20 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="it_IT">
   <meta property="og:site_name" content="GIP-ARC">
-  <meta property="og:title" content="Mappamondo 3D / 2D — GIP-ARC">
+  <meta property="og:title" content="Mappamondo 3D / 2D - GIP-ARC">
   <meta property="og:description" content="Mappamondo interattivo 3D e 2D con tutti i viaggi e le fotografie dell'archivio GIP-ARC.">
   <meta property="og:url" content="https://giacomoparravicini.com/mappamondo.html">
 
-  <link rel="stylesheet" href="css/styles.css?v=5">
-  <link rel="stylesheet" href="css/animations.css?v=5">
-  <link rel="stylesheet" href="css/globe.css?v=5">
-  <link rel="stylesheet" href="css/cantiere.css?v=5">
+  <link rel="stylesheet" href="css/styles.css?v=6">
+  <link rel="stylesheet" href="css/animations.css?v=6">
+  <link rel="stylesheet" href="css/globe.css?v=6">
+  <link rel="stylesheet" href="css/cantiere.css?v=6">
 
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        "three": "./assets/vendor/three.module.js",
+        "three/addons/controls/OrbitControls.js": "./assets/vendor/OrbitControls.js"
       }
     }
   </script>
@@ -39,7 +39,7 @@
 <body class="globe-body">
 
   <header class="topbar" id="topbar">
-    <a href="index.html#archivio" class="brand giparc-trigger notranslate" id="topbar-brand" aria-label="GIP-ARC — Giacomo Parravicini"></a>
+    <a href="index.html#archivio" class="brand giparc-trigger notranslate" id="topbar-brand" aria-label="GIP-ARC - Giacomo Parravicini"></a>
 
     <nav class="nav-links" id="main-nav" aria-label="Sezioni principali">
       <a href="index.html#archivio" data-nav="archivio">Archivio</a>
@@ -48,7 +48,6 @@
       <a href="index.html#making" data-nav="making">Making</a>
       <a href="index.html#coding" data-nav="coding">Coding</a>
       <a href="index.html#wip" data-nav="wip">WIP</a>
-      <a href="index.html#portfolio" data-nav="portfolio">Portfolio</a>
     </nav>
 
     <div class="topbar-right">
@@ -64,6 +63,7 @@
         <div class="lang-menu" id="lang-menu" role="menu"></div>
       </div>
 
+      <a href="index.html#portfolio" class="btn-top-portfolio" data-nav="portfolio">Portfolio</a>
       <a href="index.html#cv" class="btn-black" data-nav="cv">CV / Info</a>
     </div>
 
@@ -142,6 +142,7 @@
           <span class="hud-toggle-dot" aria-hidden="true"></span>
           Rotazione
         </button>
+        <button type="button" class="hud-btn" onclick="window.GiparcPrivacy && window.GiparcPrivacy.open()" title="Informativa Privacy">Privacy</button>
       </div>
       <div class="hud-hint" id="hud-hint">Trascina per ruotare · Scorri sul punto per avvicinarti · Clicca un pin</div>
     </div>
@@ -150,12 +151,13 @@
   <script src="https://media.giacomoparravicini.com/data/archivio.js"></script>
   <script src="https://media.giacomoparravicini.com/data/viaggi.js"></script>
   <script>
-    if (typeof ARCHIVIO === "undefined") { document.write('<scr' + 'ipt src="data/archivio.js?v=5"><\/scr' + 'ipt>'); }
-    if (typeof VIAGGI_PINS === "undefined") { document.write('<scr' + 'ipt src="data/viaggi.js?v=5"><\/scr' + 'ipt>'); }
+    if (typeof ARCHIVIO === "undefined") { document.write('<scr' + 'ipt src="data/archivio.js?v=6"><\/scr' + 'ipt>'); }
+    if (typeof VIAGGI_PINS === "undefined") { document.write('<scr' + 'ipt src="data/viaggi.js?v=6"><\/scr' + 'ipt>'); }
   </script>
-  <script src="js/brand.js?v=5"></script>
-  <script src="js/cantiere.js?v=5"></script>
-  <script src="js/translate.js?v=5"></script>
-  <script type="module" src="js/globe/globe-main.js?v=5"></script>
+  <script src="js/brand.js?v=6"></script>
+  <script src="js/cantiere.js?v=6"></script>
+  <script src="js/translate.js?v=6"></script>
+  <script src="js/privacy.js?v=6"></script>
+  <script type="module" src="js/globe/globe-main.js?v=6"></script>
 </body>
 </html>

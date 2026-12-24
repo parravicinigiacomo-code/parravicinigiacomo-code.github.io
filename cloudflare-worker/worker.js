@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — CLOUDFLARE WORKER (R2 Media + Live Content API)
+   GIP-ARC - CLOUDFLARE WORKER (R2 Media + Live Content API + GDPR Stats)
    Deploy name: giparc-api
    Binding: BUCKET -> R2 bucket "giparc-media"
    Secret:  ADMIN_KEY -> Chiave segreta per Studio Admin (mai nel codice)
@@ -299,15 +299,122 @@ async function handleDataGet(request, env, pathname) {
   return new Response("Not Found", { status: 404, headers: h });
 }
 
+const STATS_KEY = "stats/summary.json";
+const ACTIVITY_KEY = "stats/activity.json";
+const MAX_ACTIVITY_ITEMS = 50;
+const BOT_UA_RE = /(bot|crawl|spider|slurp|lighthouse|headless|facebookexternalhit|whatsapp|telegrambot|discordbot|preview)/i;
+
+function emptyStatsSummary() {
+  return {
+    totalHits: 0,
+    byDay: {},
+    byPage: {},
+    byDevice: { desktop: 0, mobile: 0 },
+    byRef: {},
+    updatedAt: ""
+  };
+}
+
+async function readJsonFromBucket(bucket, key, fallback) {
+  try {
+    const obj = await bucket.get(key);
+    if (!obj) return fallback;
+    const parsed = JSON.parse(await obj.text());
+    return parsed && typeof parsed === "object" ? parsed : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function capTopMap(mapObj, maxKeys) {
+  const entries = Object.entries(mapObj || {});
+  if (entries.length <= maxKeys) return mapObj || {};
+  entries.sort((a, b) => (Number(b[1]) || 0) - (Number(a[1]) || 0));
+  return Object.fromEntries(entries.slice(0, maxKeys));
+}
+
+function pruneDaysMap(byDay, maxDays = 90) {
+  const entries = Object.entries(byDay || {}).sort((a, b) => a[0].localeCompare(b[0]));
+  if (entries.length <= maxDays) return Object.fromEntries(entries);
+  return Object.fromEntries(entries.slice(entries.length - maxDays));
+}
+
+async function recordAnonymousHit(bucket, payload) {
+  const summary = Object.assign(emptyStatsSummary(), await readJsonFromBucket(bucket, STATS_KEY, emptyStatsSummary()));
+  const day = new Date().toISOString().slice(0, 10);
+  const rawPage = String((payload && payload.page) || "/#archivio").trim().slice(0, 120) || "/#archivio";
+  const page = rawPage.startsWith("/") ? rawPage : `/${rawPage}`;
+  const device = payload && payload.device === "mobile" ? "mobile" : "desktop";
+  const ref = String((payload && payload.ref) || "").trim().toLowerCase().replace(/[^a-z0-9.-]/g, "").slice(0, 80);
+
+  summary.totalHits = (Number(summary.totalHits) || 0) + 1;
+  summary.byDay = summary.byDay || {};
+  summary.byDay[day] = (Number(summary.byDay[day]) || 0) + 1;
+  summary.byDay = pruneDaysMap(summary.byDay, 90);
+
+  summary.byPage = summary.byPage || {};
+  summary.byPage[page] = (Number(summary.byPage[page]) || 0) + 1;
+  summary.byPage = capTopMap(summary.byPage, 80);
+
+  summary.byDevice = summary.byDevice || { desktop: 0, mobile: 0 };
+  summary.byDevice[device] = (Number(summary.byDevice[device]) || 0) + 1;
+
+  if (ref) {
+    summary.byRef = summary.byRef || {};
+    summary.byRef[ref] = (Number(summary.byRef[ref]) || 0) + 1;
+    summary.byRef = capTopMap(summary.byRef, 40);
+  }
+
+  summary.updatedAt = new Date().toISOString();
+  await bucket.put(STATS_KEY, JSON.stringify(summary), {
+    httpMetadata: { contentType: "application/json; charset=utf-8" }
+  });
+}
+
+async function appendActivityLog(bucket, entry) {
+  if (!entry || !entry.label) return;
+  const list = await readJsonFromBucket(bucket, ACTIVITY_KEY, []);
+  const arr = Array.isArray(list) ? list : [];
+  arr.unshift({
+    id: `act-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    time: new Date().toISOString(),
+    type: String(entry.type || "update").slice(0, 24),
+    label: String(entry.label || "Aggiornamento").slice(0, 140),
+    detail: String(entry.detail || "").slice(0, 180),
+    status: String(entry.status || "ok").slice(0, 16)
+  });
+  const trimmed = arr.slice(0, MAX_ACTIVITY_ITEMS);
+  await bucket.put(ACTIVITY_KEY, JSON.stringify(trimmed), {
+    httpMetadata: { contentType: "application/json; charset=utf-8" }
+  });
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const pathname = url.pathname;
-    const isPublicRead = (pathname.startsWith("/media/") || pathname.startsWith("/data/")) &&
+    const isHitEndpoint = pathname === "/data/hit";
+    const isPublicRead = !isHitEndpoint &&
+      (pathname.startsWith("/media/") || pathname.startsWith("/data/")) &&
       (request.method === "GET" || request.method === "HEAD" || request.method === "OPTIONS");
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(request, isPublicRead) });
+    }
+
+    // 0. Public cookieless anonymous pageview hit (zero cookies, zero IP stored)
+    if (isHitEndpoint && request.method === "POST") {
+      const origin = request.headers.get("Origin") || "";
+      const ua = request.headers.get("User-Agent") || "";
+      const h = corsHeaders(request, false);
+      if (isAllowedOrigin(origin) && !BOT_UA_RE.test(ua)) {
+        let hitData = {};
+        try { hitData = JSON.parse(await request.text()); } catch (_) {}
+        const p = recordAnonymousHit(env.BUCKET, hitData).catch(() => {});
+        if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(p);
+        else await p;
+      }
+      return new Response(null, { status: 204, headers: h });
     }
 
     // 1. Public media delivery from R2
@@ -336,6 +443,33 @@ export default {
       if (pathname === "/api/ping" && request.method === "GET") {
         const storage = await computeStorageStats(env.BUCKET);
         return jsonResp(request, { ok: true, storage });
+      }
+
+      // GET /api/dashboard -> returns storage + GDPR traffic stats + activity log + contentUpdatedAt
+      if ((pathname === "/api/dashboard" || pathname === "/api/stats") && request.method === "GET") {
+        const [storage, stats, activity, contentHead] = await Promise.all([
+          computeStorageStats(env.BUCKET),
+          readJsonFromBucket(env.BUCKET, STATS_KEY, emptyStatsSummary()),
+          readJsonFromBucket(env.BUCKET, ACTIVITY_KEY, []),
+          env.BUCKET.get("data/content.json")
+        ]);
+        let contentUpdatedAt = "";
+        if (contentHead) {
+          try {
+            const parsed = JSON.parse(await contentHead.text());
+            contentUpdatedAt = parsed.updatedAt || "";
+          } catch (_) {}
+          if (!contentUpdatedAt && contentHead.uploaded) {
+            contentUpdatedAt = contentHead.uploaded.toISOString();
+          }
+        }
+        return jsonResp(request, {
+          ok: true,
+          storage,
+          stats: Object.assign(emptyStatsSummary(), stats),
+          activity: Array.isArray(activity) ? activity : [],
+          contentUpdatedAt
+        });
       }
 
       // PUT /api/upload?key=media/... -> raw binary streaming upload to R2
@@ -367,6 +501,13 @@ export default {
           return jsonResp(request, { ok: false, error: "JSON non valido" }, 400);
         }
         const deletedCount = await deleteMediaKeys(env.BUCKET, body.keys);
+        if (deletedCount > 0) {
+          await appendActivityLog(env.BUCKET, {
+            type: "delete",
+            label: (body.actionMeta && body.actionMeta.label) || "Eliminazione file media",
+            detail: `${deletedCount} file rimossi da Cloudflare R2`
+          });
+        }
         const storage = await computeStorageStats(env.BUCKET);
         return jsonResp(request, { ok: true, deletedCount, storage });
       }
@@ -423,6 +564,13 @@ export default {
           deletedCount = await deleteMediaKeys(env.BUCKET, safeToDelete);
         }
 
+        const meta = body.actionMeta && typeof body.actionMeta === "object" ? body.actionMeta : null;
+        await appendActivityLog(env.BUCKET, {
+          type: (meta && meta.type) || "publish",
+          label: (meta && meta.label) || "Salvataggio database sito",
+          detail: [meta && meta.detail, deletedCount ? `${deletedCount} file vecchi rimossi` : ""].filter(Boolean).join(" · ")
+        });
+
         const storage = await computeStorageStats(env.BUCKET);
         return jsonResp(request, {
           ok: true,
@@ -459,6 +607,11 @@ export default {
         }
 
         const deletedCount = await deleteMediaKeys(env.BUCKET, orphans);
+        await appendActivityLog(env.BUCKET, {
+          type: "cleanup",
+          label: "Pulizia file orfani Cloudflare R2",
+          detail: deletedCount > 0 ? `${deletedCount} file rimossi` : "Zero file orfani trovati"
+        });
         const storage = await computeStorageStats(env.BUCKET);
         return jsonResp(request, { ok: true, deletedCount, freedBytes, storage });
       }

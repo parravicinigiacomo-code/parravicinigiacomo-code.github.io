@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — MOTORE MODALITÀ CANTIERE (GLOBALE & SINGOLE SEZIONI)
+   GIP-ARC - MOTORE MODALITÀ CANTIERE (GLOBALE & SINGOLE SEZIONI)
    File: js/cantiere.js
    ========================================================================== */
 
@@ -153,7 +153,7 @@
     return found ? found.label : sectionKey;
   }
 
-  /* Ricostruisce dinamicamente le voci della barra in alto (Archivio + Categorie + WIP + Portfolio + CV) */
+  /* Ricostruisce dinamicamente le voci della barra in alto (Archivio + Categorie + WIP in #main-nav, Portfolio + CV a destra) */
   function rebuildPublicNavbar(siteCfg, rootEl, pagePrefix = "") {
     const root = rootEl || document;
     const baseCfg = siteCfg || global.SITE_CONFIG || {};
@@ -168,8 +168,7 @@
           key: c.key,
           label: (navLabels[c.key] || "").trim() || c.label
         })),
-        { key: "wip", label: (navLabels.wip || "").trim() || "WIP" },
-        { key: "portfolio", label: (navLabels.portfolio || "").trim() || "Portfolio" }
+        { key: "wip", label: (navLabels.wip || "").trim() || "WIP" }
       ];
 
       navEl.innerHTML = items.map(it =>
@@ -178,6 +177,9 @@
     }
 
     if (root.querySelectorAll) {
+      root.querySelectorAll('[data-nav="portfolio"]').forEach(pfBtn => {
+        pfBtn.textContent = (navLabels.portfolio || "").trim() || "Portfolio";
+      });
       root.querySelectorAll('[data-nav="cv"]').forEach(cvBtn => {
         cvBtn.textContent = (navLabels.cv || "").trim() || "CV / Info";
       });

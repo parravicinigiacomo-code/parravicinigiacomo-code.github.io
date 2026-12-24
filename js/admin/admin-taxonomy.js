@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — GESTORE CATEGORIE, VOCI NAVBAR, SOTTOTIPI & TAG (js/admin/admin-taxonomy.js)
+   GIP-ARC - GESTORE CATEGORIE, VOCI NAVBAR, SOTTOTIPI & TAG (js/admin/admin-taxonomy.js)
    Permette di aggiungere, rimuovere, riordinare e rinominare le Categorie
    (che diventano automaticamente voci della barra di navigazione in alto +
    categorie dell'Editor Post), gestire sottotipi e tag suggeriti, e

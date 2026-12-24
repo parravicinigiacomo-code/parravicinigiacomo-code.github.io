@@ -1,8 +1,8 @@
 /* ==========================================================================
-   GIP-ARC / GIACOMO PARRAVICINI — DESIGN SYSTEM CONDIVISO (SITO + ADMIN)
+   GIP-ARC / GIACOMO PARRAVICINI - DESIGN SYSTEM CONDIVISO (SITO + ADMIN)
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,400..900;1,400..900&family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..500&family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter:ital,opsz,wght@0,14..32,200..900;1,14..32,200..900&family=Playfair+Display:ital,wght@0,400..800;1,400..800&family=Space+Grotesk:wght@300..700&family=Space+Mono:ital,wght@0,400;0,700;1,700&family=Syne:wght@600..800&family=Unbounded:wght@300..900&display=swap');
+@import url('fonts.css');
 
 :root {
   --bg: #ffffff;
@@ -308,9 +308,47 @@ svg:focus:not(:focus-visible) {
   white-space: nowrap;
   border: 1px solid var(--ink);
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 .btn-black:hover { background: #ffffff; color: var(--ink); }
+
+.btn-top-portfolio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #ffffff;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 8px 13px;
+  border-radius: var(--r-md);
+  corner-shape: squircle;
+  white-space: nowrap;
+  border: 1px solid #c8c8c2;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.btn-top-portfolio:hover {
+  border-color: var(--ink);
+  background: #f6f6f3;
+}
+.btn-top-portfolio.active {
+  background: var(--ink);
+  color: #ffffff;
+  border-color: var(--ink);
+}
+.btn-top-portfolio.is-section-cantiere::after,
+.btn-black.is-section-cantiere::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-giallo);
+  border: 1px solid var(--ink);
+  flex-shrink: 0;
+}
 
 /* Search Bar Mode */
 .search-bar-wrap { display: none; flex: 1; align-items: center; gap: 14px; min-width: 0; }
@@ -737,7 +775,7 @@ svg:focus:not(:focus-visible) {
   gap: 18px;
 }
 
-/* Fascia compatta — colonne elastiche anti-wrap + padding anti-collisione */
+/* Fascia compatta - colonne elastiche anti-wrap + padding anti-collisione */
 .band-compact {
   min-height: var(--band-h, 92px);
   height: auto;
@@ -746,6 +784,13 @@ svg:focus:not(:focus-visible) {
   grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 20px;
+}
+
+.band-compact .compact-main {
+  position: relative;
+  z-index: 3;
+  grid-column: 2;
+  text-align: center;
 }
 
 .compact-title {
@@ -1045,7 +1090,7 @@ svg:focus:not(:focus-visible) {
   padding-left: 1.45em;
 }
 .article-body ul.list-dash li::before {
-  content: "—";
+  content: "-";
   position: absolute;
   left: 0;
   color: var(--muted);
@@ -1389,11 +1434,12 @@ footer {
 
   .brand { order: 1; padding-bottom: 10px; min-height: 40px; display: inline-flex; align-items: center; }
   .brand img { height: 15px; }
-  .brand .giparc-logo { height: 17px; width: 72.25px; }
-  .topbar-right { order: 2; gap: 6px; padding-bottom: 10px; }
-  .icon-btn { width: 40px; height: 40px; }
-  .lang-btn { min-height: 40px; height: 40px; padding: 0 11px; font-size: 0.78rem; }
-  .btn-black { min-height: 40px; padding: 8px 13px; font-size: 0.8rem; display: inline-flex; align-items: center; justify-content: center; }
+  .brand .giparc-logo { height: 16px; width: 68px; }
+  .topbar-right { order: 2; gap: 5px; padding-bottom: 10px; }
+  .icon-btn { width: 38px; height: 38px; }
+  .lang-btn { min-height: 38px; height: 38px; padding: 0 9px; font-size: 0.76rem; }
+  .btn-top-portfolio { min-height: 38px; padding: 7px 10px; font-size: 0.77rem; }
+  .btn-black { min-height: 38px; padding: 7px 11px; font-size: 0.77rem; display: inline-flex; align-items: center; justify-content: center; }
 
   .nav-links {
     order: 3;
@@ -1441,11 +1487,26 @@ footer {
   .band-hero { padding: 20px 16px; min-height: min(var(--band-h, 360px), 440px); }
   .band-compact {
     grid-template-columns: 1fr;
-    gap: 12px;
-    padding: 16px;
+    justify-items: center;
+    text-align: center;
+    gap: 14px;
+    padding: 18px 16px 22px;
     min-height: auto;
   }
-  .compact-title { grid-column: 1; text-align: left; }
+  .band-compact .ticket {
+    justify-self: start;
+  }
+  .band-compact .compact-main,
+  .compact-title {
+    grid-column: 1;
+    text-align: center;
+    justify-self: center;
+    width: 100%;
+  }
+  .band-compact .band-subtitle {
+    text-align: center;
+    margin: 4px auto 0;
+  }
 
   .detail-hero { padding: 20px 16px; min-height: 340px; }
   .detail-container { padding: 32px 16px 64px; }

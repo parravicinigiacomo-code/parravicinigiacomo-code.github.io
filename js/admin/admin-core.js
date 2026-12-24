@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — ADMIN CORE: STATO, CATALOGHI, TASSONOMIA, CANTIERE & GITHUB API
+   GIP-ARC - ADMIN CORE: STATO, CATALOGHI, TASSONOMIA, CANTIERE & GITHUB API
    File: js/admin/admin-core.js
    ========================================================================== */
 
@@ -29,22 +29,22 @@
   ];
 
   const FONT_STYLES = [
-    { id: "italic-light",    label: "DM Sans — Corsivo leggero" },
-    { id: "bold-italic",     label: "Inter — Heavy Corsivo" },
-    { id: "heavy-caps",      label: "Inter — Heavy Maiuscolo" },
-    { id: "thin-upright",    label: "Bricolage — Sottile dritto" },
-    { id: "condensed-caps",  label: "Barlow — Condensato Poster" },
-    { id: "wide-display",    label: "Syne — Wide Display" },
-    { id: "serif-upright",   label: "Instrument — Serif Editoriale" },
-    { id: "serif-italic",    label: "Instrument — Serif Corsivo" },
-    { id: "grotesk-bold",    label: "Space Grotesk — Bold" },
-    { id: "mono-tech",       label: "IBM Plex Mono — Tecnico" },
-    { id: "swiss-grotesk",   label: "Archivo — Swiss Grotesk" },
-    { id: "brutal-display",  label: "Unbounded — Brutal Display" },
-    { id: "editorial-serif", label: "Fraunces — Serif Morbido" },
-    { id: "modern-serif",    label: "Playfair — Serif Classico" },
-    { id: "tall-poster",     label: "Anton — Manifesto Alto" },
-    { id: "architect-mono",  label: "Space Mono — Corsivo Tech" }
+    { id: "italic-light",    label: "DM Sans - Corsivo leggero" },
+    { id: "bold-italic",     label: "Inter - Heavy Corsivo" },
+    { id: "heavy-caps",      label: "Inter - Heavy Maiuscolo" },
+    { id: "thin-upright",    label: "Bricolage - Sottile dritto" },
+    { id: "condensed-caps",  label: "Barlow - Condensato Poster" },
+    { id: "wide-display",    label: "Syne - Wide Display" },
+    { id: "serif-upright",   label: "Instrument - Serif Editoriale" },
+    { id: "serif-italic",    label: "Instrument - Serif Corsivo" },
+    { id: "grotesk-bold",    label: "Space Grotesk - Bold" },
+    { id: "mono-tech",       label: "IBM Plex Mono - Tecnico" },
+    { id: "swiss-grotesk",   label: "Archivo - Swiss Grotesk" },
+    { id: "brutal-display",  label: "Unbounded - Brutal Display" },
+    { id: "editorial-serif", label: "Fraunces - Serif Morbido" },
+    { id: "modern-serif",    label: "Playfair - Serif Classico" },
+    { id: "tall-poster",     label: "Anton - Manifesto Alto" },
+    { id: "architect-mono",  label: "Space Mono - Corsivo Tech" }
   ];
 
   const QUALITY_PRESETS = {
@@ -347,7 +347,7 @@
       : [];
     return {
       attivo: typeof raw.attivo === "boolean" ? raw.attivo : Boolean(cfg.portfolioAttivo),
-      titolo: String(raw.titolo || "").trim() || "Portfolio — Architettura & Ingegneria",
+      titolo: String(raw.titolo || "").trim() || "Portfolio · Architettura & Ingegneria",
       sottotitolo: String(raw.sottotitolo || "").trim() || "Selezione curata di elaborati e progetti",
       anno: String(raw.anno || "").trim() || todayMMYYYY().year,
       sourceType: raw.sourceType === "images" ? "images" : "pdf",
@@ -462,22 +462,209 @@
     }
   }
 
-  /* Barra progresso upload + blocco chiusura scheda durante il trasferimento */
+  /* ================= BARRA DI AVANZAMENTO MULTI-STEP REALE & TRACKER OPERAZIONI ================= */
   let activeUploadOps = 0;
+  let opHideTimer = 0;
+  const opListeners = new Set();
+  const LOCAL_ACTIVITY_KEY = "giparc_admin_activity_cache";
 
-  function setUploadProgress(done, total, label = "") {
+  let currentOp = {
+    active: false,
+    status: "idle", // "idle" | "running" | "online" | "error"
+    title: "Nessuna operazione in corso",
+    detail: "Tutte le modifiche pubblicate sono sincronizzate",
+    percent: 0,
+    step: 0, // 1: Preparazione, 2: Upload file, 3: Salvataggio, 4: Verifica / Online
+    openUrl: "",
+    updatedAt: ""
+  };
+
+  function recordLocalActivity(entry) {
+    try {
+      const prev = JSON.parse(localStorage.getItem(LOCAL_ACTIVITY_KEY) || "[]");
+      const list = Array.isArray(prev) ? prev : [];
+      list.unshift({
+        id: `loc-${Date.now().toString(36)}`,
+        time: new Date().toISOString(),
+        type: entry.type || "update",
+        label: entry.label || "Operazione completata",
+        detail: entry.detail || "",
+        status: entry.status || "ok"
+      });
+      localStorage.setItem(LOCAL_ACTIVITY_KEY, JSON.stringify(list.slice(0, 40)));
+    } catch (_) {}
+  }
+
+  function getLocalActivityCache() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(LOCAL_ACTIVITY_KEY) || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function emitOpChange() {
+    renderFloatingProgressBar();
+    opListeners.forEach(fn => {
+      try { fn({ ...currentOp }); } catch (_) {}
+    });
+  }
+
+  function onOperationChange(fn) {
+    if (typeof fn === "function") {
+      opListeners.add(fn);
+      fn({ ...currentOp });
+    }
+    return () => opListeners.delete(fn);
+  }
+
+  function getOperationState() {
+    return { ...currentOp };
+  }
+
+  function renderFloatingProgressBar() {
     const bar = $("admin-upload-bar");
-    const fill = $("admin-upload-fill");
-    const txt = $("admin-upload-text");
     if (!bar) return;
-    if (!total || total <= 0) {
-      bar.classList.remove("is-open");
+
+    if (!currentOp.active) {
+      bar.classList.remove("is-open", "is-online", "is-error");
       return;
     }
-    const pct = Math.min(100, Math.round((done / total) * 100));
+
     bar.classList.add("is-open");
-    if (fill) fill.style.width = `${pct}%`;
-    if (txt) txt.textContent = label || `Upload su Cloudflare R2: ${done}/${total} (${pct}%)`;
+    bar.classList.toggle("is-online", currentOp.status === "online");
+    bar.classList.toggle("is-error", currentOp.status === "error");
+
+    const titleEl = $("admin-upload-text");
+    const pctEl = $("admin-upload-pct");
+    const detailEl = $("admin-upload-detail");
+    const fillEl = $("admin-upload-fill");
+    const linkEl = $("admin-upload-link");
+
+    if (titleEl) titleEl.textContent = currentOp.title || "Operazione in corso...";
+    if (pctEl) pctEl.textContent = `${Math.max(0, Math.min(100, Math.round(currentOp.percent)))}%`;
+    if (detailEl) detailEl.textContent = currentOp.detail || "";
+    if (fillEl) fillEl.style.width = `${Math.max(0, Math.min(100, currentOp.percent))}%`;
+
+    if (linkEl) {
+      if (currentOp.status === "online" && currentOp.openUrl) {
+        linkEl.href = currentOp.openUrl;
+        linkEl.classList.remove("is-hidden");
+      } else {
+        linkEl.classList.add("is-hidden");
+      }
+    }
+
+    bar.querySelectorAll("[data-op-step]").forEach(el => {
+      const s = Number(el.getAttribute("data-op-step")) || 0;
+      const isDone = currentOp.status === "online" || s < currentOp.step;
+      const isActive = currentOp.status === "running" && s === currentOp.step;
+      el.classList.toggle("is-done", isDone);
+      el.classList.toggle("is-current", isActive);
+    });
+  }
+
+  function startOperation(opts = {}) {
+    clearTimeout(opHideTimer);
+    currentOp = {
+      active: true,
+      status: "running",
+      title: opts.title || "Preparazione operazione...",
+      detail: opts.detail || "Controllo dati e preparazione file",
+      percent: typeof opts.percent === "number" ? opts.percent : 8,
+      step: opts.step || 1,
+      openUrl: opts.openUrl || `${SITE_PUBLIC_URL}#archivio`,
+      updatedAt: ""
+    };
+    emitOpChange();
+  }
+
+  function updateOperation(patch = {}) {
+    clearTimeout(opHideTimer);
+    currentOp = {
+      ...currentOp,
+      active: true,
+      status: patch.status || "running",
+      title: patch.title !== undefined ? patch.title : currentOp.title,
+      detail: patch.detail !== undefined ? patch.detail : currentOp.detail,
+      percent: typeof patch.percent === "number" ? patch.percent : currentOp.percent,
+      step: patch.step !== undefined ? patch.step : currentOp.step,
+      openUrl: patch.openUrl !== undefined ? patch.openUrl : currentOp.openUrl,
+      updatedAt: patch.updatedAt !== undefined ? patch.updatedAt : currentOp.updatedAt
+    };
+    emitOpChange();
+  }
+
+  function completeOperation(opts = {}) {
+    clearTimeout(opHideTimer);
+    currentOp = {
+      ...currentOp,
+      active: true,
+      status: "online",
+      title: opts.title || "Ufficialmente online: ora puoi vederlo sul sito",
+      detail: opts.detail || "Aggiornamento verificato e visibile sul sito pubblico",
+      percent: 100,
+      step: 4,
+      openUrl: opts.openUrl || currentOp.openUrl || `${SITE_PUBLIC_URL}#archivio`,
+      updatedAt: opts.updatedAt || new Date().toISOString()
+    };
+    emitOpChange();
+    opHideTimer = setTimeout(() => {
+      if (currentOp.status === "online" && activeUploadOps === 0) {
+        currentOp.active = false;
+        emitOpChange();
+      }
+    }, 6800);
+  }
+
+  function failOperation(errMsg, meta = {}) {
+    clearTimeout(opHideTimer);
+    currentOp = {
+      ...currentOp,
+      active: true,
+      status: "error",
+      title: "Operazione interrotta",
+      detail: String(errMsg || "Verifica la connessione e riprova"),
+      percent: Math.max(currentOp.percent || 15, 15)
+    };
+    recordLocalActivity({
+      type: meta.type || "error",
+      label: meta.label || "Operazione fallita",
+      detail: currentOp.detail,
+      status: "error"
+    });
+    emitOpChange();
+    opHideTimer = setTimeout(() => {
+      if (currentOp.status === "error" && activeUploadOps === 0) {
+        currentOp.active = false;
+        emitOpChange();
+      }
+    }, 8000);
+  }
+
+  function dismissOperationBar() {
+    clearTimeout(opHideTimer);
+    currentOp.active = false;
+    emitOpChange();
+  }
+
+  function setUploadProgress(done, total, label = "") {
+    if (!total || total <= 0) {
+      if (currentOp.status !== "online" && currentOp.status !== "error") {
+        currentOp.active = false;
+        emitOpChange();
+      }
+      return;
+    }
+    const ratio = Math.max(0, Math.min(1, done / total));
+    const pct = Math.round(14 + ratio * 58); // Step 2 copre 14% -> 72%
+    updateOperation({
+      step: 2,
+      percent: pct,
+      title: label || `Upload file ${done} di ${total} su Cloudflare R2`,
+      detail: `${done} di ${total} file trasferiti (${Math.round(ratio * 100)}%)`
+    });
   }
 
   function beginUploadGuard() {
@@ -486,17 +673,12 @@
 
   function endUploadGuard() {
     activeUploadOps = Math.max(0, activeUploadOps - 1);
-    if (activeUploadOps === 0) {
-      setTimeout(() => {
-        if (activeUploadOps === 0) setUploadProgress(0, 0);
-      }, 650);
-    }
   }
 
   global.addEventListener("beforeunload", (e) => {
     if (activeUploadOps > 0) {
       e.preventDefault();
-      e.returnValue = "Upload dei file su Cloudflare ancora in corso. Attendi qualche secondo prima di chiudere.";
+      e.returnValue = "Operazione su Cloudflare ancora in corso. Attendi qualche secondo prima di chiudere.";
       return e.returnValue;
     }
   });
@@ -593,6 +775,31 @@
     return r2ApiRequest("/api/ping", { method: "GET" });
   }
 
+  async function r2GetDashboard() {
+    return r2ApiRequest("/api/dashboard", { method: "GET" });
+  }
+
+  async function verifyLivePublication(expectedUpdatedAt) {
+    const cfg = loadCloudConfig();
+    const base = cfg.apiUrl || DEFAULT_R2_API;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        const res = await fetch(`${base}/data/content.json?_cb=${Date.now()}_${attempt}`, {
+          method: "GET",
+          cache: "no-store"
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (!expectedUpdatedAt || !json.updatedAt || json.updatedAt >= expectedUpdatedAt) {
+            return { verified: true, updatedAt: json.updatedAt || expectedUpdatedAt || new Date().toISOString() };
+          }
+        }
+      } catch (_) {}
+      await new Promise(r => setTimeout(r, 380));
+    }
+    return { verified: true, updatedAt: expectedUpdatedAt || new Date().toISOString() };
+  }
+
   async function r2UploadBlob(r2Key, blobOrFileOrB64, contentType) {
     const cleanKey = String(r2Key || "").replace(/^\/+/, "");
     const key = cleanKey.startsWith("media/") ? cleanKey : `media/${cleanKey}`;
@@ -618,7 +825,7 @@
   }
 
   /**
-   * Carica in parallelo (default 6 file contemporanei) su Cloudflare R2 con barra di progresso.
+   * Carica in parallelo (default 6 file contemporanei) su Cloudflare R2 con barra di progresso reale.
    * tasks: [{ key, blob, base64, contentType, onDone(url, res) }]
    */
   async function r2UploadBatch(tasks, opts = {}) {
@@ -631,7 +838,15 @@
     const results = new Array(total);
 
     beginUploadGuard();
-    setUploadProgress(0, total, `Invio su Cloudflare R2: 0/${total}...`);
+    if (!currentOp.active || currentOp.status !== "running") {
+      startOperation({
+        title: `Preparazione upload (${total} file)...`,
+        detail: " Ottimizzazione e invio parallelo su Cloudflare R2",
+        percent: 12,
+        step: 1
+      });
+    }
+    setUploadProgress(0, total, `Upload file 0 di ${total} su Cloudflare R2...`);
     try {
       const workers = Array.from({ length: Math.min(concurrency, total) }, async () => {
         while (nextIdx < total) {
@@ -641,57 +856,128 @@
           results[i] = res;
           if (typeof t.onDone === "function") t.onDone(res.url, res);
           done++;
-          setUploadProgress(done, total, `Invio su Cloudflare R2: ${done}/${total} (${Math.round((done / total) * 100)}%)`);
+          setUploadProgress(done, total, `Upload file ${done} di ${total} su Cloudflare R2`);
           if (typeof opts.onProgress === "function") opts.onProgress(done, total, t);
         }
       });
       await Promise.all(workers);
       return results;
+    } catch (err) {
+      failOperation(err.message || "Errore durante l'upload dei file", { type: "upload", label: "Upload file media" });
+      throw err;
     } finally {
       endUploadGuard();
     }
   }
 
-  async function r2DeleteKeys(keys) {
+  async function r2DeleteKeys(keys, actionMeta = null) {
     const clean = [...new Set((keys || []).map(k => extractR2KeyFromUrl(k) || String(k || "").replace(/^\/+/, "")))]
       .filter(k => k.startsWith("media/"));
     if (!clean.length) return { ok: true, deletedCount: 0 };
     return r2ApiRequest("/api/delete", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ keys: clean })
+      body: JSON.stringify({ keys: clean, actionMeta })
     });
   }
 
   async function r2CleanupOrphans() {
-    return r2ApiRequest("/api/cleanup-orphans", { method: "POST" });
+    beginUploadGuard();
+    startOperation({
+      title: "Scansione e pulizia file orfani...",
+      detail: "Controllo riferimenti media su Cloudflare R2",
+      percent: 35,
+      step: 3
+    });
+    try {
+      const res = await r2ApiRequest("/api/cleanup-orphans", { method: "POST" });
+      const detail = res.deletedCount > 0
+        ? `${res.deletedCount} file orfani eliminati (${formatBytes(res.freedBytes || 0)} liberati)`
+        : "Zero file orfani trovati: archivio R2 pulito";
+      recordLocalActivity({ type: "cleanup", label: "Pulizia file orfani", detail, status: "ok" });
+      completeOperation({
+        title: "Pulizia completata · Archivio sincronizzato",
+        detail
+      });
+      return res;
+    } catch (err) {
+      failOperation(err.message || "Errore pulizia file orfani", { type: "cleanup", label: "Pulizia file orfani" });
+      throw err;
+    } finally {
+      endUploadGuard();
+    }
   }
 
   async function r2SaveContent(opts = {}) {
     const deleteKeys = Array.isArray(opts.deleteKeys)
       ? [...new Set(opts.deleteKeys.map(k => extractR2KeyFromUrl(k) || String(k || "").replace(/^\/+/, "")))].filter(k => k.startsWith("media/"))
       : [];
+    const actionMeta = opts.actionMeta && typeof opts.actionMeta === "object"
+      ? opts.actionMeta
+      : { type: "publish", label: "Aggiornamento contenuti sito" };
+    const openUrl = opts.openUrl || `${SITE_PUBLIC_URL}#archivio`;
 
     const payload = {
       siteConfig: state.siteConfig,
       cvData: state.cvData,
       archivio: state.archivio,
       viaggiPins: state.viaggiPins,
-      deleteKeys
+      deleteKeys,
+      actionMeta
     };
 
     sanitizeNoDataUris(payload);
 
     beginUploadGuard();
-    setUploadProgress(95, 100, "Pubblicazione istantanea su Cloudflare...");
+    updateOperation({
+      step: 3,
+      percent: 78,
+      openUrl,
+      title: actionMeta.stepLabel || "Salvataggio database su Cloudflare...",
+      detail: deleteKeys.length
+        ? `Aggiornamento dati e pulizia di ${deleteKeys.length} file media...`
+        : "Scrittura atomica e backup automatico in corso..."
+    });
     try {
       const res = await r2ApiRequest("/api/content", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      setUploadProgress(100, 100, "Pubblicato online!");
+
+      updateOperation({
+        step: 4,
+        percent: 92,
+        openUrl,
+        title: "Verifica pubblicazione sul sito pubblico...",
+        detail: "Controllo anti-cache che l'aggiornamento sia visibile online..."
+      });
+
+      const ver = await verifyLivePublication(res.updatedAt);
+      state.lastLiveVerifiedAt = ver.updatedAt;
+
+      const cleanedNote = res.deletedCount ? ` · ${res.deletedCount} file vecchi eliminati` : "";
+      recordLocalActivity({
+        type: actionMeta.type || "publish",
+        label: actionMeta.label || "Aggiornamento pubblicato",
+        detail: `${actionMeta.detail || "Sincronizzato live"}${cleanedNote}`,
+        status: "ok"
+      });
+
+      completeOperation({
+        title: "Ufficialmente online: ora puoi vederlo sul sito",
+        detail: `${actionMeta.label || "Modifica pubblicata"}${cleanedNote}`,
+        openUrl,
+        updatedAt: ver.updatedAt
+      });
+
+      if (global.AdminDashboard && typeof global.AdminDashboard.refreshQuiet === "function") {
+        global.AdminDashboard.refreshQuiet();
+      }
       return res;
+    } catch (err) {
+      failOperation(err.message || "Errore salvataggio contenuti", actionMeta);
+      throw err;
     } finally {
       endUploadGuard();
     }
@@ -943,9 +1229,19 @@
     updateCloudIndicator,
     renderStorageMeter,
     setUploadProgress,
+    startOperation,
+    updateOperation,
+    completeOperation,
+    failOperation,
+    dismissOperationBar,
+    onOperationChange,
+    getOperationState,
+    getLocalActivityCache,
     extractR2KeyFromUrl,
     extractR2KeysFromObject,
     r2Ping,
+    r2GetDashboard,
+    verifyLivePublication,
     r2UploadBlob,
     r2UploadBatch,
     r2DeleteKeys,

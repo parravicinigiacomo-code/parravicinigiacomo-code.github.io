@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — NOTIFICHE DESKTOP PC + SUONO ACUSTICO (CLOUDFLARE R2 ISTANTANEO)
+   GIP-ARC - NOTIFICHE DESKTOP PC + SUONO ACUSTICO (CLOUDFLARE R2 ISTANTANEO)
    File: js/admin/admin-notify.js
    - Suono pulito generato via Web Audio API (chime discreto stile Apple)
    - Notifica desktop nativa del computer (cliccabile per aprire il sito)

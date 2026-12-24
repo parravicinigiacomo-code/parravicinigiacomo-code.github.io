@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — ADMIN UI: 5 TAB, CANTIERE, NOTIFICHE, TASSONOMIA, PORTFOLIO & CV
+   GIP-ARC - ADMIN UI: 5 TAB, CANTIERE, NOTIFICHE, TASSONOMIA, PORTFOLIO & CV
    File: js/admin/admin-ui.js
    ========================================================================== */
 
@@ -61,7 +61,7 @@
     const subs = Core.getSubtypesForCat(catKey);
     const cleanDesired = String(desiredValue || "").trim();
 
-    const options = [`<option value="">— Nessuno —</option>`];
+    const options = [`<option value="">Nessuna animazione</option>`];
     subs.forEach(st => {
       options.push(`<option value="${esc(st)}">${esc(st)}</option>`);
     });
@@ -831,12 +831,26 @@
       });
 
       if (tasks.length) {
-        showToast(`Caricamento parallelo su Cloudflare R2 (0/${tasks.length})...`);
+        Core.startOperation({
+          title: `Preparazione e upload di ${tasks.length} file...`,
+          detail: `Post "${title}" · invio parallelo su Cloudflare R2`,
+          percent: 12,
+          step: 1,
+          openUrl: `${Core.SITE_PUBLIC_URL}#item/${postId}`
+        });
         await Core.r2UploadBatch(tasks, {
           concurrency: 6,
           onProgress: (done, total) => {
             btn.textContent = `Upload ${done}/${total}...`;
           }
+        });
+      } else {
+        Core.startOperation({
+          title: `${prevPost ? "Aggiornamento" : "Pubblicazione"} "${title}"...`,
+          detail: "Preparazione dati scheda e controllo collegamenti",
+          percent: 25,
+          step: 1,
+          openUrl: `${Core.SITE_PUBLIC_URL}#item/${postId}`
         });
       }
 
@@ -900,8 +914,16 @@
       }
 
       btn.textContent = "Pubblicazione...";
-      showToast("Pubblicazione istantanea su Cloudflare...");
-      const saveRes = await Core.r2SaveContent({ deleteKeys });
+      const saveRes = await Core.r2SaveContent({
+        deleteKeys,
+        openUrl: postObj.bozza ? `${Core.SITE_PUBLIC_URL}#archivio` : `${Core.SITE_PUBLIC_URL}#item/${postId}`,
+        actionMeta: {
+          type: prevPost ? "edit" : "publish",
+          label: postObj.bozza ? `Bozza salvata: ${title}` : `${prevPost ? "Modificato" : "Pubblicato"}: ${title}`,
+          detail: tasks.length ? `${tasks.length} nuovi file caricati` : " Scheda aggiornata",
+          stepLabel: `Salvataggio "${title}" su Cloudflare...`
+        }
+      });
 
       state.isEditingExisting = true;
       setDirty("editor", false);
@@ -917,8 +939,8 @@
       const cleanedMsg = saveRes.deletedCount ? ` (${saveRes.deletedCount} file vecchi rimossi)` : "";
       showToast(
         postObj.bozza
-          ? `Bozza salvata subito!${cleanedMsg} Puoi anche chiudere la scheda.`
-          : `Pubblicato online subito!${cleanedMsg} Puoi anche chiudere la scheda.`,
+          ? `Bozza salvata e verificata!${cleanedMsg}`
+          : `Ufficialmente online: "${title}" è sul sito!${cleanedMsg}`,
         "ok"
       );
 
@@ -1034,8 +1056,24 @@
 
         btn.disabled = true;
         btn.textContent = "Elimino...";
+        Core.startOperation({
+          title: `Eliminazione "${it.titolo}"...`,
+          detail: deleteKeys.length ? `Rimozione post e di ${deleteKeys.length} file media da Cloudflare R2` : "Rimozione post dall'archivio",
+          percent: 32,
+          step: 3,
+          openUrl: `${Core.SITE_PUBLIC_URL}#archivio`
+        });
         try {
-          const saveRes = await Core.r2SaveContent({ deleteKeys });
+          const saveRes = await Core.r2SaveContent({
+            deleteKeys,
+            openUrl: `${Core.SITE_PUBLIC_URL}#archivio`,
+            actionMeta: {
+              type: "delete",
+              label: `Eliminato post: ${it.titolo}`,
+              detail: deleteKeys.length ? `${deleteKeys.length} file media rimossi` : "Scheda rimossa",
+              stepLabel: `Rimozione "${it.titolo}" e pulizia R2...`
+            }
+          });
           postsOrderSnapshot = null;
           if ($("posts-order-bar")) $("posts-order-bar").classList.add("is-hidden");
           if ($("p-id")?.value === id) resetPostForm(true);
@@ -1043,7 +1081,7 @@
           renderPinsList();
           populateFeaturedSelect();
           const freed = saveRes.deletedCount ? ` (${saveRes.deletedCount} media eliminati da R2)` : "";
-          showToast(`Post eliminato definitivamente${freed}`, "ok");
+          showToast(`Post eliminato e sito aggiornato${freed}`, "ok");
           if (Notify) {
             Notify.notifyLiveSuccess({
               label: `Eliminato: ${it.titolo}`,
@@ -1223,7 +1261,7 @@
         </div>
         ${(sec.righe || []).map((r, rIdx) => `
           <div style="display:grid;grid-template-columns:110px 1fr auto;gap:6px;">
-            <input type="text" class="adm-input" autocomplete="off" style="padding:6px 8px;font-size:0.78rem;" data-cv-r-l="${sIdx}:${rIdx}" value="${esc(r.sinistra || "")}" placeholder="2023—2026">
+            <input type="text" class="adm-input" autocomplete="off" style="padding:6px 8px;font-size:0.78rem;" data-cv-r-l="${sIdx}:${rIdx}" value="${esc(r.sinistra || "")}" placeholder="2023-2026">
             <input type="text" class="adm-input" autocomplete="off" style="padding:6px 8px;font-size:0.78rem;" data-cv-r-r="${sIdx}:${rIdx}" value="${esc(r.destra_it || r.destra || "")}" placeholder="Descrizione...">
             <button type="button" class="adm-btn is-sm is-danger" data-cv-r-del="${sIdx}:${rIdx}" title="Elimina riga">✕</button>
           </div>
@@ -1292,6 +1330,13 @@
     if (!btn) return;
     btn.disabled = true;
     btn.textContent = "Pubblicazione...";
+    Core.startOperation({
+      title: `Aggiornamento ${commitMsg}...`,
+      detail: "Preparazione impostazioni Sito e Curriculum",
+      percent: 24,
+      step: 1,
+      openUrl: `${Core.SITE_PUBLIC_URL}${hashRoute}`
+    });
     try {
       state.siteConfig = Core.collectSiteConfigFromForm();
       state.cvData.intro_it = $("cv-intro").value.trim();
@@ -1299,9 +1344,17 @@
       state.cvData.pdfData = $("cv-pdf-data").value.trim();
       state.cvData.pdfPeso = $("cv-pdf-peso").value.trim();
 
-      await Core.r2SaveContent();
+      await Core.r2SaveContent({
+        openUrl: `${Core.SITE_PUBLIC_URL}${hashRoute}`,
+        actionMeta: {
+          type: "site",
+          label: commitMsg || "Impostazioni Sito e CV",
+          detail: okMsg,
+          stepLabel: "Salvataggio impostazioni Sito su Cloudflare..."
+        }
+      });
       if (dirtyScope) setDirty(dirtyScope, false);
-      showToast(`${okMsg} (online subito!)`, "ok");
+      showToast(`${okMsg} · Ufficialmente online!`, "ok");
 
       if (Notify) {
         Notify.notifyLiveSuccess({
@@ -1323,6 +1376,13 @@
     if (!btn) return;
     btn.disabled = true;
     btn.textContent = "Pubblicazione...";
+    Core.startOperation({
+      title: "Preparazione Portfolio Book...",
+      detail: "Controllo file PDF / tavole ad alta risoluzione",
+      percent: 14,
+      step: 1,
+      openUrl: `${Core.SITE_PUBLIC_URL}#portfolio`
+    });
     try {
       if (AdminPortfolio) {
         AdminPortfolio.syncFromInputs();
@@ -1338,8 +1398,16 @@
         ? AdminPortfolio.getRemovedR2Keys()
         : [];
 
-      showToast("Pubblicazione Portfolio su Cloudflare...");
-      const saveRes = await Core.r2SaveContent({ deleteKeys });
+      const saveRes = await Core.r2SaveContent({
+        deleteKeys,
+        openUrl: `${Core.SITE_PUBLIC_URL}#portfolio`,
+        actionMeta: {
+          type: "portfolio",
+          label: "Pubblicazione Portfolio Book",
+          detail: state.siteConfig.portfolioAttivo ? "Portfolio attivo sul sito" : "Portfolio salvato (in allestimento)",
+          stepLabel: "Salvataggio Portfolio Book su Cloudflare..."
+        }
+      });
       if (AdminPortfolio && AdminPortfolio.captureSavedSnapshot) {
         AdminPortfolio.captureSavedSnapshot();
       }
@@ -1347,7 +1415,7 @@
       if (Preview.renderPortfolioPreview) Preview.renderPortfolioPreview();
 
       const cleanedMsg = saveRes.deletedCount ? ` (${saveRes.deletedCount} vecchi file eliminati da R2)` : "";
-      showToast(`Portfolio pubblicato subito!${cleanedMsg}`, "ok");
+      showToast(`Portfolio ufficialmente online!${cleanedMsg}`, "ok");
 
       if (Notify) {
         Notify.notifyLiveSuccess({
@@ -1399,11 +1467,27 @@
         const i = Number(btn.dataset.delPin);
         if (!confirm("Rimuovere questo luogo dal Mappamondo 3D?")) return;
         const prevPins = state.viaggiPins.slice();
+        const removedLabel = state.viaggiPins[i]?.viaggio || state.viaggiPins[i]?.citta || "Pin";
         state.viaggiPins.splice(i, 1);
+        Core.startOperation({
+          title: `Rimozione luogo "${removedLabel}"...`,
+          detail: "Aggiornamento coordinate Mappamondo 3D",
+          percent: 35,
+          step: 3,
+          openUrl: `${Core.SITE_PUBLIC_URL}mappamondo.html`
+        });
         try {
-          await Core.r2SaveContent();
+          await Core.r2SaveContent({
+            openUrl: `${Core.SITE_PUBLIC_URL}mappamondo.html`,
+            actionMeta: {
+              type: "pins",
+              label: `Rimosso pin Mappamondo: ${removedLabel}`,
+              detail: `${state.viaggiPins.length} pin attivi`,
+              stepLabel: "Salvataggio Mappamondo 3D..."
+            }
+          });
           renderPinsList();
-          showToast("Luogo rimosso dal Mappamondo 3D (online subito!)", "ok");
+          showToast("Luogo rimosso dal Mappamondo 3D · Online!", "ok");
           if (Notify) {
             Notify.notifyLiveSuccess({
               label: "Aggiornamento Pin Mappamondo",
@@ -1424,6 +1508,9 @@
     document.querySelectorAll(".admin-tab").forEach(b => b.classList.toggle("is-active", b.dataset.tab === tabId));
     document.querySelectorAll("#mobile-bottom-nav .mbn-btn").forEach(b => b.classList.toggle("is-active", b.dataset.tab === tabId));
     document.querySelectorAll(".admin-view").forEach(v => v.classList.toggle("is-active", v.id === `view-${tabId}`));
+    if (tabId === "dashboard" && window.AdminDashboard) {
+      window.AdminDashboard.onTabOpen();
+    }
     if (tabId === "editor") Preview.renderPostPreview(true);
     if (tabId === "posts") renderPostsList();
     if (tabId === "site") {
@@ -1497,11 +1584,26 @@
       btnSaveOrder.addEventListener("click", async () => {
         btnSaveOrder.disabled = true;
         btnSaveOrder.textContent = "Pubblicazione...";
+        Core.startOperation({
+          title: "Aggiornamento ordine post...",
+          detail: "Riordino indice Archivio e categorie",
+          percent: 30,
+          step: 3,
+          openUrl: `${Core.SITE_PUBLIC_URL}#archivio`
+        });
         try {
-          await Core.r2SaveContent();
+          await Core.r2SaveContent({
+            openUrl: `${Core.SITE_PUBLIC_URL}#archivio`,
+            actionMeta: {
+              type: "order",
+              label: "Aggiornato ordine dei post in Archivio",
+              detail: `${state.archivio.length} post ordinati`,
+              stepLabel: "Salvataggio nuovo ordine su Cloudflare..."
+            }
+          });
           postsOrderSnapshot = null;
           if ($("posts-order-bar")) $("posts-order-bar").classList.add("is-hidden");
-          showToast("Nuovo ordine pubblicato subito!", "ok");
+          showToast("Nuovo ordine ufficialmente online!", "ok");
           if (Notify) {
             Notify.notifyLiveSuccess({
               label: "Nuovo ordine archivio",
@@ -1802,9 +1904,12 @@
       if (clean.key) {
         try {
           await Core.r2Ping();
+          if (window.AdminDashboard) window.AdminDashboard.refreshQuiet();
         } catch (err) {
           showToast(err.message, "error");
         }
+      } else if (window.AdminDashboard) {
+        window.AdminDashboard.refreshQuiet();
       }
     });
     $("btn-test-gh").addEventListener("click", async () => {
@@ -1817,6 +1922,7 @@
         const res = await Core.r2Ping();
         if (Notify && Notify.playNotificationSound) Notify.playNotificationSound("ok");
         showToast(`Connesso a Cloudflare R2 (${Core.formatBytes(res.storage?.totalBytes || 0)} usati su 10 GB)`, "ok");
+        if (window.AdminDashboard) window.AdminDashboard.refreshQuiet();
       } catch (err) {
         if (Notify && Notify.playNotificationSound) Notify.playNotificationSound("error");
         showToast(err.message, "error");
@@ -1836,6 +1942,7 @@
             : "Tutto già pulito: zero file orfani trovati su R2!",
           "ok"
         );
+        if (window.AdminDashboard) window.AdminDashboard.refreshQuiet();
       } catch (err) {
         showToast(err.message, "error");
       } finally {
@@ -1898,4 +2005,5 @@
   loadSiteForm();
   renderPostsList();
   renderPinsList();
+  if (window.AdminDashboard) window.AdminDashboard.init();
 })();

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — GLOBE PINS, CLUSTERING & ANCHORED CARD UI (js/globe/globe-ui.js)
+   GIP-ARC - GLOBE PINS, CLUSTERING & ANCHORED CARD UI (js/globe/globe-ui.js)
    Gestisce micro-pin dinamici con ping ancorati alle coordinate reali,
    card fotografica ancorata (anche senza foto), chip a capsula e ricerca live.
    ========================================================================== */

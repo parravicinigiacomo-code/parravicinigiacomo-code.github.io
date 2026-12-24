@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — GLOBE MORPH SHADER & 5-LOD ENGINE (js/globe/globe-shader.js)
+   GIP-ARC - GLOBE MORPH SHADER & 5-LOD ENGINE (js/globe/globe-shader.js)
    Mesh srotolabile 3D <-> 2D con 5 livelli LOD a scatto rapido,
    reticolo geografico fitto (10° + 30°), e confini nazionali a 1 puntino.
    ========================================================================== */

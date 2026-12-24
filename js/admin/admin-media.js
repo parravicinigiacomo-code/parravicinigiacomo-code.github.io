@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — ADMIN MEDIA STUDIO (js/admin/admin-media.js)
+   GIP-ARC - ADMIN MEDIA STUDIO (js/admin/admin-media.js)
    Gestisce: Copertina Indipendente (Foto/Video), Video Render, Tavole
    (immagini hi-res + rasterizzazione PDF nel browser), Book PDF e Vista Larga
    ========================================================================== */
@@ -457,7 +457,7 @@
             const safeBase = Core.safeFileName(baseTitle) || "tavola";
             Core.state.tavole.push({
               url: pg.previewUrl,
-              titolo: pages.length > 1 ? `${baseTitle} — Tav. ${pg.pageNumber}` : baseTitle,
+              titolo: pages.length > 1 ? `${baseTitle} - Tav. ${pg.pageNumber}` : baseTitle,
               formato: pg.formato || "A1",
               didascalia: "",
               needsUpload: true,

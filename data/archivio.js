@@ -190,7 +190,7 @@ var SITE_CONFIG = {
   },
   "portfolio": {
     "attivo": true,
-    "titolo": "Portfolio — Architettura & Ingegneria",
+    "titolo": "Portfolio - Architettura & Ingegneria",
     "sottotitolo": "Selezione curata di elaborati e progetti",
     "anno": "2026",
     "sourceType": "pdf",
@@ -211,14 +211,14 @@ var CV_DATA = {
       "titolo_en": "Education",
       "righe": [
         {
-          "sinistra": "2026 — 2027",
-          "destra_it": "Erasmus+ Exchange — Master in Architecture & Engineering, Université libre de Bruxelles (ULB)",
-          "destra_en": "Erasmus+ Exchange — MSc in Architecture & Engineering, Université libre de Bruxelles (ULB)"
+          "sinistra": "2026 - 2027",
+          "destra_it": "Erasmus+ Exchange - Master in Architecture & Engineering, Université libre de Bruxelles (ULB)",
+          "destra_en": "Erasmus+ Exchange - MSc in Architecture & Engineering, Université libre de Bruxelles (ULB)"
         },
         {
-          "sinistra": "2023 — oggi",
-          "destra_it": "Laurea in Ingegneria Edile-Architettura — Politecnico di Milano (Polo di Lecco)",
-          "destra_en": "BSc/MSc in Building Engineering & Architecture — Politecnico di Milano (Lecco Campus)"
+          "sinistra": "2023 - oggi",
+          "destra_it": "Laurea in Ingegneria Edile-Architettura - Politecnico di Milano (Polo di Lecco)",
+          "destra_en": "BSc/MSc in Building Engineering & Architecture - Politecnico di Milano (Lecco Campus)"
         }
       ]
     },
@@ -250,8 +250,8 @@ var CV_DATA = {
       "righe": [
         {
           "sinistra": "Stagionale",
-          "destra_it": "Istruttore parco avventura & supporto contenuti video — Jungle Raider Park",
-          "destra_en": "Adventure park instructor & promo video support — Jungle Raider Park"
+          "destra_it": "Istruttore parco avventura & supporto contenuti video - Jungle Raider Park",
+          "destra_en": "Adventure park instructor & promo video support - Jungle Raider Park"
         }
       ]
     },

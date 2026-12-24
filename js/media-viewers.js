@@ -1,13 +1,13 @@
 /* ==========================================================================
-   GIP-ARC — MOTORI MEDIA EVOLUTI: VIDEO, GALLERIA 3 LIVELLI, TAVOLE & BOOK
+   GIP-ARC - MOTORI MEDIA EVOLUTI: VIDEO, GALLERIA 3 LIVELLI, TAVOLE & BOOK
    File: js/media-viewers.js
    ========================================================================== */
 
 (function (global) {
   "use strict";
 
-  const PDFJS_CDN_SCRIPT = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
-  const PDFJS_CDN_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  const PDFJS_CDN_SCRIPT = "assets/vendor/pdf.min.js";
+  const PDFJS_CDN_WORKER = "assets/vendor/pdf.worker.min.js";
   let pdfJsLoadPromise = null;
 
   function esc(str) {
@@ -64,23 +64,28 @@
   }
 
   /* ================= 1. COPERTINA MEDIA (IMMAGINE O VIDEO LOOP) ================= */
-  function buildCoverMediaHTML(url, className, altText, isVideoHint) {
+  function buildCoverMediaHTML(url, className, altText, isVideoHint, eager = false) {
     if (!url) return "";
     const video = isVideoHint === true || isVideoHint === "video" || isVideoUrl(url);
     if (video) {
       return `<video class="${esc(className)}" src="${esc(url)}" autoplay muted loop playsinline preload="metadata" aria-label="${esc(altText)}"></video>`;
     }
-    return `<img class="${esc(className)}" src="${esc(url)}" alt="${esc(altText)}" loading="lazy">`;
+    const loadAttr = eager ? `loading="eager" fetchpriority="high"` : `loading="lazy"`;
+    return `<img class="${esc(className)}" src="${esc(url)}" alt="${esc(altText)}" ${loadAttr}>`;
   }
 
   /* ================= 2. GALLERIA A 3 LIVELLI + PINCH-TO-ZOOM ================= */
-  function buildGallerySectionHTML(gallery, itemTitle, fitClass, isPreview = false) {
+  function buildGallerySectionHTML(gallery, itemTitle, fitClass, isPreview = false, opts = {}) {
     if (!Array.isArray(gallery) || !gallery.length) return "";
-    const defaultDensity = gallery.length >= 12 ? 2 : (gallery.length <= 4 ? 1 : 2);
+    const isTravel = Boolean(opts && opts.isTravel);
+    const isMobileNow = !isPreview && global.innerWidth <= 780;
+    const defaultDensity = (isTravel && isMobileNow)
+      ? 1
+      : (gallery.length >= 12 ? 2 : (gallery.length <= 4 ? 1 : 2));
 
     const densityControls = `
       <div class="gallery-density-bar" data-gallery-density-bar role="group" aria-label="Densità galleria">
-        <button type="button" class="gallery-density-btn ${defaultDensity === 1 ? "is-active" : ""}" data-density="1" aria-pressed="${defaultDensity === 1 ? "true" : "false"}" title="Dettaglio / Editoriale">
+        <button type="button" class="gallery-density-btn ${defaultDensity === 1 ? "is-active" : ""}" data-density="1" aria-pressed="${defaultDensity === 1 ? "true" : "false"}" title="Dettaglio / Ampia">
           <svg viewBox="0 0 16 16" fill="currentColor"><rect x="1.5" y="2" width="5.5" height="12" rx="1.2"/><rect x="9" y="2" width="5.5" height="12" rx="1.2"/></svg>
           <span>Dettaglio</span>
         </button>
@@ -101,10 +106,13 @@
           <h3 class="section-heading">Galleria (${gallery.length})</h3>
           ${densityControls}
         </div>
-        <div class="gallery-grid density-${defaultDensity} ${fitClass || ""}" data-gallery-grid data-density-level="${defaultDensity}">
+        <div class="gallery-grid density-${defaultDensity} ${isTravel ? "is-travel-gallery" : ""} ${fitClass || ""}" data-gallery-grid data-density-level="${defaultDensity}">
           ${gallery.map((media, idx) => {
             const isVid = isVideoEntry(media);
             const src = media.url || media.src || "";
+            const loadAttr = idx < 4
+              ? `loading="eager" fetchpriority="${idx < 2 ? "high" : "auto"}" decoding="async"`
+              : `loading="eager" decoding="async"`;
             const clickAttr = isPreview
               ? ""
               : `tabindex="0" role="button" aria-label="Apri media ${idx + 1} di ${gallery.length}" onclick="openLightbox(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLightbox(${idx});}"`;
@@ -113,7 +121,7 @@
                 <div class="gallery-img-wrap">
                   ${isVid
                     ? `<video src="${esc(src)}" muted playsinline preload="metadata"></video><span class="gallery-video-badge notranslate">▶ VIDEO</span>`
-                    : `<img src="${esc(src)}" alt="${esc(media.caption || itemTitle)}" loading="lazy">`}
+                    : `<img src="${esc(src)}" alt="${esc(media.caption || itemTitle)}" ${loadAttr}>`}
                 </div>
                 ${media.caption ? `<figcaption class="gallery-cap">${esc(media.caption)}</figcaption>` : ""}
               </figure>
@@ -578,7 +586,7 @@
                   <input type="range" class="book-scrubber" data-book-scrubber min="1" max="1" value="1" disabled aria-label="Seleziona pagina">
                   <div class="book-page-jump notranslate">
                     <input type="number" class="book-page-input" data-book-input min="1" max="1" value="1" aria-label="Numero pagina">
-                    <span>/ <strong data-book-total>–</strong></span>
+                    <span>/ <strong data-book-total>-</strong></span>
                   </div>
                 </div>
               </div>
@@ -887,6 +895,198 @@
     return results;
   }
 
+  /* ================= 6. FEED VERTICALE STILE INSTAGRAM SU MOBILE ================= */
+  let igModalEl = null;
+  let igListEl = null;
+  let igTitleEl = null;
+  let igCountEl = null;
+  let igHistoryPushed = false;
+  let igObserver = null;
+
+  function ensureMobileFeedModal() {
+    if (igModalEl && document.body.contains(igModalEl)) return igModalEl;
+    igModalEl = document.createElement("div");
+    igModalEl.className = "ig-feed-modal";
+    igModalEl.setAttribute("role", "dialog");
+    igModalEl.setAttribute("aria-modal", "true");
+    igModalEl.setAttribute("aria-label", "Feed fotografico");
+    igModalEl.innerHTML = `
+      <header class="ig-feed-topbar">
+        <button type="button" class="ig-feed-back" data-ig-close aria-label="Torna alla griglia">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          <span>Indietro</span>
+        </button>
+        <div class="ig-feed-top-title" id="ig-feed-top-title">Foto</div>
+        <div class="ig-feed-top-count notranslate" id="ig-feed-top-count">1 / 1</div>
+      </header>
+      <div class="ig-feed-scroll" id="ig-feed-scroll"></div>
+    `;
+    document.body.appendChild(igModalEl);
+
+    igListEl = igModalEl.querySelector("#ig-feed-scroll");
+    igTitleEl = igModalEl.querySelector("#ig-feed-top-title");
+    igCountEl = igModalEl.querySelector("#ig-feed-top-count");
+
+    igModalEl.querySelector("[data-ig-close]").addEventListener("click", () => {
+      requestCloseMobileFeed();
+    });
+
+    igListEl.addEventListener("click", (e) => {
+      const linkBtn = e.target.closest("[data-ig-open-post]");
+      if (linkBtn) {
+        const postId = linkBtn.getAttribute("data-ig-open-post");
+        closeMobileFeedUI();
+        if (postId) global.location.hash = `#item/${postId}`;
+      }
+    });
+
+    global.addEventListener("popstate", (e) => {
+      if (igModalEl && igModalEl.classList.contains("is-open") && !(e.state && e.state.giparcIgFeed)) {
+        closeMobileFeedUI();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && igModalEl && igModalEl.classList.contains("is-open")) {
+        requestCloseMobileFeed();
+      }
+    });
+
+    return igModalEl;
+  }
+
+  function closeMobileFeedUI() {
+    if (!igModalEl) return;
+    if (igObserver) {
+      try { igObserver.disconnect(); } catch (_) {}
+      igObserver = null;
+    }
+    igModalEl.querySelectorAll("video").forEach(v => {
+      try { v.pause(); } catch (_) {}
+    });
+    igModalEl.classList.remove("is-open");
+    document.body.style.overflow = "";
+    igHistoryPushed = false;
+  }
+
+  function requestCloseMobileFeed() {
+    if (!igModalEl || !igModalEl.classList.contains("is-open")) return;
+    if (igHistoryPushed && history.state && history.state.giparcIgFeed) {
+      history.back();
+    } else {
+      closeMobileFeedUI();
+    }
+  }
+
+  function isMobileFeedOpen() {
+    return Boolean(igModalEl && igModalEl.classList.contains("is-open"));
+  }
+
+  /**
+   * Apre il feed verticale stile Instagram centrato sulla foto toccata.
+   * items: [{ url, caption, tipo, luogo, data, postTitle, postId, colore }]
+   */
+  function openMobileFeed(items, startIndex = 0, options = {}) {
+    if (!Array.isArray(items) || !items.length) return;
+    ensureMobileFeedModal();
+
+    const safeIdx = Math.max(0, Math.min(items.length - 1, Number(startIndex) || 0));
+    const title = options.title || "Foto";
+    const showPostLink = Boolean(options.showPostLink);
+
+    igTitleEl.textContent = title;
+    igCountEl.textContent = `${safeIdx + 1} / ${items.length}`;
+
+    igListEl.innerHTML = items.map((entry, idx) => {
+      const isVid = isVideoEntry(entry);
+      const src = entry.url || entry.src || "";
+      const place = String(entry.luogo || entry.postTitle || title || "").trim();
+      const date = String(entry.data || "").trim();
+      const subMeta = [date, entry.postTitle && entry.postTitle !== place ? entry.postTitle : ""]
+        .filter(Boolean)
+        .join(" · ");
+      const colorClass = entry.colore ? `bg-${entry.colore}` : "bg-nero";
+      const nearTarget = Math.abs(idx - safeIdx) <= 3;
+      const loadAttr = nearTarget ? `loading="eager" fetchpriority="high"` : `loading="lazy" decoding="async"`;
+
+      return `
+        <article class="ig-card" data-ig-idx="${idx}">
+          <div class="ig-card-head">
+            <div class="ig-card-loc-wrap">
+              <span class="ig-card-dot ${esc(colorClass)}" aria-hidden="true"></span>
+              <div class="ig-card-meta">
+                <div class="ig-card-place">${esc(place || "Scatto")}</div>
+                ${subMeta ? `<div class="ig-card-date notranslate">${esc(subMeta)}</div>` : ""}
+              </div>
+            </div>
+            <div class="ig-card-right">
+              ${showPostLink && entry.postId
+                ? `<button type="button" class="ig-card-post-btn" data-ig-open-post="${esc(entry.postId)}">Diario →</button>`
+                : `<span class="ig-card-num notranslate">${idx + 1}/${items.length}</span>`}
+            </div>
+          </div>
+          <div class="ig-card-media">
+            ${isVid
+              ? `<video src="${esc(src)}" controls playsinline preload="metadata"></video>`
+              : `<img src="${esc(src)}" alt="${esc(entry.caption || place)}" ${loadAttr}>`}
+          </div>
+          ${entry.caption ? `<div class="ig-card-caption">${esc(entry.caption)}</div>` : ""}
+        </article>
+      `;
+    }).join("");
+
+    igModalEl.classList.add("is-open");
+    document.body.style.overflow = "hidden";
+
+    if (!igHistoryPushed) {
+      history.pushState({ giparcIgFeed: true }, "", global.location.href);
+      igHistoryPushed = true;
+    }
+
+    // Posiziona istantaneamente la vista sulla foto toccata
+    const jumpToTarget = () => {
+      const targetCard = igListEl.querySelector(`[data-ig-idx="${safeIdx}"]`);
+      if (!targetCard) return;
+      if (safeIdx === 0) {
+        igListEl.scrollTop = 0;
+      } else {
+        const listH = igListEl.clientHeight || global.innerHeight;
+        const cardTop = targetCard.offsetTop;
+        const cardH = targetCard.offsetHeight || 380;
+        const desired = Math.max(0, cardTop - Math.max(12, (listH - cardH) * 0.35));
+        igListEl.scrollTop = desired;
+      }
+    };
+
+    jumpToTarget();
+    requestAnimationFrame(() => {
+      jumpToTarget();
+      const targetImg = igListEl.querySelector(`[data-ig-idx="${safeIdx}"] img`);
+      if (targetImg && !targetImg.complete) {
+        targetImg.addEventListener("load", jumpToTarget, { once: true });
+      }
+    });
+
+    // Aggiorna contatore in alto mentre l'utente scorre in verticale
+    if ("IntersectionObserver" in global) {
+      if (igObserver) igObserver.disconnect();
+      igObserver = new IntersectionObserver((entries) => {
+        let best = null;
+        entries.forEach(en => {
+          if (en.isIntersecting && (!best || en.intersectionRatio > best.intersectionRatio)) {
+            best = en;
+          }
+        });
+        if (best && igCountEl) {
+          const i = Number(best.target.getAttribute("data-ig-idx")) || 0;
+          igCountEl.textContent = `${i + 1} / ${items.length}`;
+        }
+      }, { root: igListEl, threshold: [0.45, 0.75] });
+
+      igListEl.querySelectorAll(".ig-card").forEach(card => igObserver.observe(card));
+    }
+  }
+
   global.GiparcMedia = {
     isVideoUrl,
     isVideoEntry,
@@ -901,6 +1101,9 @@
     closeTavolaViewer,
     buildBooksHTML,
     mountBooks,
-    rasterizePdfToImages
+    rasterizePdfToImages,
+    openMobileFeed,
+    closeMobileFeed: closeMobileFeedUI,
+    isMobileFeedOpen
   };
 })(window);

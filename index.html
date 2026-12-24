@@ -18,11 +18,11 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="it_IT">
   <meta property="og:site_name" content="GIP-ARC">
-  <meta property="og:title" content="GIP-ARC — Giacomo Parravicini">
+  <meta property="og:title" content="GIP-ARC · Giacomo Parravicini">
   <meta property="og:description" content="Archivio di architettura, progetti, viaggi, making e coding di Giacomo Parravicini.">
   <meta property="og:url" content="https://giacomoparravicini.com/">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="GIP-ARC — Giacomo Parravicini">
+  <meta name="twitter:title" content="GIP-ARC · Giacomo Parravicini">
   <meta name="twitter:description" content="Archivio di architettura, progetti, viaggi, making e coding di Giacomo Parravicini.">
 
   <!-- Dati strutturati JSON-LD per Google -->
@@ -35,7 +35,7 @@
           "@id": "https://giacomoparravicini.com/#website",
           "url": "https://giacomoparravicini.com/",
           "name": "GIP-ARC",
-          "alternateName": ["GIPARC", "GIP-ARC — Archive & Playground"],
+          "alternateName": ["GIPARC", "GIP-ARC · Archive & Playground"],
           "description": "Archivio di architettura, progetti, viaggi, making e coding di Giacomo Parravicini.",
           "image": "https://giacomoparravicini.com/assets/brand/favicon.png",
           "inLanguage": "it-IT",
@@ -54,22 +54,22 @@
     }
   </script>
 
-  <link rel="stylesheet" href="css/styles.css?v=5">
-  <link rel="stylesheet" href="css/animations.css?v=5">
-  <link rel="stylesheet" href="css/cantiere.css?v=5">
-  <link rel="stylesheet" href="css/geko.css?v=5">
-  <link rel="stylesheet" href="css/media-viewers.css?v=5">
-  <link rel="stylesheet" href="css/portfolio-book.css?v=5">
-  <link rel="stylesheet" href="css/custom-select.css?v=5">
+  <link rel="stylesheet" href="css/styles.css?v=6">
+  <link rel="stylesheet" href="css/animations.css?v=6">
+  <link rel="stylesheet" href="css/cantiere.css?v=6">
+  <link rel="stylesheet" href="css/geko.css?v=6">
+  <link rel="stylesheet" href="css/media-viewers.css?v=6">
+  <link rel="stylesheet" href="css/portfolio-book.css?v=6">
+  <link rel="stylesheet" href="css/custom-select.css?v=6">
 </head>
 <body>
-  <h1 class="sr-only">GIP-ARC — Archivio di Architettura e Progetti di Giacomo Parravicini</h1>
+  <h1 class="sr-only">GIP-ARC - Archivio di Architettura e Progetti di Giacomo Parravicini</h1>
 
   <!-- Layer temporaneo per lo scatto fluido Hero <-> Topbar -->
   <a href="#archivio" class="giparc-morph-layer giparc-trigger notranslate" id="morph-logo" aria-label="GIP-ARC"></a>
 
   <header class="topbar" id="topbar">
-    <a href="#archivio" class="brand giparc-trigger notranslate" id="topbar-brand" aria-label="GIP-ARC — Giacomo Parravicini"></a>
+    <a href="#archivio" class="brand giparc-trigger notranslate" id="topbar-brand" aria-label="GIP-ARC - Giacomo Parravicini"></a>
 
     <nav class="nav-links" id="main-nav" aria-label="Sezioni principali">
       <a href="#archivio" data-nav="archivio">Archivio</a>
@@ -78,7 +78,6 @@
       <a href="#making" data-nav="making">Making</a>
       <a href="#coding" data-nav="coding">Coding</a>
       <a href="#wip" data-nav="wip">WIP</a>
-      <a href="#portfolio" data-nav="portfolio">Portfolio</a>
     </nav>
 
     <div class="topbar-right">
@@ -94,6 +93,7 @@
         <div class="lang-menu" id="lang-menu" role="menu"></div>
       </div>
 
+      <a href="#portfolio" class="btn-top-portfolio" data-nav="portfolio">Portfolio</a>
       <a href="#cv" class="btn-black" data-nav="cv">CV / Info</a>
     </div>
 
@@ -113,10 +113,10 @@
 
   <footer id="site-footer">
     <span id="footer-left" class="notranslate">© 2026 Giacomo Parravicini</span>
-    <span id="footer-right" class="notranslate">GIP-ARC — Archive &amp; Playground</span>
+    <span id="footer-right" class="notranslate">GIP-ARC · Archive &amp; Playground</span>
   </footer>
 
-  <!-- Lightbox per foto & video -->
+  <!-- Lightbox Desktop per foto & video -->
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Galleria media">
     <button class="lb-close" id="lb-close" aria-label="Chiudi">×</button>
     <button class="lb-prev" id="lb-prev" aria-label="Precedente">←</button>
@@ -126,17 +126,18 @@
     <button class="lb-next" id="lb-next" aria-label="Successiva">→</button>
   </div>
 
-  <!-- Database Live da Cloudflare R2 + Brand + Cantiere + Geko + Media Viewers + Portfolio Book + Select Custom + Animazioni + Traduttore + Motore Sito -->
+  <!-- Database Live da Cloudflare R2 + Moduli Sito (100% self-hosted, zero tracker) -->
   <script src="https://media.giacomoparravicini.com/data/archivio.js"></script>
-  <script>if (typeof ARCHIVIO === "undefined") { document.write('<scr' + 'ipt src="data/archivio.js?v=5"><\/scr' + 'ipt>'); }</script>
-  <script src="js/brand.js?v=5"></script>
-  <script src="js/cantiere.js?v=5"></script>
-  <script src="js/geko.js?v=5"></script>
-  <script src="js/media-viewers.js?v=5"></script>
-  <script src="js/portfolio-book.js?v=5"></script>
-  <script src="js/custom-select.js?v=5"></script>
-  <script src="js/animations.js?v=5"></script>
-  <script src="js/translate.js?v=5"></script>
-  <script src="js/site.js?v=5"></script>
+  <script>if (typeof ARCHIVIO === "undefined") { document.write('<scr' + 'ipt src="data/archivio.js?v=6"><\/scr' + 'ipt>'); }</script>
+  <script src="js/brand.js?v=6"></script>
+  <script src="js/cantiere.js?v=6"></script>
+  <script src="js/geko.js?v=6"></script>
+  <script src="js/media-viewers.js?v=6"></script>
+  <script src="js/portfolio-book.js?v=6"></script>
+  <script src="js/custom-select.js?v=6"></script>
+  <script src="js/animations.js?v=6"></script>
+  <script src="js/translate.js?v=6"></script>
+  <script src="js/privacy.js?v=6"></script>
+  <script src="js/site.js?v=6"></script>
 </body>
 </html>

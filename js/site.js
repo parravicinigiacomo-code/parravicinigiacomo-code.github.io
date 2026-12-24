@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — MOTORE FRONTEND (HOME, ARCHIVIO, CATEGORIE, PORTFOLIO, SCHEDE, CV)
+   GIP-ARC - MOTORE FRONTEND (HOME, ARCHIVIO, CATEGORIE, PORTFOLIO, SCHEDE, CV)
    ========================================================================== */
 
 (function () {
@@ -69,8 +69,12 @@
   let searchQuery = "";
   let currentGallery = [];
   let currentLbIndex = 0;
+  let currentLbContext = { title: "Galleria", showPostLink: false };
   let lbHistoryPushed = false;
   let lastListRoute = "archivio";
+  let viaggiViewMode = "diari"; // "diari" | "photos"
+  let preloadToken = 0;
+  let postLoaderEl = null;
 
   const app = document.getElementById("app");
   const topbar = document.getElementById("topbar");
@@ -169,8 +173,8 @@
     }
 
     const validEmail = getValidEmail();
-    const defaultLeft = `© ${CURRENT_YEAR} ${CONFIG.nome || "Giacomo Parravicini"}${CONFIG.citta ? " — " + CONFIG.citta : ""}`;
-    const defaultRight = validEmail || "GIP-ARC — Archive & Playground";
+    const defaultLeft = `© ${CURRENT_YEAR} ${CONFIG.nome || "Giacomo Parravicini"}${CONFIG.citta ? " · " + CONFIG.citta : ""}`;
+    const defaultRight = validEmail || "GIP-ARC · Archive & Playground";
 
     const footerLeft = document.getElementById("footer-left");
     const footerRight = document.getElementById("footer-right");
@@ -408,10 +412,12 @@
 
   function getCurrentSection() {
     const h = (location.hash || "#archivio").replace("#", "");
+    if (h === "viaggi-foto") return "viaggi";
     return (h === "archivio" || h === "wip" || CATEGORY_KEYS.includes(h)) ? h : "archivio";
   }
 
   function getSectionLabel(routeKey) {
+    if (routeKey === "viaggi-foto") return `${getSectionLabel("viaggi")} · Foto`;
     const navLabels = CONFIG.navLabels || {};
     if (navLabels[routeKey] && String(navLabels[routeKey]).trim()) {
       return String(navLabels[routeKey]).trim();
@@ -516,12 +522,132 @@
     return `<div class="kinetic-bg-wrap notranslate" aria-hidden="true"><div class="kinetic-bg-track">${rep}${rep}</div></div>`;
   }
 
-  function renderCoverEl(url, className, alt, tipoHint) {
+  function renderCoverEl(url, className, alt, tipoHint, eager = false) {
     if (!url) return "";
     if (window.GiparcMedia) {
-      return window.GiparcMedia.buildCoverMediaHTML(url, className, alt, tipoHint);
+      return window.GiparcMedia.buildCoverMediaHTML(url, className, alt, tipoHint, eager);
     }
-    return `<img class="${className}" src="${url}" alt="${escapeHtml(alt)}" loading="lazy">`;
+    return `<img class="${className}" src="${url}" alt="${escapeHtml(alt)}" ${eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'}>`;
+  }
+
+  /* ================= PRELOADER PROGRESSIVO A BATCH + TRANSIZIONE RAPIDA CON GEKO ================= */
+  function ensurePostLoader() {
+    if (postLoaderEl && document.body.contains(postLoaderEl)) return postLoaderEl;
+    const gekoSvg = (window.GiparcGeko && typeof window.GiparcGeko.buildGekoSVG === "function")
+      ? window.GiparcGeko.buildGekoSVG()
+      : `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5"/></svg>`;
+    postLoaderEl = document.createElement("div");
+    postLoaderEl.className = "gpost-loader";
+    postLoaderEl.setAttribute("aria-hidden", "true");
+    postLoaderEl.innerHTML = `
+      <div class="gpost-loader-card">
+        <div class="gpost-loader-geko">${gekoSvg}</div>
+        <div class="gpost-loader-track"><div class="gpost-loader-fill" id="gpost-loader-fill"></div></div>
+        <div class="gpost-loader-label" id="gpost-loader-label">Caricamento scatti...</div>
+      </div>
+    `;
+    document.body.appendChild(postLoaderEl);
+    return postLoaderEl;
+  }
+
+  function preloadSingleImage(url) {
+    return new Promise((resolve) => {
+      if (!url || (window.GiparcMedia && window.GiparcMedia.isVideoUrl(url))) {
+        resolve();
+        return;
+      }
+      const img = new Image();
+      img.decoding = "async";
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        if (typeof img.decode === "function") {
+          img.decode().catch(() => {}).finally(resolve);
+        } else {
+          resolve();
+        }
+      };
+      img.onload = done;
+      img.onerror = () => { if (!settled) { settled = true; resolve(); } };
+      img.src = url;
+      if (img.complete) done();
+    });
+  }
+
+  function startOrderedImagePreload(urls, opts = {}) {
+    const myToken = ++preloadToken;
+    const cleanUrls = [...new Set((urls || []).filter(u => typeof u === "string" && u && !(window.GiparcMedia && window.GiparcMedia.isVideoUrl(u))))];
+    if (!cleanUrls.length) {
+      if (postLoaderEl) postLoaderEl.classList.remove("is-active");
+      return;
+    }
+
+    const criticalCount = Math.min(cleanUrls.length, Number(opts.criticalCount) || 5);
+    const criticalUrls = cleanUrls.slice(0, criticalCount);
+    const backgroundUrls = cleanUrls.slice(criticalCount);
+
+    // Controlla se le immagini critiche sono gia in cache del browser
+    const uncachedCritical = criticalUrls.filter(u => {
+      const probe = new Image();
+      probe.src = u;
+      return !probe.complete;
+    });
+
+    let loaderClosed = true;
+    let safetyTimer = 0;
+
+    if (opts.showTransition && uncachedCritical.length > 0) {
+      const loader = ensurePostLoader();
+      const fill = loader.querySelector("#gpost-loader-fill");
+      const lbl = loader.querySelector("#gpost-loader-label");
+      if (fill) fill.style.width = "18%";
+      if (lbl) lbl.textContent = opts.label || "Preparazione immagini...";
+      loader.classList.add("is-active");
+      loaderClosed = false;
+
+      const closeLoader = () => {
+        if (loaderClosed) return;
+        loaderClosed = true;
+        clearTimeout(safetyTimer);
+        if (fill) fill.style.width = "100%";
+        setTimeout(() => {
+          if (myToken === preloadToken && postLoaderEl) {
+            postLoaderEl.classList.remove("is-active");
+          }
+        }, 90);
+      };
+
+      // Timeout massimo di sicurezza (~1.45s) per non bloccare mai chi ha connessione lenta
+      safetyTimer = setTimeout(closeLoader, 1450);
+
+      let critDone = 0;
+      Promise.all(criticalUrls.map(u => preloadSingleImage(u).then(() => {
+        if (myToken !== preloadToken) return;
+        critDone++;
+        if (!loaderClosed && fill) {
+          const pct = Math.round(18 + (critDone / criticalUrls.length) * 82);
+          fill.style.width = `${pct}%`;
+        }
+      }))).then(() => {
+        if (myToken === preloadToken) closeLoader();
+      });
+    } else {
+      if (postLoaderEl) postLoaderEl.classList.remove("is-active");
+      criticalUrls.forEach(preloadSingleImage);
+    }
+
+    // Continua silenziosamente in background a piccoli batch ordinati dall'alto verso il basso
+    if (backgroundUrls.length) {
+      (async () => {
+        const BATCH = 4;
+        for (let i = 0; i < backgroundUrls.length; i += BATCH) {
+          if (myToken !== preloadToken) return;
+          const slice = backgroundUrls.slice(i, i + BATCH);
+          await Promise.all(slice.map(preloadSingleImage));
+        }
+      })();
+    }
   }
 
   function renderBand(item, contextSection = "archivio") {
@@ -556,7 +682,10 @@
         <section class="band band-compact ${bgClass} ${cssClass}" ${dataAttrs} ${inlineVars} ${a11yAttrs}>
           ${buildKineticBgHTML(item, effectiveAnim)}
           ${renderTicket(item, contextSection)}
-          ${buildTitleHTML(item, "h2", "compact-title", effectiveAnim)}
+          <div class="compact-main">
+            ${buildTitleHTML(item, "h2", "compact-title", effectiveAnim)}
+            ${item.sottotitolo ? `<p class="band-subtitle">${escapeHtml(item.sottotitolo)}</p>` : ""}
+          </div>
         </section>
       `;
     }
@@ -640,11 +769,45 @@
     `;
   }
 
+  function enrichGalleryForPost(item) {
+    const raw = Array.isArray(item && item.galleria) ? item.galleria : [];
+    const luogo = String((item && item.luogo) || (item && item.titolo) || "").trim();
+    const data = String((item && item.data) || "").trim();
+    return raw.map(entry => Object.assign({}, entry, {
+      luogo: entry.luogo || luogo,
+      data: entry.data || data,
+      postTitle: item.titolo || "",
+      postId: item.id || "",
+      colore: item.colore || "grigio"
+    }));
+  }
+
+  function collectAllTravelPhotos(travelPosts) {
+    const out = [];
+    (travelPosts || []).forEach(post => {
+      const gal = enrichGalleryForPost(post);
+      gal.forEach(entry => {
+        const src = entry && (entry.url || entry.src);
+        if (!src) return;
+        if (window.GiparcMedia && window.GiparcMedia.isVideoEntry(entry)) return;
+        out.push(entry);
+      });
+    });
+    return out;
+  }
+
   // ================= VISTE LISTA PRINCIPALI =================
   function renderListView(section, animateCountBump) {
     if (window.KineticEngine) KineticEngine.destroy(app);
-    lastListRoute = section;
+    const isViaggiPhotos = section === "viaggi" && viaggiViewMode === "photos";
+    lastListRoute = isViaggiPhotos ? "viaggi-foto" : section;
     setActiveNav(section);
+
+    // Annulla eventuale schermata di caricamento se siamo nelle viste lista / Home
+    if (!isViaggiPhotos) {
+      ++preloadToken;
+      if (postLoaderEl) postLoaderEl.classList.remove("is-active");
+    }
 
     // Controllo Cantiere / Congelamento per singola sezione
     if (!searchQuery && window.GiparcCantiere && window.GiparcCantiere.isSectionBlocked(section, CONFIG)) {
@@ -689,7 +852,7 @@
 
     const introText = CONFIG.intro_it || CONFIG.intro || "";
     const ownerUpper = (CONFIG.nome || "GIACOMO PARRAVICINI").toUpperCase();
-    const heroEyebrow = (CONFIG.heroEyebrow || "").trim() || `BY ${ownerUpper} — ARCHIVE & PLAYGROUND`;
+    const heroEyebrow = (CONFIG.heroEyebrow || "").trim() || `BY ${ownerUpper} · ARCHIVE & PLAYGROUND`;
 
     const archiveHeroHTML = section === "archivio" && !searchQuery ? `
       <section class="archive-hero">
@@ -707,6 +870,9 @@
       ${renderFeaturedBlock()}
     ` : "";
 
+    const totalViaggiPhotosAll = section === "viaggi" ? collectAllTravelPhotos(baseItems).length : 0;
+    const filteredViaggiPhotos = isViaggiPhotos ? collectAllTravelPhotos(filtered) : [];
+
     const globeHidden = window.GiparcCantiere && window.GiparcCantiere.getSectionStatus("mappamondo", CONFIG) === "hidden";
     const openGlobeBtn = section === "viaggi" && !globeHidden ? `
       <a href="mappamondo.html" class="btn-black">
@@ -717,6 +883,19 @@
         </svg>
         Mappamondo 3D →
       </a>
+    ` : "";
+
+    const viaggiSwitcherHTML = section === "viaggi" ? `
+      <div class="viaggi-actions-group">
+        <div class="viaggi-mode-switch" role="tablist" aria-label="Modalità vista Viaggi">
+          <button type="button" role="tab" aria-selected="${!isViaggiPhotos}" class="viaggi-mode-btn ${!isViaggiPhotos ? "is-active" : ""}" data-viaggi-mode="diari">Diari</button>
+          <button type="button" role="tab" aria-selected="${isViaggiPhotos}" class="viaggi-mode-btn ${isViaggiPhotos ? "is-active" : ""}" data-viaggi-mode="photos">
+            <span>Tutte le foto</span>
+            <span class="viaggi-mode-pill notranslate">${isViaggiPhotos ? filteredViaggiPhotos.length : totalViaggiPhotosAll}</span>
+          </button>
+        </div>
+        ${openGlobeBtn}
+      </div>
     ` : "";
 
     const secondFilterHTML = CATEGORY_KEYS.includes(section)
@@ -733,7 +912,10 @@
           </select>
         `;
 
-    const countWord = filtered.length === 1 ? "elemento" : "elementi";
+    const displayCount = isViaggiPhotos ? filteredViaggiPhotos.length : filtered.length;
+    const countWord = isViaggiPhotos
+      ? (displayCount === 1 ? "scatto" : "scatti")
+      : (displayCount === 1 ? "elemento" : "elementi");
     const hasActiveFilters = Boolean(
       searchQuery ||
       filterState.anno !== "all" ||
@@ -744,12 +926,36 @@
 
     const emptyHTML = `
       <div class="empty-state">
-        <div style="margin-bottom:14px;">Nessun elemento trovato con i filtri attuali.</div>
+        <div style="margin-bottom:14px;">${isViaggiPhotos ? "Nessuna foto trovata con i filtri attuali." : "Nessun elemento trovato con i filtri attuali."}</div>
         ${hasActiveFilters && baseItems.length > 0
-          ? `<button type="button" class="btn-black" id="btn-reset-filters">Mostra tutti (${baseItems.length})</button>`
+          ? `<button type="button" class="btn-black" id="btn-reset-filters">Mostra tutti</button>`
           : ""}
       </div>
     `;
+
+    let mainContentHTML = "";
+    if (isViaggiPhotos) {
+      currentGallery = filteredViaggiPhotos;
+      currentLbContext = { title: `${getSectionLabel("viaggi")} · Foto`, showPostLink: true };
+      mainContentHTML = filteredViaggiPhotos.length ? `
+        <section class="travel-photos-stage" aria-label="Tutte le foto dei viaggi">
+          <div class="travel-photos-grid">
+            ${filteredViaggiPhotos.map((ph, idx) => {
+              const badge = [ph.luogo, ph.data].filter(Boolean).join(" · ");
+              const eagerAttr = idx < 12 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy" decoding="async"';
+              return `
+                <button type="button" class="travel-photo-tile" onclick="openLightbox(${idx})" aria-label="${escapeHtml(badge || ph.caption || `Foto ${idx + 1}`)}">
+                  <img src="${escapeHtml(ph.url || ph.src)}" alt="${escapeHtml(ph.caption || badge || "Foto viaggio")}" ${eagerAttr}>
+                  ${badge ? `<span class="travel-photo-tile-badge">${escapeHtml(badge)}</span>` : ""}
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </section>
+      ` : emptyHTML;
+    } else {
+      mainContentHTML = filtered.length ? filtered.map(it => renderBand(it, section)).join("") : emptyHTML;
+    }
 
     app.innerHTML = `
       ${archiveHeroHTML}
@@ -769,16 +975,40 @@
 
         <div class="filter-right">
           <span class="filter-count" id="filter-count">
-            ${searchQuery ? `Risultati per "${escapeHtml(searchQuery)}" · ` : ""}${filtered.length} ${countWord}
+            ${searchQuery ? `Risultati per "${escapeHtml(searchQuery)}" · ` : ""}${displayCount} ${countWord}
           </span>
-          ${openGlobeBtn}
+          ${section === "viaggi" ? viaggiSwitcherHTML : openGlobeBtn}
         </div>
       </div>
 
       <main>
-        ${filtered.length ? filtered.map(it => renderBand(it, section)).join("") : emptyHTML}
+        ${mainContentHTML}
       </main>
     `;
+
+    app.querySelectorAll("[data-viaggi-mode]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const nextMode = btn.getAttribute("data-viaggi-mode") === "photos" ? "photos" : "diari";
+        if (nextMode === viaggiViewMode) return;
+        viaggiViewMode = nextMode;
+        if (nextMode === "photos") {
+          filterState.anno = "all";
+        }
+        const targetHash = nextMode === "photos" ? "#viaggi-foto" : "#viaggi";
+        if (location.hash !== targetHash) {
+          history.replaceState(null, "", targetHash);
+        }
+        renderListView("viaggi", true);
+      });
+    });
+
+    if (isViaggiPhotos && filteredViaggiPhotos.length > 0) {
+      startOrderedImagePreload(filteredViaggiPhotos.map(p => p.url || p.src), {
+        showTransition: true,
+        criticalCount: 9,
+        label: "Caricamento galleria viaggi..."
+      });
+    }
 
     const resetBtn = document.getElementById("btn-reset-filters");
     if (resetBtn) {
@@ -898,7 +1128,8 @@
       : (item.testo || []).map(p => `<p>${p}</p>`).join("");
     const hasArticle = hasMeaningfulArticle(rawArticleHTML);
 
-    currentGallery = Array.isArray(item.galleria) ? item.galleria : [];
+    currentGallery = enrichGalleryForPost(item);
+    currentLbContext = { title: item.luogo || item.titolo || "Galleria", showPostLink: false };
     const galleryFitClass = item.stileGalleria === "contain" ? "fit-contain" : "";
     const videosList = Array.isArray(item.videos) ? item.videos : [];
     const tavoleList = Array.isArray(item.tavole) ? item.tavole : [];
@@ -913,7 +1144,7 @@
       : "";
 
     const galleryHTML = window.GiparcMedia
-      ? window.GiparcMedia.buildGallerySectionHTML(currentGallery, item.titolo, galleryFitClass, false)
+      ? window.GiparcMedia.buildGallerySectionHTML(currentGallery, item.titolo, galleryFitClass, false, { isTravel: tax.catKey === "viaggi" })
       : (currentGallery.length ? `
         <section class="section-divider">
           <h3 class="section-heading">Galleria (${currentGallery.length})</h3>
@@ -960,11 +1191,20 @@
       </section>
     ` : "";
 
+    const isExternalDemo = Boolean(item.demoUrl) && /^https?:\/\//i.test(item.demoUrl) && !/giacomoparravicini\.com/i.test(item.demoUrl);
     const demoHTML = item.demoUrl ? `
       <section class="section-divider">
         <h3 class="section-heading">Anteprima interattiva</h3>
-        <div style="border:1px solid var(--line);border-radius:var(--r-xl);overflow:hidden;background:#fff;">
-          <iframe src="${item.demoUrl}" style="width:100%;height:540px;border:0;display:block;" loading="lazy"></iframe>
+        <div id="demo-embed-box" style="border:1px solid var(--line);border-radius:var(--r-xl);overflow:hidden;background:#fafaf8;">
+          ${isExternalDemo ? `
+            <div style="padding:36px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;">
+              <div style="font-size:0.9rem;color:#444440;max-width:46ch;">Per tutelare la privacy e non inviare dati a servizi esterni in automatico, l'anteprima viene caricata solo su tua richiesta.</div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+                <button type="button" class="btn-black" data-load-external-demo="${escapeHtml(item.demoUrl)}">Carica anteprima interattiva</button>
+                <a href="${escapeHtml(item.demoUrl)}" target="_blank" rel="noopener" class="btn-black" style="background:#fff;color:var(--ink);">Apri in nuova scheda ↗</a>
+              </div>
+            </div>
+          ` : `<iframe src="${escapeHtml(item.demoUrl)}" style="width:100%;height:540px;border:0;display:block;" loading="lazy"></iframe>`}
         </div>
       </section>
     ` : "";
@@ -981,14 +1221,14 @@
 
     app.innerHTML = `
       <section class="detail-hero ${isFullBleed ? `band-fullbleed ${contrastClass}` : bgClass} ${!showCover ? "no-cover" : ""} ${cssClass}" ${dataAttrs} ${buildBandInlineVars(item)}>
-        ${isFullBleed ? `${renderCoverEl(item.copertina, "band-bg-photo", item.titolo, item.copertinaTipo)}<div class="band-bg-scrim"></div>` : ""}
+        ${isFullBleed ? `${renderCoverEl(item.copertina, "band-bg-photo", item.titolo, item.copertinaTipo, true)}<div class="band-bg-scrim"></div>` : ""}
         ${buildKineticBgHTML(item, effectiveAnim)}
         <div class="detail-hero-top">
           ${renderTicket(item, "detail")}
           <a href="#${escapeHtml(backRoute)}" class="btn-black">← ${escapeHtml(backLabel)}</a>
         </div>
         <div class="band-hero-center">
-          ${showCover && !isFullBleed ? renderCoverEl(item.copertina, `hero-thumb ${ratioClass}`, item.titolo, item.copertinaTipo) : ""}
+          ${showCover && !isFullBleed ? renderCoverEl(item.copertina, `hero-thumb ${ratioClass}`, item.titolo, item.copertinaTipo, true) : ""}
           ${buildTitleHTML(item, "h1", "band-title", effectiveAnim)}
           ${item.sottotitolo ? `<p class="band-subtitle">${escapeHtml(item.sottotitolo)}</p>` : ""}
         </div>
@@ -1018,7 +1258,7 @@
           <aside class="dashboard ${hasArticle ? "is-sticky" : ""}">
             <div class="dash-row">
               <span class="dash-label">Stato</span>
-              <span class="dash-val"><span class="tag-box">${escapeHtml(item.stato || "—")}</span></span>
+              <span class="dash-val"><span class="tag-box">${escapeHtml(item.stato || "-")}</span></span>
             </div>
             <div class="dash-row">
               <span class="dash-label">Data</span>
@@ -1045,6 +1285,29 @@
         ${codeHTML}
       </article>
     `;
+
+    const demoLoadBtn = app.querySelector("[data-load-external-demo]");
+    if (demoLoadBtn) {
+      demoLoadBtn.addEventListener("click", () => {
+        const targetUrl = demoLoadBtn.getAttribute("data-load-external-demo");
+        const box = document.getElementById("demo-embed-box");
+        if (box && targetUrl) {
+          box.innerHTML = `<iframe src="${escapeHtml(targetUrl)}" style="width:100%;height:540px;border:0;display:block;" loading="eager"></iframe>`;
+        }
+      });
+    }
+
+    // Avvia subito in background il precaricamento ordinato a batch di tutte le foto del post
+    const preloadList = [
+      showCover ? item.copertina : "",
+      ...currentGallery.map(g => g.url || g.src),
+      ...tavoleList.map(t => t.url || t.src)
+    ].filter(Boolean);
+    startOrderedImagePreload(preloadList, {
+      showTransition: preloadList.length > 0,
+      criticalCount: 5,
+      label: `Caricamento ${item.titolo || "progetto"}...`
+    });
 
     // Attiva la tendina Espandi/Comprimi solo se l'articolo supera l'altezza soglia
     if (hasArticle) {
@@ -1084,6 +1347,8 @@
 
   // ================= SEZIONE PORTFOLIO BOOK SFOGLIABILE =================
   function renderPortfolioView() {
+    ++preloadToken;
+    if (postLoaderEl) postLoaderEl.classList.remove("is-active");
     if (window.KineticEngine) KineticEngine.destroy(app);
     if (window.GiparcGeko) window.GiparcGeko.onRouteChange("portfolio", null, CONFIG);
     setActiveNav("portfolio");
@@ -1138,6 +1403,8 @@
 
   // ================= CV / INFO (STANDBY WIP DI DEFAULT) =================
   function renderCVView() {
+    ++preloadToken;
+    if (postLoaderEl) postLoaderEl.classList.remove("is-active");
     if (window.KineticEngine) KineticEngine.destroy(app);
     if (window.GiparcGeko) window.GiparcGeko.onRouteChange("cv", null, CONFIG);
     setActiveNav("cv");
@@ -1222,7 +1489,7 @@
                 <span>${escapeHtml(cv.pdfPeso || "PDF")}</span>
                 <span class="dl-format"><b>PDF</b></span>
               </div>
-              <div class="dl-title">Curriculum Vitae — ${escapeHtml(CONFIG.nome || "Giacomo Parravicini")}</div>
+              <div class="dl-title">Curriculum Vitae · ${escapeHtml(CONFIG.nome || "Giacomo Parravicini")}</div>
               <a class="dl-btn" href="${cv.pdfUrl || "#"}" target="_blank" rel="noopener">Download CV.pdf ↓</a>
             </div>
           </div>
@@ -1233,7 +1500,7 @@
     syncLogoDock(true);
   }
 
-  // ================= LIGHTBOX CON SUPPORTO VIDEO & TASTO INDIETRO =================
+  // ================= LIGHTBOX DESKTOP + FEED INSTAGRAM MOBILE =================
   const lb = document.getElementById("lightbox");
   const lbImg = document.getElementById("lb-img");
   const lbVideo = document.getElementById("lb-video");
@@ -1265,6 +1532,12 @@
   }
 
   window.openLightbox = function(index) {
+    if (!currentGallery.length) return;
+    // Su mobile (<= 780px): feed verticale stile Instagram centrato sulla foto toccata
+    if (window.innerWidth <= 780 && window.GiparcMedia && typeof window.GiparcMedia.openMobileFeed === "function") {
+      window.GiparcMedia.openMobileFeed(currentGallery, index, currentLbContext);
+      return;
+    }
     currentLbIndex = index;
     updateLightbox();
     if (!lb.classList.contains("open")) {
@@ -1293,7 +1566,22 @@
       lb.classList.remove("is-video");
       lbImg.src = item.url || item.src || "";
     }
-    lbCap.textContent = `${currentLbIndex + 1} / ${currentGallery.length}${item.caption ? " — " + item.caption : ""}`;
+
+    const place = String(item.luogo || item.postTitle || currentLbContext.title || "").trim();
+    const date = String(item.data || "").trim();
+    const metaParts = [place, date, `${currentLbIndex + 1} / ${currentGallery.length}`].filter(Boolean);
+    const openPostHTML = (currentLbContext.showPostLink && item.postId)
+      ? `<a class="lb-open-post-link" href="#item/${escapeHtml(item.postId)}">Apri diario →</a>`
+      : "";
+    lbCap.innerHTML = `
+      <div class="lb-meta-wrap">
+        <div class="lb-meta-pill-row">
+          <span class="lb-loc-pill notranslate">${escapeHtml(metaParts.join(" · "))}</span>
+          ${openPostHTML}
+        </div>
+        ${item.caption ? `<div>${escapeHtml(item.caption)}</div>` : ""}
+      </div>
+    `;
   }
 
   document.getElementById("lb-close").onclick = requestCloseLightbox;
@@ -1329,7 +1617,12 @@
   // ================= ROUTER DINAMICO =================
   function router() {
     if (lb.classList.contains("open")) closeLightboxUI();
-    if (window.GiparcMedia) window.GiparcMedia.closeTavolaViewer();
+    if (window.GiparcMedia) {
+      window.GiparcMedia.closeTavolaViewer();
+      if (typeof window.GiparcMedia.closeMobileFeed === "function") {
+        window.GiparcMedia.closeMobileFeed();
+      }
+    }
     if (window.GiparcPortfolio && window.GiparcPortfolio.isReaderOpen && window.GiparcPortfolio.isReaderOpen()) {
       window.GiparcPortfolio.closeReader();
     }
@@ -1343,7 +1636,12 @@
       renderCVView();
     } else if (hash === "#portfolio") {
       renderPortfolioView();
+    } else if (cleanRoute === "viaggi-foto") {
+      viaggiViewMode = "photos";
+      filterState = { anno: "all", cat: "all", sottotipo: "all", tema: "all" };
+      renderListView("viaggi");
     } else if (cleanRoute === "wip" || CATEGORY_KEYS.includes(cleanRoute)) {
+      if (cleanRoute === "viaggi") viaggiViewMode = "diari";
       filterState = { anno: CURRENT_YEAR, cat: "all", sottotipo: "all", tema: "all" };
       renderListView(cleanRoute);
     } else {

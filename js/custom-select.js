@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — MOTORE TENDINE PERSONALIZZATE (js/custom-select.js)
+   GIP-ARC - MOTORE TENDINE PERSONALIZZATE (js/custom-select.js)
    Sostituisce in modo progressivo e 100% retrocompatibile tutti i <select>
    su Sito Pubblico e Studio Admin (con supporto <optgroup>, ricerca rapida,
    tastiera, MutationObserver e Bottom Sheet su mobile <= 780px).
@@ -142,7 +142,113 @@
       }
     });
 
+    bindBottomSheetSwipe();
+
     return layerEl;
+  }
+
+  function resetSheetDragStyles() {
+    if (!layerEl || !panelEl) return;
+    layerEl.classList.remove("is-dragging");
+    panelEl.style.transform = "";
+    const backdrop = layerEl.querySelector(".gsel-backdrop");
+    if (backdrop) backdrop.style.opacity = "";
+  }
+
+  function bindBottomSheetSwipe() {
+    if (!panelEl || !layerEl) return;
+    const backdropEl = layerEl.querySelector(".gsel-backdrop");
+    const headEl = layerEl.querySelector(".gsel-sheet-head");
+
+    let tracking = false;
+    let dragging = false;
+    let startY = 0;
+    let startX = 0;
+    let lastY = 0;
+    let startTime = 0;
+    let startedOnHead = false;
+
+    panelEl.addEventListener("touchstart", (e) => {
+      if (!activeInstance || !isMobileSheet() || e.touches.length !== 1) return;
+      if (e.target.closest(".gsel-sheet-close")) return;
+      const t = e.touches[0];
+      startedOnHead = Boolean(headEl && headEl.contains(e.target));
+      // Avvia swipe dall'header oppure dalla lista opzioni solo se siamo gia in cima allo scroll
+      if (!startedOnHead && optionsEl && optionsEl.contains(e.target) && optionsEl.scrollTop > 2) {
+        tracking = false;
+        return;
+      }
+      tracking = true;
+      dragging = false;
+      startY = t.clientY;
+      startX = t.clientX;
+      lastY = t.clientY;
+      startTime = performance.now();
+    }, { passive: true });
+
+    panelEl.addEventListener("touchmove", (e) => {
+      if (!tracking || !activeInstance || !isMobileSheet() || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dy = t.clientY - startY;
+      const dx = t.clientX - startX;
+
+      if (!dragging) {
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) {
+          tracking = false;
+          return;
+        }
+        if (dy <= 6) {
+          if (dy < -6 && !startedOnHead) tracking = false;
+          return;
+        }
+        if (!startedOnHead && optionsEl && optionsEl.scrollTop > 2) {
+          tracking = false;
+          return;
+        }
+        dragging = true;
+        layerEl.classList.add("is-dragging");
+      }
+
+      if (e.cancelable) e.preventDefault();
+      lastY = t.clientY;
+      const clampedY = Math.max(0, dy);
+      panelEl.style.transform = `translateY(${clampedY.toFixed(1)}px)`;
+      if (backdropEl) {
+        const panelH = Math.max(220, panelEl.offsetHeight || 320);
+        const fade = Math.max(0.15, 1 - clampedY / (panelH * 0.95));
+        backdropEl.style.opacity = fade.toFixed(3);
+      }
+    }, { passive: false });
+
+    const finishSwipe = () => {
+      if (!tracking) return;
+      const wasDragging = dragging;
+      tracking = false;
+      dragging = false;
+      if (!wasDragging) return;
+
+      const dy = Math.max(0, lastY - startY);
+      const elapsed = Math.max(16, performance.now() - startTime);
+      const velocity = dy / elapsed; // px/ms
+      const threshold = Math.min(96, Math.max(64, (panelEl.offsetHeight || 300) * 0.22));
+
+      layerEl.classList.remove("is-dragging");
+      if (backdropEl) backdropEl.style.opacity = "";
+
+      if (dy >= threshold || (dy > 28 && velocity > 0.55)) {
+        panelEl.style.transform = "";
+        closeMenu(true);
+      } else {
+        panelEl.style.transform = "";
+      }
+    };
+
+    panelEl.addEventListener("touchend", finishSwipe, { passive: true });
+    panelEl.addEventListener("touchcancel", () => {
+      tracking = false;
+      dragging = false;
+      resetSheetDragStyles();
+    }, { passive: true });
   }
 
   function focusFirstOption() {
@@ -333,6 +439,7 @@
   }
 
   function closeMenu(restoreFocus = false) {
+    resetSheetDragStyles();
     if (!activeInstance) return;
     const prev = activeInstance;
     activeInstance = null;
@@ -350,7 +457,7 @@
     if (!inst || !inst.selectEl) return;
     const sel = inst.selectEl;
     const opt = sel.options[sel.selectedIndex] || sel.options[0];
-    inst.labelEl.textContent = opt ? opt.textContent : "—";
+    inst.labelEl.textContent = opt ? opt.textContent : "-";
     inst.triggerEl.disabled = Boolean(sel.disabled);
     inst.hostEl.classList.toggle("is-hidden", sel.classList.contains("is-hidden") || sel.style.display === "none");
   }

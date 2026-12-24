@@ -1,12 +1,12 @@
 /* ==========================================================================
-   GIP-ARC — GLOBE ATLAS & MORPH MATH (js/globe/globe-atlas.js)
+   GIP-ARC - GLOBE ATLAS & MORPH MATH (js/globe/globe-atlas.js)
    Carica countries-50m con d3-geo, genera la texture Country-ID (4096x2048)
    ed esporta la proiezione condivisa dello svolgimento continuo 3D <-> 2D.
    ========================================================================== */
 
 import * as THREE from "three";
-import * as topojson from "https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/+esm";
-import { geoEquirectangular, geoPath } from "https://cdn.jsdelivr.net/npm/d3-geo@3.1.0/+esm";
+import * as topojson from "../../assets/vendor/topojson-client.esm.js";
+import { geoEquirectangular, geoPath } from "../../assets/vendor/d3-geo.esm.js";
 
 export const FLAT_SCALE = 0.64;
 export const FLAT_HALF_W = Math.PI * FLAT_SCALE;
@@ -72,9 +72,9 @@ export function flatXYToLatLng(x, y) {
 }
 
 export async function loadAtlasTexture(renderer) {
-  let res = await fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json");
+  let res = await fetch("assets/vendor/countries-50m.json");
   if (!res.ok) {
-    res = await fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json");
+    res = await fetch("assets/vendor/countries-110m.json");
   }
   const topology = await res.json();
 

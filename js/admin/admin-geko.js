@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — GESTORE GEKO NPC, FUMETTI & LIBRERIA SVG ANIMATI (js/admin/admin-geko.js)
+   GIP-ARC - GESTORE GEKO NPC, FUMETTI & LIBRERIA SVG ANIMATI (js/admin/admin-geko.js)
    Zero emoji: gestisce frasi adattive multilingua, catalogo di 14 SVG animati
    predefiniti e caricamento/incolla di nuovi SVG personalizzati con scelta
    dell'animazione (Galleggia, Pulsa, Ruota, Oscilla, Rimbalza, Vibra).
@@ -113,7 +113,7 @@
 
     const moodOptionsHTML = Object.keys(moodDefs).map(k => {
       const m = moodDefs[k];
-      return `<option value="${esc(k)}" ${gCfg.defaultMood === k ? "selected" : ""}>${esc(m.label)} — ${esc(m.desc)}</option>`;
+      return `<option value="${esc(k)}" ${gCfg.defaultMood === k ? "selected" : ""}>${esc(m.label)} - ${esc(m.desc)}</option>`;
     }).join("");
 
     const rowsHTML = gCfg.thoughts.length

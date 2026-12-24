@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — SORGENTE UNICA WORDMARK SVG (SITO + MAPPAMONDO + ADMIN)
+   GIP-ARC - SORGENTE UNICA WORDMARK SVG (SITO + MAPPAMONDO + ADMIN)
    ========================================================================== */
 
 (function (global) {

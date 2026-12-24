@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIP-ARC — MODULO DEDICATO EDITOR TESTO PRO (js/admin/admin-editor.js)
+   GIP-ARC - MODULO DEDICATO EDITOR TESTO PRO (js/admin/admin-editor.js)
    Toolbar 1 riga sticky · Menu unificati (Stile, Evidenziatore + Rimuovi,
    Allineamento + Giustificato sillabato, Liste multi-simbolo) · Focus WYSIWYG
    ========================================================================== */
@@ -299,7 +299,7 @@
           <button type="button" class="rte-menu-item" data-list="ordered"><span class="rte-mi-icon">1.</span> Elenco numerato</button>
           <div class="rte-menu-divider"></div>
           <button type="button" class="rte-menu-item" data-list="disc"><span class="rte-mi-icon">•</span> Pallino classico</button>
-          <button type="button" class="rte-menu-item" data-list="dash"><span class="rte-mi-icon">—</span> Trattino editoriale</button>
+          <button type="button" class="rte-menu-item" data-list="dash"><span class="rte-mi-icon">-</span> Elenco con trattino</button>
           <button type="button" class="rte-menu-item" data-list="square"><span class="rte-mi-icon">▪</span> Quadratino</button>
           <button type="button" class="rte-menu-item" data-list="arrow"><span class="rte-mi-icon">→</span> Freccia tecnica</button>
         </div>
@@ -322,7 +322,7 @@
 
       <button type="button" class="rte-btn" id="rte-link-btn" title="Inserisci link">Link</button>
       <button type="button" class="rte-btn" id="rte-img-btn" title="Inserisci immagine nel testo">Img</button>
-      <button type="button" class="rte-btn" id="rte-hr-btn" title="Inserisci linea divisoria orizzontale">— Divisore</button>
+      <button type="button" class="rte-btn" id="rte-hr-btn" title="Inserisci linea divisoria orizzontale">- Divisore</button>
 
       <span class="rte-sep"></span>
 
