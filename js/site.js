@@ -65,7 +65,7 @@
     return slug;
   }
 
-  let filterState = { anno: CURRENT_YEAR, cat: "all", sottotipo: "all", tema: "all" };
+  let filterState = { anno: CURRENT_YEAR, cat: "all", sottotipo: "all", tema: "all", voto: "all" };
   let searchQuery = "";
   let currentGallery = [];
   let currentLbIndex = 0;
@@ -406,6 +406,155 @@
     `;
   }
 
+  function initInteractiveMarquee(rootEl) {
+    const bar = (rootEl || document).querySelector(".marquee-bar");
+    if (!bar || bar.dataset.marqueeBound === "1") return;
+    const track = bar.querySelector(".marquee-track");
+    if (!track) return;
+    bar.dataset.marqueeBound = "1";
+    bar.classList.add("is-interactive");
+
+    let offset = 0;
+    let inertiaVx = 0;
+    let isDragging = false;
+    let isHover = false;
+    let gestureLock = null; // null | "h" | "v"
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let lastMoveTs = 0;
+    let dragDist = 0;
+    let suppressClickUntil = 0;
+    let lastRafTs = performance.now();
+    let rafId = 0;
+
+    const getHalfW = () => Math.max(1, track.scrollWidth / 2);
+    const wrapOffset = (val) => {
+      const hw = getHalfW();
+      return ((val % hw) + hw) % hw;
+    };
+
+    const tick = (now) => {
+      if (!document.body.contains(bar)) {
+        cancelAnimationFrame(rafId);
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0.004, (now - lastRafTs) / 1000));
+      lastRafTs = now;
+
+      if (!isDragging) {
+        if (Math.abs(inertiaVx) > 2) {
+          offset = wrapOffset(offset - inertiaVx * dt);
+          inertiaVx *= Math.pow(0.04, dt);
+        } else {
+          inertiaVx = 0;
+          if (!isHover) {
+            offset = wrapOffset(offset + 34 * dt);
+          }
+        }
+      }
+      track.style.transform = `translate3d(${(-offset).toFixed(2)}px, 0, 0)`;
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+
+    bar.addEventListener("mouseenter", () => { isHover = true; });
+    bar.addEventListener("mouseleave", () => { isHover = false; });
+
+    // Intercetta click accidentale dopo un trascinamento
+    bar.addEventListener("click", (e) => {
+      if (Date.now() < suppressClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    // Mouse drag (desktop)
+    bar.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      isDragging = true;
+      dragDist = 0;
+      inertiaVx = 0;
+      startX = lastX = e.clientX;
+      lastMoveTs = performance.now();
+      bar.classList.add("is-dragging");
+      e.preventDefault();
+    });
+
+    const onMouseMove = (e) => {
+      if (!isDragging) return;
+      const now = performance.now();
+      const dx = e.clientX - lastX;
+      const dt = Math.max(8, now - lastMoveTs);
+      dragDist += Math.abs(dx);
+      offset = wrapOffset(offset - dx);
+      inertiaVx = (dx / dt) * 1000;
+      lastX = e.clientX;
+      lastMoveTs = now;
+    };
+
+    const onMouseUp = () => {
+      if (!isDragging) return;
+      isDragging = false;
+      bar.classList.remove("is-dragging");
+      if (dragDist > 7) suppressClickUntil = Date.now() + 260;
+    };
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+
+    // Touch drag (mobile) con riconoscimento asse orizzontale vs scroll verticale
+    bar.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      gestureLock = null;
+      dragDist = 0;
+      inertiaVx = 0;
+      startX = lastX = t.clientX;
+      startY = t.clientY;
+      lastMoveTs = performance.now();
+    }, { passive: true });
+
+    bar.addEventListener("touchmove", (e) => {
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const totalDx = t.clientX - startX;
+      const totalDy = t.clientY - startY;
+
+      if (!gestureLock) {
+        if (Math.abs(totalDx) < 7 && Math.abs(totalDy) < 7) return;
+        gestureLock = Math.abs(totalDx) >= Math.abs(totalDy) ? "h" : "v";
+        if (gestureLock === "h") {
+          isDragging = true;
+          bar.classList.add("is-dragging");
+        }
+      }
+
+      if (gestureLock === "h") {
+        e.preventDefault();
+        const now = performance.now();
+        const dx = t.clientX - lastX;
+        const dt = Math.max(8, now - lastMoveTs);
+        dragDist += Math.abs(dx);
+        offset = wrapOffset(offset - dx);
+        inertiaVx = (dx / dt) * 1000;
+        lastX = t.clientX;
+        lastMoveTs = now;
+      }
+    }, { passive: false });
+
+    const endTouch = () => {
+      if (isDragging) {
+        isDragging = false;
+        bar.classList.remove("is-dragging");
+        if (dragDist > 8) suppressClickUntil = Date.now() + 300;
+      }
+      gestureLock = null;
+    };
+    bar.addEventListener("touchend", endTouch, { passive: true });
+    bar.addEventListener("touchcancel", endTouch, { passive: true });
+  }
+
   function getUnique(items, getter) {
     return [...new Set(items.map(getter).filter(Boolean))];
   }
@@ -456,6 +605,13 @@
     }
   });
 
+  function getItemScore(item) {
+    if (!item || item.valutazione === undefined || item.valutazione === null || item.valutazione === "") return null;
+    const n = Number(String(item.valutazione).replace(",", "."));
+    if (!Number.isFinite(n) || n < 0 || n > 10) return null;
+    return Math.round(n * 10) / 10;
+  }
+
   // Ticket contestuale: nasconde la Categoria se siamo già dentro quella categoria
   function renderTicket(item, contextSection = "archivio") {
     const tax = resolveTaxonomy(item);
@@ -472,9 +628,17 @@
       tags.push(`<span class="tag-box">${escapeHtml(item.tema)}</span>`);
     }
 
+    const score = contextSection !== "portfolio" ? getItemScore(item) : null;
+    const scoreHTML = score !== null
+      ? `<span class="ticket-score notranslate" title="Autovalutazione personale (processo, risultato finale e skill maturate)">${score.toFixed(1)}/10</span>`
+      : "";
+
     return `
       <div class="ticket">
-        <div class="ticket-date notranslate">${escapeHtml(item.data)}</div>
+        <div class="ticket-head-row">
+          <div class="ticket-date notranslate">${escapeHtml(item.data)}</div>
+          ${scoreHTML}
+        </div>
         <div class="ticket-tags">
           ${tags.join("")}
         </div>
@@ -487,6 +651,11 @@
     if (item.altezzaFascia) vars.push(`--band-h:${item.altezzaFascia}px`);
     if (item.scalaTitolo) vars.push(`--title-scale:${item.scalaTitolo}`);
     if (item.dimCopertina) vars.push(`--cover-w:${item.dimCopertina}px`);
+    if (item.coloreTesto && /^#[0-9a-fA-F]{6}$/.test(String(item.coloreTesto).trim())) {
+      const tc = String(item.coloreTesto).trim();
+      vars.push(`--band-ink:${tc}`);
+      vars.push(`color:${tc}`);
+    }
     return vars.length ? `style="${vars.join(";")}"` : "";
   }
 
@@ -579,7 +748,8 @@
     const myToken = ++preloadToken;
     const cleanUrls = [...new Set((urls || []).filter(u => typeof u === "string" && u && !(window.GiparcMedia && window.GiparcMedia.isVideoUrl(u))))];
     if (!cleanUrls.length) {
-      if (postLoaderEl) postLoaderEl.classList.remove("is-active");
+      if (window.GiparcLoader) window.GiparcLoader.hide(0);
+      else if (postLoaderEl) postLoaderEl.classList.remove("is-active");
       return;
     }
 
@@ -598,42 +768,56 @@
     let safetyTimer = 0;
 
     if (opts.showTransition && uncachedCritical.length > 0) {
-      const loader = ensurePostLoader();
-      const fill = loader.querySelector("#gpost-loader-fill");
-      const lbl = loader.querySelector("#gpost-loader-label");
-      if (fill) fill.style.width = "18%";
-      if (lbl) lbl.textContent = opts.label || "Preparazione immagini...";
-      loader.classList.add("is-active");
+      const labelText = opts.label || "Preparazione immagini...";
+      if (window.GiparcLoader) {
+        window.GiparcLoader.show({ mode: "site", label: labelText, progress: 18 });
+      } else {
+        const loader = ensurePostLoader();
+        const fill = loader.querySelector("#gpost-loader-fill");
+        const lbl = loader.querySelector("#gpost-loader-label");
+        if (fill) fill.style.width = "18%";
+        if (lbl) lbl.textContent = labelText;
+        loader.classList.add("is-active");
+      }
       loaderClosed = false;
 
       const closeLoader = () => {
         if (loaderClosed) return;
         loaderClosed = true;
         clearTimeout(safetyTimer);
-        if (fill) fill.style.width = "100%";
-        setTimeout(() => {
-          if (myToken === preloadToken && postLoaderEl) {
-            postLoaderEl.classList.remove("is-active");
-          }
-        }, 90);
+        if (window.GiparcLoader) {
+          if (myToken === preloadToken) window.GiparcLoader.hide(110);
+        } else if (postLoaderEl) {
+          const fill = postLoaderEl.querySelector("#gpost-loader-fill");
+          if (fill) fill.style.width = "100%";
+          setTimeout(() => {
+            if (myToken === preloadToken && postLoaderEl) postLoaderEl.classList.remove("is-active");
+          }, 90);
+        }
       };
 
-      // Timeout massimo di sicurezza (~1.45s) per non bloccare mai chi ha connessione lenta
-      safetyTimer = setTimeout(closeLoader, 1450);
+      // Timeout massimo di sicurezza (~1.5s) per non bloccare mai chi ha connessione lenta
+      safetyTimer = setTimeout(closeLoader, 1500);
 
       let critDone = 0;
       Promise.all(criticalUrls.map(u => preloadSingleImage(u).then(() => {
         if (myToken !== preloadToken) return;
         critDone++;
-        if (!loaderClosed && fill) {
+        if (!loaderClosed) {
           const pct = Math.round(18 + (critDone / criticalUrls.length) * 82);
-          fill.style.width = `${pct}%`;
+          if (window.GiparcLoader) {
+            window.GiparcLoader.setProgress(pct);
+          } else if (postLoaderEl) {
+            const fill = postLoaderEl.querySelector("#gpost-loader-fill");
+            if (fill) fill.style.width = `${pct}%`;
+          }
         }
       }))).then(() => {
         if (myToken === preloadToken) closeLoader();
       });
     } else {
-      if (postLoaderEl) postLoaderEl.classList.remove("is-active");
+      if (window.GiparcLoader) window.GiparcLoader.hide(0);
+      else if (postLoaderEl) postLoaderEl.classList.remove("is-active");
       criticalUrls.forEach(preloadSingleImage);
     }
 
@@ -843,8 +1027,26 @@
       if (!CATEGORY_KEYS.includes(section) && filterState.cat !== "all" && tax.catKey !== filterState.cat) return false;
       if (CATEGORY_KEYS.includes(section) && filterState.sottotipo !== "all" && tax.sottotipo !== filterState.sottotipo) return false;
       if (filterState.tema !== "all" && item.tema !== filterState.tema) return false;
+      if (filterState.voto && filterState.voto !== "all" && filterState.voto !== "sort-desc") {
+        const sc = getItemScore(item);
+        if (sc === null) return false;
+        if (filterState.voto === "8plus" && sc < 8) return false;
+        if (filterState.voto === "6to8" && (sc < 6 || sc >= 8)) return false;
+        if (filterState.voto === "under6" && sc >= 6) return false;
+      }
       return true;
     });
+
+    if (filterState.voto === "sort-desc") {
+      filtered.sort((a, b) => {
+        const sa = getItemScore(a);
+        const sb = getItemScore(b);
+        if (sa === null && sb === null) return 0;
+        if (sa === null) return 1;
+        if (sb === null) return -1;
+        return sb - sa;
+      });
+    }
 
     const years = [...new Set([CURRENT_YEAR, ...getUnique(baseItems, i => i.anno)])].sort().reverse();
     const subtypes = getUnique(baseItems, i => resolveTaxonomy(i).sottotipo);
@@ -875,7 +1077,7 @@
 
     const globeHidden = window.GiparcCantiere && window.GiparcCantiere.getSectionStatus("mappamondo", CONFIG) === "hidden";
     const openGlobeBtn = section === "viaggi" && !globeHidden ? `
-      <a href="mappamondo.html" class="btn-black">
+      <a href="mappamondo.html" class="btn-black btn-globe-cta">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10"></circle>
           <line x1="2" y1="12" x2="22" y2="12"></line>
@@ -885,16 +1087,13 @@
       </a>
     ` : "";
 
-    const viaggiSwitcherHTML = section === "viaggi" ? `
-      <div class="viaggi-actions-group">
-        <div class="viaggi-mode-switch" role="tablist" aria-label="Modalità vista Viaggi">
-          <button type="button" role="tab" aria-selected="${!isViaggiPhotos}" class="viaggi-mode-btn ${!isViaggiPhotos ? "is-active" : ""}" data-viaggi-mode="diari">Diari</button>
-          <button type="button" role="tab" aria-selected="${isViaggiPhotos}" class="viaggi-mode-btn ${isViaggiPhotos ? "is-active" : ""}" data-viaggi-mode="photos">
-            <span>Tutte le foto</span>
-            <span class="viaggi-mode-pill notranslate">${isViaggiPhotos ? filteredViaggiPhotos.length : totalViaggiPhotosAll}</span>
-          </button>
-        </div>
-        ${openGlobeBtn}
+    const viaggiModeSwitchHTML = section === "viaggi" ? `
+      <div class="viaggi-mode-switch" role="tablist" aria-label="Modalità vista Viaggi">
+        <button type="button" role="tab" aria-selected="${!isViaggiPhotos}" class="viaggi-mode-btn ${!isViaggiPhotos ? "is-active" : ""}" data-viaggi-mode="diari">Diari</button>
+        <button type="button" role="tab" aria-selected="${isViaggiPhotos}" class="viaggi-mode-btn ${isViaggiPhotos ? "is-active" : ""}" data-viaggi-mode="photos">
+          <span>Tutte le foto</span>
+          <span class="viaggi-mode-pill notranslate">${isViaggiPhotos ? filteredViaggiPhotos.length : totalViaggiPhotosAll}</span>
+        </button>
       </div>
     ` : "";
 
@@ -973,11 +1172,32 @@
           ${themes.map(th => `<option value="${escapeHtml(th)}" ${filterState.tema === th ? "selected" : ""}>${escapeHtml(th)}</option>`).join("")}
         </select>
 
-        <div class="filter-right">
-          <span class="filter-count" id="filter-count">
-            ${searchQuery ? `Risultati per "${escapeHtml(searchQuery)}" · ` : ""}${displayCount} ${countWord}
-          </span>
-          ${section === "viaggi" ? viaggiSwitcherHTML : openGlobeBtn}
+        ${(section === "archivio" || section === "progetti") ? `
+          <select class="filter-select" id="f-voto" aria-label="Filtra o ordina per autovalutazione">
+            <option value="all" ${filterState.voto === "all" ? "selected" : ""}>Voto</option>
+            <option value="sort-desc" ${filterState.voto === "sort-desc" ? "selected" : ""}>Ordina: Voto più alto</option>
+            <option value="8plus" ${filterState.voto === "8plus" ? "selected" : ""}>Voto &gt;= 8.0</option>
+            <option value="6to8" ${filterState.voto === "6to8" ? "selected" : ""}>Voto 6.0 - 7.9</option>
+            <option value="under6" ${filterState.voto === "under6" ? "selected" : ""}>Voto &lt; 6.0</option>
+            <option value="rated" ${filterState.voto === "rated" ? "selected" : ""}>Solo valutati</option>
+          </select>
+        ` : ""}
+
+        <div class="filter-right ${section === "viaggi" ? "is-viaggi" : ""}">
+          ${section === "viaggi" ? `
+            ${viaggiModeSwitchHTML}
+            <div class="viaggi-subrow">
+              <span class="filter-count" id="filter-count">
+                ${searchQuery ? `Risultati per "${escapeHtml(searchQuery)}" · ` : ""}${displayCount} ${countWord}
+              </span>
+              ${openGlobeBtn}
+            </div>
+          ` : `
+            <span class="filter-count" id="filter-count">
+              ${searchQuery ? `Risultati per "${escapeHtml(searchQuery)}" · ` : ""}${displayCount} ${countWord}
+            </span>
+            ${openGlobeBtn}
+          `}
         </div>
       </div>
 
@@ -985,6 +1205,8 @@
         ${mainContentHTML}
       </main>
     `;
+
+    initInteractiveMarquee(app);
 
     app.querySelectorAll("[data-viaggi-mode]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -1013,7 +1235,7 @@
     const resetBtn = document.getElementById("btn-reset-filters");
     if (resetBtn) {
       resetBtn.addEventListener("click", () => {
-        filterState = { anno: "all", cat: "all", sottotipo: "all", tema: "all" };
+        filterState = { anno: "all", cat: "all", sottotipo: "all", tema: "all", voto: "all" };
         if (searchQuery) {
           searchQuery = "";
           if (searchInput) searchInput.value = "";
@@ -1041,6 +1263,11 @@
       filterState.tema = e.target.value;
       renderListView(section, true);
     });
+    const fVoto = document.getElementById("f-voto");
+    if (fVoto) fVoto.addEventListener("change", e => {
+      filterState.voto = e.target.value;
+      renderListView(section, true);
+    });
 
     if (animateCountBump && window.KineticEngine) {
       KineticEngine.bump(document.getElementById("filter-count"));
@@ -1048,6 +1275,10 @@
 
     requestAnimationFrame(() => {
       syncLogoDock(true);
+      if (window.GiparcCustomAssets) {
+        window.GiparcCustomAssets.applyAll(CONFIG, document);
+        window.GiparcCustomAssets.mountCustomAnimations(app, CONFIG, false);
+      }
       if (window.KineticEngine) KineticEngine.init(app);
       if (window.GiparcGeko) {
         const heroSlot = document.getElementById("hero-logo-slot");
@@ -1272,6 +1503,21 @@
                 ${item.tema ? `<span class="tag-box">${escapeHtml(item.tema)}</span>` : ""}
               </span>
             </div>
+            ${(() => {
+              const sc = getItemScore(item);
+              if (sc === null) return "";
+              return `
+                <div class="dash-row">
+                  <span class="dash-label">Autovalutazione</span>
+                  <span class="dash-val">
+                    <span class="dash-score-wrap">
+                      <span class="dash-score-pill notranslate">${sc.toFixed(1)}<small>/10</small></span>
+                      <span class="dash-score-note">Valutazione personale: processo, risultato finale e skill maturate.</span>
+                    </span>
+                  </span>
+                </div>
+              `;
+            })()}
             ${buildDynamicMetaRows(item, tax)}
           </aside>
         </div>
@@ -1342,6 +1588,10 @@
 
     window.scrollTo(0, 0);
     syncLogoDock(true);
+    if (window.GiparcCustomAssets) {
+      window.GiparcCustomAssets.applyAll(CONFIG, document);
+      window.GiparcCustomAssets.mountCustomAnimations(app, CONFIG, false);
+    }
     if (window.KineticEngine) KineticEngine.init(app);
   }
 

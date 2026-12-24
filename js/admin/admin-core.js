@@ -1039,6 +1039,14 @@
       sottotipo: sottotipoVal,
       tipo: sottotipoVal || categoriaLabel,
       tema: $("p-tema").value.trim(),
+      ...((() => {
+        const rawV = ($("p-valutazione")?.value || "").trim().replace(",", ".");
+        if (!rawV) return {};
+        const n = Number(rawV);
+        if (!Number.isFinite(n)) return {};
+        const clamped = Math.max(0, Math.min(10, Math.round(n * 10) / 10));
+        return { valutazione: clamped };
+      })()),
       luogo: ($("p-luogo")?.value || "").trim(),
       strumenti: ($("p-strumenti")?.value || "").trim(),
       committente: ($("p-committente")?.value || "").trim(),
@@ -1054,6 +1062,10 @@
       layout: state.layout || $("p-layout").value || "hero",
       contrastoFoto: $("p-contrasto").value,
       colore: state.color,
+      ...((() => {
+        const tc = ($("p-text-color")?.value || "").trim();
+        return /^#[0-9a-fA-F]{6}$/.test(tc) ? { coloreTesto: tc.toLowerCase() } : {};
+      })()),
       stileTitolo: $("p-font").value,
       animazione: $("p-anim").value,
       ritmoAnimazione: $("p-anim-mode").value,
@@ -1188,13 +1200,146 @@
       cantiere,
       geko: state.siteConfig.geko
         ? JSON.parse(JSON.stringify(state.siteConfig.geko))
-        : (global.GiparcGeko ? global.GiparcGeko.getConfig(state.siteConfig) : undefined)
+        : (global.GiparcGeko ? global.GiparcGeko.getConfig(state.siteConfig) : undefined),
+      ...(Array.isArray(state.siteConfig.fontLibrary) && state.siteConfig.fontLibrary.length
+        ? { fontLibrary: JSON.parse(JSON.stringify(state.siteConfig.fontLibrary)) }
+        : {}),
+      ...(Array.isArray(state.siteConfig.animLibrary) && state.siteConfig.animLibrary.length
+        ? { animLibrary: JSON.parse(JSON.stringify(state.siteConfig.animLibrary)) }
+        : {})
     };
+  }
+
+  /* ================= ALGORITMO SMART MATCH & CONTRASTO WCAG ================= */
+  function hexToRgb(hex) {
+    const clean = String(hex || "").replace("#", "").trim();
+    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return { r: 236, g: 236, b: 236 };
+    return {
+      r: parseInt(clean.slice(0, 2), 16),
+      g: parseInt(clean.slice(2, 4), 16),
+      b: parseInt(clean.slice(4, 6), 16)
+    };
+  }
+
+  function rgbToHex(r, g, b) {
+    const toH = n => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
+    return `#${toH(r)}${toH(g)}${toH(b)}`;
+  }
+
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0;
+    const l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    return { h, s: s * 100, l: l * 100 };
+  }
+
+  function hslToHex(h, s, l) {
+    const hn = ((h % 360) + 360) % 360;
+    const sn = Math.max(0, Math.min(100, s)) / 100;
+    const ln = Math.max(0, Math.min(100, l)) / 100;
+    const c = (1 - Math.abs(2 * ln - 1)) * sn;
+    const x = c * (1 - Math.abs(((hn / 60) % 2) - 1));
+    const m = ln - c / 2;
+    let r = 0, g = 0, b = 0;
+    if (hn < 60) { r = c; g = x; }
+    else if (hn < 120) { r = x; g = c; }
+    else if (hn < 180) { g = c; b = x; }
+    else if (hn < 240) { g = x; b = c; }
+    else if (hn < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    return rgbToHex((r + m) * 255, (g + m) * 255, (b + m) * 255);
+  }
+
+  function relativeLuminance(hex) {
+    const { r, g, b } = hexToRgb(hex);
+    const lin = v => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  }
+
+  function getContrastRatio(hexA, hexB) {
+    const l1 = relativeLuminance(hexA);
+    const l2 = relativeLuminance(hexB);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+
+  function calibrateForContrast(bgHex, targetH, targetS, preferLight, minRatio = 4.8) {
+    let bestHex = preferLight ? "#ffffff" : "#0f0f0f";
+    let bestRatio = getContrastRatio(bgHex, bestHex);
+    const steps = preferLight ? [92, 95, 88, 97, 84, 98] : [14, 18, 10, 22, 8, 6];
+    for (const l of steps) {
+      const cand = hslToHex(targetH, targetS, l);
+      const ratio = getContrastRatio(bgHex, cand);
+      if (ratio >= minRatio) return cand;
+      if (ratio > bestRatio) { bestRatio = ratio; bestHex = cand; }
+    }
+    return bestHex;
+  }
+
+  function getBandHex(colorId) {
+    const found = KANAL_COLORS.find(c => c.id === colorId);
+    return found ? found.hex : "#ececec";
+  }
+
+  function generateSmartTextPalette(colorId) {
+    const bgHex = getBandHex(colorId);
+    const { r, g, b } = hexToRgb(bgHex);
+    const hsl = rgbToHsl(r, g, b);
+    const preferLight = relativeLuminance(bgHex) < 0.34;
+    const baseHue = hsl.s < 8 ? 220 : hsl.h;
+
+    const candidates = [
+      {
+        label: preferLight ? "Tono chiaro" : "Tono scuro",
+        hex: calibrateForContrast(bgHex, baseHue, Math.min(48, Math.max(18, hsl.s * 0.75)), preferLight, 5.2)
+      },
+      {
+        label: preferLight ? "Avorio caldo" : "Antracite",
+        hex: preferLight ? "#f8f4e8" : "#1a1917"
+      },
+      {
+        label: "Complementare",
+        hex: calibrateForContrast(bgHex, baseHue + 180, Math.min(58, Math.max(26, hsl.s * 0.85)), preferLight, 4.8)
+      },
+      {
+        label: "Accento caldo",
+        hex: calibrateForContrast(bgHex, baseHue + 36, Math.min(62, Math.max(28, hsl.s * 0.8)), preferLight, 4.6)
+      },
+      {
+        label: "Accento freddo",
+        hex: calibrateForContrast(bgHex, baseHue - 38, Math.min(56, Math.max(24, hsl.s * 0.8)), preferLight, 4.6)
+      }
+    ];
+
+    const seen = new Set();
+    return candidates.filter(c => {
+      const k = c.hex.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return getContrastRatio(bgHex, k) >= 4.5;
+    }).map(c => ({
+      ...c,
+      ratio: getContrastRatio(bgHex, c.hex)
+    }));
   }
 
   global.AdminCore = {
     DATA_PATHS,
     KANAL_COLORS,
+    getBandHex,
+    getContrastRatio,
+    generateSmartTextPalette,
     FONT_STYLES,
     QUALITY_PRESETS,
     STATO_OPTIONS,

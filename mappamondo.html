@@ -22,10 +22,10 @@
   <meta property="og:description" content="Mappamondo interattivo 3D e 2D con tutti i viaggi e le fotografie dell'archivio GIP-ARC.">
   <meta property="og:url" content="https://giacomoparravicini.com/mappamondo.html">
 
-  <link rel="stylesheet" href="css/styles.css?v=6">
-  <link rel="stylesheet" href="css/animations.css?v=6">
-  <link rel="stylesheet" href="css/globe.css?v=6">
-  <link rel="stylesheet" href="css/cantiere.css?v=6">
+  <link rel="stylesheet" href="css/styles.css?v=7">
+  <link rel="stylesheet" href="css/animations.css?v=7">
+  <link rel="stylesheet" href="css/globe.css?v=7">
+  <link rel="stylesheet" href="css/cantiere.css?v=7">
 
   <script type="importmap">
     {
@@ -83,10 +83,7 @@
     <canvas id="globe-canvas"></canvas>
     <div class="pins-layer" id="pins-layer"></div>
 
-    <div class="globe-loader" id="globe-loader">
-      <div class="loader-spinner" aria-hidden="true"></div>
-      <div class="loader-label">Generazione matrice globale...</div>
-    </div>
+    <div class="globe-loader is-hidden" id="globe-loader" aria-hidden="true"></div>
 
     <div class="globe-hud-top">
       <a href="index.html#archivio" class="hud-back-pill">← Archivio</a>
@@ -151,13 +148,19 @@
   <script src="https://media.giacomoparravicini.com/data/archivio.js"></script>
   <script src="https://media.giacomoparravicini.com/data/viaggi.js"></script>
   <script>
-    if (typeof ARCHIVIO === "undefined") { document.write('<scr' + 'ipt src="data/archivio.js?v=6"><\/scr' + 'ipt>'); }
-    if (typeof VIAGGI_PINS === "undefined") { document.write('<scr' + 'ipt src="data/viaggi.js?v=6"><\/scr' + 'ipt>'); }
+    if (typeof ARCHIVIO === "undefined") { document.write('<scr' + 'ipt src="data/archivio.js?v=7"><\/scr' + 'ipt>'); }
+    if (typeof VIAGGI_PINS === "undefined") { document.write('<scr' + 'ipt src="data/viaggi.js?v=7"><\/scr' + 'ipt>'); }
   </script>
-  <script src="js/brand.js?v=6"></script>
-  <script src="js/cantiere.js?v=6"></script>
-  <script src="js/translate.js?v=6"></script>
-  <script src="js/privacy.js?v=6"></script>
-  <script type="module" src="js/globe/globe-main.js?v=6"></script>
+  <script src="js/brand.js?v=7"></script>
+  <script src="js/cantiere.js?v=7"></script>
+  <script src="js/translate.js?v=7"></script>
+  <script src="js/privacy.js?v=7"></script>
+  <script src="js/loader.js?v=7"></script>
+  <script>
+    if (window.GiparcLoader && !(window.GiparcCantiere && (window.GiparcCantiere.isGlobalActive() || window.GiparcCantiere.isSectionBlocked("mappamondo")))) {
+      window.GiparcLoader.show({ mode: "globe", label: "Mappamondo 3D", progress: 22 });
+    }
+  </script>
+  <script type="module" src="js/globe/globe-main.js?v=7"></script>
 </body>
 </html>

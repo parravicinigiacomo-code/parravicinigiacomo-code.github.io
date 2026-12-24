@@ -96,6 +96,37 @@
     if (Preview.renderPortfolioPreview) Preview.renderPortfolioPreview();
   }
 
+  function refreshFontAndAnimSelects() {
+    const Assets = window.GiparcCustomAssets;
+    const activeFonts = Assets
+      ? Assets.getActiveFonts(state.siteConfig)
+      : Core.FONT_STYLES;
+    const prevFont = $("p-font") ? $("p-font").value : "";
+    const prevFeatFont = $("s-feat-font") ? $("s-feat-font").value : "";
+    const fontOptions = activeFonts.map(f => `<option value="${esc(f.id)}">${esc(f.label)}</option>`).join("");
+    if ($("p-font")) {
+      $("p-font").innerHTML = fontOptions;
+      if (prevFont && activeFonts.some(f => f.id === prevFont)) $("p-font").value = prevFont;
+    }
+    if ($("s-feat-font")) {
+      $("s-feat-font").innerHTML = `<option value="">Default (Inter Heavy)</option>${fontOptions}`;
+      if (prevFeatFont && activeFonts.some(f => f.id === prevFeatFont)) $("s-feat-font").value = prevFeatFont;
+    }
+
+    const activeAnims = Assets
+      ? Assets.getActiveAnims(state.siteConfig)
+      : (window.KineticCatalog ? window.KineticCatalog.ANIMATIONS : [{ id: "none", label: "Nessuna" }]);
+    const prevAnim = $("p-anim") ? $("p-anim").value : "";
+    if ($("p-anim")) {
+      $("p-anim").innerHTML = activeAnims.map(a => `<option value="${esc(a.id)}">${esc(a.label)}</option>`).join("");
+      if (prevAnim && activeAnims.some(a => a.id === prevAnim)) $("p-anim").value = prevAnim;
+    }
+
+    if (window.GiparcCustomSelect && window.GiparcCustomSelect.refreshAll) {
+      window.GiparcCustomSelect.refreshAll();
+    }
+  }
+
   function buildSelectsAndSwatches() {
     if (window.GIPARC_BRAND) {
       window.GIPARC_BRAND.mount("admin-brand-logo");
@@ -106,20 +137,9 @@
     populateCategorySelect(firstCat);
     populateSubtypesSelect(firstCat);
 
-    const fontOptions = Core.FONT_STYLES.map(f => `<option value="${f.id}">${f.label}</option>`).join("");
-    $("p-font").innerHTML = fontOptions;
-    $("s-feat-font").innerHTML = `<option value="">Default (Inter Heavy)</option>${fontOptions}`;
+    refreshFontAndAnimSelects();
 
     $("p-stato").innerHTML = Core.STATO_OPTIONS.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
-
-    const groups = window.KineticCatalog
-      ? window.KineticCatalog.GROUPS
-      : [{ group: "Base", items: [{ id: "none", label: "Nessuna" }] }];
-    $("p-anim").innerHTML = groups.map(g => `
-      <optgroup label="${esc(g.group)}">
-        ${g.items.map(it => `<option value="${it.id}">${esc(it.label)}</option>`).join("")}
-      </optgroup>
-    `).join("");
 
     const modes = window.KineticCatalog
       ? window.KineticCatalog.MODES
@@ -133,10 +153,14 @@
       btn.addEventListener("click", () => {
         state.color = btn.dataset.color;
         syncColorSwatches("p-color-grid", "p-color-label", state.color);
+        syncSmartTextColorUI(state.color, $("p-text-color")?.value || "");
         setDirty("editor", true);
         Preview.renderPostPreview(true);
       });
     });
+
+    bindSmartTextColorEvents();
+    syncSmartTextColorUI(state.color, "");
 
     $("s-feat-color-grid").innerHTML = Core.KANAL_COLORS.map(c => `
       <button type="button" class="swatch-btn" data-color="${c.id}" title="${c.label}" style="background:${c.hex};"></button>
@@ -149,6 +173,103 @@
         Preview.renderSitePreview();
       });
     });
+  }
+
+  function bindSmartTextColorEvents() {
+    const quickRow = $("p-text-quick-row");
+    const picker = $("p-text-color-picker");
+    if (quickRow && !quickRow.dataset.bound) {
+      quickRow.dataset.bound = "1";
+      quickRow.querySelectorAll("[data-text-preset]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const val = btn.getAttribute("data-text-preset") || "";
+          syncSmartTextColorUI(state.color, val);
+          setDirty("editor", true);
+          Preview.renderPostPreview(true);
+        });
+      });
+    }
+    if (picker && !picker.dataset.bound) {
+      picker.dataset.bound = "1";
+      picker.addEventListener("input", () => {
+        syncSmartTextColorUI(state.color, picker.value);
+        setDirty("editor", true);
+        Preview.renderPostPreview(true);
+      });
+    }
+  }
+
+  function syncSmartTextColorUI(bandColorId, rawHex) {
+    const hidden = $("p-text-color");
+    const picker = $("p-text-color-picker");
+    const badge = $("p-text-contrast-badge");
+    const smartWrap = $("p-text-smart-swatches");
+    const quickRow = $("p-text-quick-row");
+    const cleanHex = /^#[0-9a-fA-F]{6}$/.test(String(rawHex || "").trim())
+      ? String(rawHex).trim().toLowerCase()
+      : "";
+
+    if (hidden) hidden.value = cleanHex;
+    if (picker && cleanHex) picker.value = cleanHex;
+
+    if (quickRow) {
+      quickRow.querySelectorAll("[data-text-preset]").forEach(btn => {
+        const p = (btn.getAttribute("data-text-preset") || "").toLowerCase();
+        btn.classList.toggle("is-active", p === cleanHex);
+      });
+    }
+
+    const bgHex = Core.getBandHex ? Core.getBandHex(bandColorId) : "#ececec";
+
+    if (badge && Core.getContrastRatio) {
+      if (!cleanHex) {
+        badge.textContent = "Auto (Kanal)";
+        badge.style.background = "";
+        badge.style.color = "";
+      } else {
+        const ratio = Core.getContrastRatio(bgHex, cleanHex);
+        const rStr = ratio.toFixed(1);
+        if (ratio >= 7) {
+          badge.textContent = `${rStr}:1 · AAA · Ottimo`;
+          badge.style.background = "#e6f5ea";
+          badge.style.color = "#13652e";
+        } else if (ratio >= 4.5) {
+          badge.textContent = `${rStr}:1 · AA · Leggibile`;
+          badge.style.background = "#edf6e8";
+          badge.style.color = "#285e1e";
+        } else if (ratio >= 3) {
+          badge.textContent = `${rStr}:1 · AA Large`;
+          badge.style.background = "#fef4dc";
+          badge.style.color = "#8c5b00";
+        } else {
+          badge.textContent = `${rStr}:1 · Contrasto basso`;
+          badge.style.background = "#fdeaea";
+          badge.style.color = "#a32121";
+        }
+      }
+    }
+
+    if (smartWrap && Core.generateSmartTextPalette) {
+      const palette = Core.generateSmartTextPalette(bandColorId);
+      smartWrap.innerHTML = palette.map(p => {
+        const active = cleanHex === p.hex.toLowerCase();
+        return `
+          <button type="button" class="adm-btn is-sm ${active ? "is-active" : ""}" data-smart-hex="${p.hex}" title="${esc(p.label)} (${p.ratio.toFixed(1)}:1)" style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;">
+            <span style="width:14px;height:14px;border-radius:50%;background:${p.hex};border:1px solid rgba(0,0,0,0.22);display:inline-block;flex-shrink:0;"></span>
+            <span>${esc(p.label)}</span>
+          </button>
+        `;
+      }).join("");
+
+      smartWrap.querySelectorAll("[data-smart-hex]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const hex = btn.getAttribute("data-smart-hex") || "";
+          syncSmartTextColorUI(state.color, hex);
+          setDirty("editor", true);
+          Preview.renderPostPreview(true);
+        });
+      });
+    }
   }
 
   function syncColorSwatches(gridId, labelId, activeId) {
@@ -601,6 +722,7 @@
     $("p-anno").value = year;
     $("p-stato").value = "Completato";
     $("p-tema").value = "";
+    if ($("p-valutazione")) $("p-valutazione").value = "";
 
     [
       "p-luogo", "p-strumenti", "p-committente", "p-collaboratori",
@@ -639,6 +761,7 @@
 
     setLayoutChoice("hero", false);
     syncColorSwatches("p-color-grid", "p-color-label", state.color);
+    syncSmartTextColorUI(state.color, "");
     syncEditingContextUI();
     renderGalleryUI();
     renderDownloadsUI();
@@ -668,6 +791,11 @@
     populateCategorySelect(tax.catKey);
     populateSubtypesSelect(tax.catKey, tax.sottotipo);
     $("p-tema").value = item.tema || "";
+    if ($("p-valutazione")) {
+      $("p-valutazione").value = (typeof item.valutazione === "number" && Number.isFinite(item.valutazione))
+        ? String(item.valutazione)
+        : "";
+    }
 
     $("p-luogo").value = item.luogo || "";
     $("p-strumenti").value = item.strumenti || "";
@@ -701,6 +829,7 @@
 
     state.color = item.colore || "grigio";
     syncColorSwatches("p-color-grid", "p-color-label", state.color);
+    syncSmartTextColorUI(state.color, item.coloreTesto || "");
 
     // Copertina indipendente dalla Galleria
     const coverUrl = item.copertina || "";
@@ -1228,6 +1357,15 @@
       });
     }
 
+    if (window.AdminLibraries) {
+      window.AdminLibraries.init("libraries-manager-mount", () => {
+        refreshFontAndAnimSelects();
+        setDirty("site", true);
+        Preview.renderPostPreview(true);
+        Preview.renderSitePreview();
+      });
+    }
+
     // Sotto-tab CV / Info integrata in Sito
     $("s-cv-attivo").checked = cfg.cvAttivo === true;
     $("cv-intro").value = cv.intro_it || cv.intro || "";
@@ -1671,7 +1809,7 @@
     });
 
     const postLiveIds = [
-      "p-titolo", "p-no-translate", "p-sottotitolo", "p-anno", "p-stato", "p-tema",
+      "p-titolo", "p-no-translate", "p-sottotitolo", "p-anno", "p-stato", "p-tema", "p-valutazione",
       "p-luogo", "p-strumenti", "p-committente", "p-collaboratori",
       "p-attrezzatura", "p-durata", "p-materiali", "p-macchine",
       "p-stack", "p-piattaforma", "p-repo-url",

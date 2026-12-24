@@ -538,14 +538,17 @@ function startGlobe() {
 
   async function initAtlas() {
     try {
+      if (window.GiparcLoader) window.GiparcLoader.setProgress(54, "Atlante geografico...");
       const atlasTex = await loadAtlasTexture(renderer);
+      if (window.GiparcLoader) window.GiparcLoader.setProgress(86, "Posizionamento pin...");
       morphGlobe = createMorphGlobe(atlasTex);
       scene.add(morphGlobe.mesh);
     } catch (err) {
       console.error("Errore caricamento atlante:", err);
     } finally {
       canvas.classList.add("is-ready");
-      loaderEl.classList.add("is-hidden");
+      if (loaderEl) loaderEl.classList.add("is-hidden");
+      if (window.GiparcLoader) window.GiparcLoader.hide(140);
     }
   }
 

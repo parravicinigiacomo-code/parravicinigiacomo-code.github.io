@@ -10,14 +10,14 @@
   <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/brand/favicon.png">
 
-  <link rel="stylesheet" href="css/styles.css?v=6">
-  <link rel="stylesheet" href="css/animations.css?v=6">
-  <link rel="stylesheet" href="css/cantiere.css?v=6">
-  <link rel="stylesheet" href="css/geko.css?v=6">
-  <link rel="stylesheet" href="css/media-viewers.css?v=6">
-  <link rel="stylesheet" href="css/portfolio-book.css?v=6">
-  <link rel="stylesheet" href="css/custom-select.css?v=6">
-  <link rel="stylesheet" href="css/admin.css?v=6">
+  <link rel="stylesheet" href="css/styles.css?v=7">
+  <link rel="stylesheet" href="css/animations.css?v=7">
+  <link rel="stylesheet" href="css/cantiere.css?v=7">
+  <link rel="stylesheet" href="css/geko.css?v=7">
+  <link rel="stylesheet" href="css/media-viewers.css?v=7">
+  <link rel="stylesheet" href="css/portfolio-book.css?v=7">
+  <link rel="stylesheet" href="css/custom-select.css?v=7">
+  <link rel="stylesheet" href="css/admin.css?v=7">
 </head>
 <body class="admin-body">
 
@@ -164,6 +164,14 @@
                 <label for="p-tema">Tema / Tag (opz.)</label>
                 <input type="text" class="adm-input" id="p-tema" list="p-tema-list" name="giparc_post_theme_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Es. ULB, Erasmus">
                 <datalist id="p-tema-list"></datalist>
+              </div>
+            </div>
+
+            <div class="field-grid-2">
+              <div class="field">
+                <label for="p-valutazione">Autovalutazione personale 0.0 - 10.0 (opz.)</label>
+                <input type="number" class="adm-input is-mono" id="p-valutazione" min="0" max="10" step="0.1" inputmode="decimal" autocomplete="off" data-lpignore="true" placeholder="Vuoto = non valutato (es. 8.4)">
+                <span class="field-hint">Processo, risultato finale e skill maturate. Visibile solo in Archivio e Progetti (mai in Portfolio).</span>
               </div>
             </div>
 
@@ -316,6 +324,29 @@
             <div class="field">
               <label>Colore fascia &amp; card <span class="val-badge" id="p-color-label">grigio</span></label>
               <div class="color-grid" id="p-color-grid"></div>
+            </div>
+
+            <div class="field" id="p-text-color-field" style="padding:12px;border:1px solid #e4e4de;border-radius:12px;background:#fafaf8;gap:9px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <label style="margin:0;">Colore testo sulla fascia</label>
+                <span class="val-badge notranslate" id="p-text-contrast-badge">Auto</span>
+              </div>
+
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;" id="p-text-quick-row">
+                <button type="button" class="adm-btn is-sm is-active" data-text-preset="">Auto</button>
+                <button type="button" class="adm-btn is-sm" data-text-preset="#0f0f0f">Nero</button>
+                <button type="button" class="adm-btn is-sm" data-text-preset="#ffffff">Bianco</button>
+                <label class="adm-btn is-sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+                  <span>Libero</span>
+                  <input type="color" id="p-text-color-picker" value="#0f0f0f" style="width:20px;height:20px;border:0;padding:0;background:none;cursor:pointer;">
+                </label>
+                <input type="hidden" id="p-text-color" value="">
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:5px;">
+                <span style="font-size:0.72rem;color:var(--muted);">Smart Match consigliati per questo sfondo (contrasto WCAG verificato):</span>
+                <div id="p-text-smart-swatches" style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;"></div>
+              </div>
             </div>
 
             <div class="field-grid-2">
@@ -677,6 +708,7 @@
           <button type="button" class="subtab-btn" data-site-subtab="taxonomy">Categorie &amp; Tag</button>
           <button type="button" class="subtab-btn" data-site-subtab="cantiere">Cantiere</button>
           <button type="button" class="subtab-btn" data-site-subtab="geko">Geko</button>
+          <button type="button" class="subtab-btn" data-site-subtab="libraries">Font &amp; Animazioni</button>
         </div>
 
         <!-- === SOTTO-TAB 1: IDENTITÀ & MENU === -->
@@ -928,6 +960,11 @@
             </div>
             <div id="geko-manager-mount"></div>
           </div>
+        </div>
+
+        <!-- === SOTTO-TAB 7: FONT & ANIMAZIONI === -->
+        <div class="site-subpane" id="site-subpane-libraries">
+          <div id="libraries-manager-mount"></div>
         </div>
       </div>
 
@@ -1327,29 +1364,33 @@
   <div class="admin-toast" id="admin-toast"></div>
 
   <!-- Libreria EXIF Self-Hosted + Database Live da Cloudflare R2 + Moduli Studio Admin -->
-  <script src="assets/vendor/exifr-lite.umd.js?v=6"></script>
+  <script src="assets/vendor/exifr-lite.umd.js?v=7"></script>
   <script src="https://media.giacomoparravicini.com/data/archivio.js"></script>
   <script src="https://media.giacomoparravicini.com/data/viaggi.js"></script>
   <script>
-    if (typeof ARCHIVIO === "undefined") { document.write('<scr' + 'ipt src="data/archivio.js?v=6"><\/scr' + 'ipt>'); }
-    if (typeof VIAGGI_PINS === "undefined") { document.write('<scr' + 'ipt src="data/viaggi.js?v=6"><\/scr' + 'ipt>'); }
+    if (typeof ARCHIVIO === "undefined") { document.write('<scr' + 'ipt src="data/archivio.js?v=7"><\/scr' + 'ipt>'); }
+    if (typeof VIAGGI_PINS === "undefined") { document.write('<scr' + 'ipt src="data/viaggi.js?v=7"><\/scr' + 'ipt>'); }
   </script>
-  <script src="js/brand.js?v=6"></script>
-  <script src="js/cantiere.js?v=6"></script>
-  <script src="js/geko.js?v=6"></script>
-  <script src="js/media-viewers.js?v=6"></script>
-  <script src="js/portfolio-book.js?v=6"></script>
-  <script src="js/custom-select.js?v=6"></script>
-  <script src="js/animations.js?v=6"></script>
-  <script src="js/admin/admin-core.js?v=6"></script>
-  <script src="js/admin/admin-editor.js?v=6"></script>
-  <script src="js/admin/admin-preview.js?v=6"></script>
-  <script src="js/admin/admin-taxonomy.js?v=6"></script>
-  <script src="js/admin/admin-geko.js?v=6"></script>
-  <script src="js/admin/admin-media.js?v=6"></script>
-  <script src="js/admin/admin-portfolio.js?v=6"></script>
-  <script src="js/admin/admin-notify.js?v=6"></script>
-  <script src="js/admin/admin-dashboard.js?v=6"></script>
-  <script src="js/admin/admin-ui.js?v=6"></script>
+  <script src="js/brand.js?v=7"></script>
+  <script src="js/cantiere.js?v=7"></script>
+  <script src="js/geko.js?v=7"></script>
+  <script src="js/loader.js?v=7"></script>
+  <script src="js/translate.js?v=7"></script>
+  <script src="js/media-viewers.js?v=7"></script>
+  <script src="js/portfolio-book.js?v=7"></script>
+  <script src="js/custom-select.js?v=7"></script>
+  <script src="js/animations.js?v=7"></script>
+  <script src="js/custom-assets.js?v=7"></script>
+  <script src="js/admin/admin-core.js?v=7"></script>
+  <script src="js/admin/admin-editor.js?v=7"></script>
+  <script src="js/admin/admin-preview.js?v=7"></script>
+  <script src="js/admin/admin-taxonomy.js?v=7"></script>
+  <script src="js/admin/admin-geko.js?v=7"></script>
+  <script src="js/admin/admin-libraries.js?v=7"></script>
+  <script src="js/admin/admin-media.js?v=7"></script>
+  <script src="js/admin/admin-portfolio.js?v=7"></script>
+  <script src="js/admin/admin-notify.js?v=7"></script>
+  <script src="js/admin/admin-dashboard.js?v=7"></script>
+  <script src="js/admin/admin-ui.js?v=7"></script>
 </body>
 </html>

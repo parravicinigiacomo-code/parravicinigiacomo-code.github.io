@@ -1067,6 +1067,169 @@
       }
     });
 
+    // Zoom pinch-to-zoom + pan fluido con 1 dito + double tap (zoom/reset) su ogni foto del feed
+    let zoomedCardCount = 0;
+    const syncListScrollLock = () => {
+      if (!igListEl) return;
+      igListEl.style.overflowY = zoomedCardCount > 0 ? "hidden" : "";
+      igListEl.style.touchAction = zoomedCardCount > 0 ? "none" : "";
+    };
+
+    const bindIgZoomPan = (mediaEl) => {
+      const img = mediaEl.querySelector("img");
+      if (!img) return;
+      let scale = 1;
+      let tx = 0;
+      let ty = 0;
+      let isZoomed = false;
+      let mode = "none"; // "none" | "pan" | "pinch"
+      let startX = 0;
+      let startY = 0;
+      let startTx = 0;
+      let startTy = 0;
+      let pinchStartDist = 0;
+      let pinchStartScale = 1;
+      let lastTapTime = 0;
+      let lastTapX = 0;
+      let lastTapY = 0;
+
+      const hintPill = document.createElement("span");
+      hintPill.className = "ig-zoom-hint notranslate";
+      hintPill.textContent = "Doppio tap per uscire";
+      mediaEl.appendChild(hintPill);
+
+      const clampPan = (nx, ny, sc) => {
+        if (sc <= 1.01) return { x: 0, y: 0 };
+        const rect = mediaEl.getBoundingClientRect();
+        const maxX = Math.max(0, (rect.width * (sc - 1)) / 2);
+        const maxY = Math.max(0, (rect.height * (sc - 1)) / 2);
+        return {
+          x: Math.max(-maxX, Math.min(maxX, nx)),
+          y: Math.max(-maxY, Math.min(maxY, ny))
+        };
+      };
+
+      const applyTransform = (animate) => {
+        img.style.transition = animate ? "transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)" : "none";
+        img.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+        const nowZoomed = scale > 1.03;
+        if (nowZoomed !== isZoomed) {
+          isZoomed = nowZoomed;
+          zoomedCardCount = Math.max(0, zoomedCardCount + (isZoomed ? 1 : -1));
+          mediaEl.classList.toggle("is-zoomed", isZoomed);
+          syncListScrollLock();
+        }
+      };
+
+      const resetZoom = () => {
+        scale = 1;
+        tx = 0;
+        ty = 0;
+        applyTransform(true);
+      };
+
+      mediaEl.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 2) {
+          mode = "pinch";
+          const t0 = e.touches[0];
+          const t1 = e.touches[1];
+          pinchStartDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
+          pinchStartScale = scale;
+          e.preventDefault();
+          return;
+        }
+        if (e.touches.length === 1) {
+          const t = e.touches[0];
+          const now = Date.now();
+          const dt = now - lastTapTime;
+          const distTap = Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY);
+          if (dt > 40 && dt < 300 && distTap < 30) {
+            lastTapTime = 0;
+            e.preventDefault();
+            if (scale > 1.05) {
+              resetZoom();
+            } else {
+              const rect = mediaEl.getBoundingClientRect();
+              const targetScale = 2.35;
+              const ox = (rect.left + rect.width / 2) - t.clientX;
+              const oy = (rect.top + rect.height / 2) - t.clientY;
+              scale = targetScale;
+              const c = clampPan(ox * 0.9, oy * 0.9, scale);
+              tx = c.x;
+              ty = c.y;
+              applyTransform(true);
+            }
+            mode = "none";
+            return;
+          }
+          lastTapTime = now;
+          lastTapX = t.clientX;
+          lastTapY = t.clientY;
+
+          if (scale > 1.03) {
+            mode = "pan";
+            startX = t.clientX;
+            startY = t.clientY;
+            startTx = tx;
+            startTy = ty;
+            e.preventDefault();
+          } else {
+            mode = "none";
+          }
+        }
+      }, { passive: false });
+
+      mediaEl.addEventListener("touchmove", (e) => {
+        if (mode === "pinch" && e.touches.length === 2) {
+          e.preventDefault();
+          const t0 = e.touches[0];
+          const t1 = e.touches[1];
+          const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
+          scale = Math.max(1, Math.min(4.2, pinchStartScale * (dist / pinchStartDist)));
+          const c = clampPan(tx, ty, scale);
+          tx = c.x;
+          ty = c.y;
+          applyTransform(false);
+          return;
+        }
+        if (mode === "pan" && e.touches.length === 1 && scale > 1.03) {
+          e.preventDefault();
+          const t = e.touches[0];
+          const c = clampPan(startTx + (t.clientX - startX), startTy + (t.clientY - startY), scale);
+          tx = c.x;
+          ty = c.y;
+          applyTransform(false);
+        }
+      }, { passive: false });
+
+      const finishTouch = (e) => {
+        if (e.touches.length === 1 && scale > 1.03) {
+          mode = "pan";
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          startTx = tx;
+          startTy = ty;
+          return;
+        }
+        if (e.touches.length === 0) {
+          mode = "none";
+          if (scale <= 1.05) {
+            resetZoom();
+          } else {
+            const c = clampPan(tx, ty, scale);
+            tx = c.x;
+            ty = c.y;
+            applyTransform(true);
+          }
+        }
+      };
+
+      mediaEl.addEventListener("touchend", finishTouch, { passive: true });
+      mediaEl.addEventListener("touchcancel", finishTouch, { passive: true });
+    };
+
+    igListEl.querySelectorAll(".ig-card-media").forEach(bindIgZoomPan);
+
     // Aggiorna contatore in alto mentre l'utente scorre in verticale
     if ("IntersectionObserver" in global) {
       if (igObserver) igObserver.disconnect();

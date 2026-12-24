@@ -969,6 +969,57 @@ video.hero-thumb {
   transform: translateY(0);
 }
 
+.viaggi-subrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.filter-right.is-viaggi .viaggi-mode-switch {
+  order: 2;
+}
+.filter-right.is-viaggi .viaggi-subrow {
+  display: contents;
+}
+.filter-right.is-viaggi .filter-count {
+  order: 1;
+}
+.filter-right.is-viaggi .btn-globe-cta {
+  order: 3;
+}
+
+@media (max-width: 860px) {
+  .filter-right.is-viaggi .viaggi-mode-switch {
+    order: 1;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px;
+  }
+  .filter-right.is-viaggi .viaggi-mode-btn {
+    justify-content: center;
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 10px;
+    font-size: 0.8rem;
+  }
+  .filter-right.is-viaggi .viaggi-subrow {
+    order: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+  }
+  .filter-right.is-viaggi .filter-count {
+    order: 1;
+  }
+  .filter-right.is-viaggi .btn-globe-cta {
+    order: 2;
+    flex-shrink: 0;
+  }
+}
+
 @media (max-width: 780px) {
   .travel-photos-stage {
     padding: 4px 3px 44px;
@@ -982,15 +1033,6 @@ video.hero-thumb {
   }
   .travel-photo-tile-badge {
     display: none;
-  }
-  .viaggi-actions-group {
-    width: 100%;
-    justify-content: space-between;
-  }
-  .viaggi-mode-btn {
-    min-height: 36px;
-    padding: 6px 10px;
-    font-size: 0.78rem;
   }
 }
 
@@ -1149,11 +1191,18 @@ video.hero-thumb {
 }
 
 .ig-card-media {
+  position: relative;
   width: 100%;
   background: #f6f6f4;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+}
+.ig-card-media.is-zoomed {
+  touch-action: none;
+  z-index: 4;
 }
 
 .ig-card-media img,
@@ -1163,6 +1212,31 @@ video.hero-thumb {
   max-height: 82dvh;
   object-fit: contain;
   display: block;
+  transform-origin: center center;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.ig-zoom-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%) translateY(6px);
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(15, 15, 15, 0.78);
+  color: #ffffff;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.ig-card-media.is-zoomed .ig-zoom-hint {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
 .ig-card-caption {

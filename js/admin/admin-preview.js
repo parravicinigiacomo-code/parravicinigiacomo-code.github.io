@@ -378,7 +378,8 @@
     const dataAttrs = effectiveAnim !== "none"
       ? `data-anim="${esc(effectiveAnim)}" data-anim-mode="${esc(item.ritmoAnimazione || "auto")}"`
       : "";
-    const vars = `style="--band-h:${item.altezzaFascia || 440}px;--title-scale:${item.scalaTitolo || 1};--cover-w:${item.dimCopertina || 220}px;"`;
+    const tcCss = item.coloreTesto && /^#[0-9a-fA-F]{6}$/.test(item.coloreTesto) ? `--band-ink:${item.coloreTesto};color:${item.coloreTesto};` : "";
+    const vars = `style="--band-h:${item.altezzaFascia || 440}px;--title-scale:${item.scalaTitolo || 1};--cover-w:${item.dimCopertina || 220}px;${tcCss}"`;
     const ratioClass = `ratio-${item.formatoCopertina || "auto"}`;
     const isFullBleed = item.layout === "fullbleed" && Boolean(item.copertina);
     const contrastClass = item.contrastoFoto === "dark" ? "ink-dark" : "ink-light";
@@ -473,7 +474,8 @@
     const dataAttrs = effectiveAnim !== "none"
       ? `data-anim="${esc(effectiveAnim)}" data-anim-mode="${esc(item.ritmoAnimazione || "auto")}"`
       : "";
-    const vars = `style="--band-h:${item.altezzaFascia}px;--title-scale:${item.scalaTitolo};--cover-w:${item.dimCopertina}px;"`;
+    const tcCss = item.coloreTesto && /^#[0-9a-fA-F]{6}$/.test(item.coloreTesto) ? `--band-ink:${item.coloreTesto};color:${item.coloreTesto};` : "";
+    const vars = `style="--band-h:${item.altezzaFascia}px;--title-scale:${item.scalaTitolo};--cover-w:${item.dimCopertina}px;${tcCss}"`;
     const ratioClass = `ratio-${item.formatoCopertina || "auto"}`;
     const isFullBleed = item.layout === "fullbleed" && Boolean(item.copertina);
     const contrastClass = item.contrastoFoto === "dark" ? "ink-dark" : "ink-light";
@@ -669,6 +671,10 @@
       requestAnimationFrame(() => {
         updateViewportScale(stage, shell, vp, state.pvDevice, $("pv-zoom-badge"));
         stage.scrollTop = prevScroll;
+        if (global.GiparcCustomAssets) {
+          global.GiparcCustomAssets.applyAll(state.siteConfig, ctx.doc);
+          global.GiparcCustomAssets.mountCustomAnimations(ctx.root, state.siteConfig, true);
+        }
         if (global.KineticEngine) global.KineticEngine.init(ctx.root);
         if (global.GiparcMedia) global.GiparcMedia.bindGalleryControls(ctx.root);
       });
@@ -888,6 +894,9 @@
 
     if (state.spvMode === "cantiere") {
       ctx.root.innerHTML = renderCantierePreviewHTML(cfg, brandSvg);
+      if (global.GiparcCantiere && global.GiparcCantiere.mountAll) {
+        global.GiparcCantiere.mountAll(ctx.root, cfg);
+      }
     } else if (state.spvMode === "cv") {
       ctx.root.innerHTML = buildCvPreviewHTML(cfg, fakeTopbar, fakeFooter);
     } else {

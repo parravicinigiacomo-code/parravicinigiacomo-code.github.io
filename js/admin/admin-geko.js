@@ -23,6 +23,17 @@
       ? Geko.getConfig(cfg)
       : { enabled: true, thoughtsEnabled: true, defaultMood: "auto", customVectors: [], thoughts: [] };
 
+    const prevGeko = (cfg && cfg.geko && typeof cfg.geko === "object") ? cfg.geko : {};
+    const defSiteLoader = (global.GiparcLoader && global.GiparcLoader.DEFAULT_SITE_PHRASES) || [
+      "Ah, sto pensando...", "Sistemo le ultime foto...", "Un attimo che carico tutto...", "Quasi pronto..."
+    ];
+    const defGlobeLoader = (global.GiparcLoader && global.GiparcLoader.DEFAULT_GLOBE_PHRASES) || [
+      "Sto girando il mondo...", "Posiziono i pin...", "Preparo il mappamondo..."
+    ];
+    const defCantiere = (global.GiparcCantiere && global.GiparcCantiere.DEFAULT_CANTIERE_PHRASES) || [
+      "Stiamo lavorando per questa cosa", "Qui c'è ancora cantiere aperto...", "Sto sistemando i pezzi, torna presto"
+    ];
+
     cfg.geko = {
       enabled: normalized.enabled,
       thoughtsEnabled: normalized.thoughtsEnabled,
@@ -38,7 +49,16 @@
         type: t.type === "vector" ? "vector" : "text",
         value: t.value,
         ...(t.type === "vector" ? { anim: t.anim || "native" } : {})
-      }))
+      })),
+      loaderPhrases: Array.isArray(prevGeko.loaderPhrases) && prevGeko.loaderPhrases.length
+        ? prevGeko.loaderPhrases.slice()
+        : defSiteLoader.slice(),
+      globeLoaderPhrases: Array.isArray(prevGeko.globeLoaderPhrases) && prevGeko.globeLoaderPhrases.length
+        ? prevGeko.globeLoaderPhrases.slice()
+        : defGlobeLoader.slice(),
+      cantierePhrases: Array.isArray(prevGeko.cantierePhrases) && prevGeko.cantierePhrases.length
+        ? prevGeko.cantierePhrases.slice()
+        : defCantiere.slice()
     };
     return cfg.geko;
   }
@@ -245,10 +265,94 @@
           </div>
           <button type="button" class="adm-btn is-sm is-primary" id="geko-add-btn">+ Aggiungi</button>
         </div>
+
+        <!-- ANTEPRIMA CARICAMENTO UNIFICATO, FRASI CANTIERE & TEST GEKO BISCOTTO -->
+        <div style="border:1px solid #e2e2dc;border-radius:12px;padding:13px;background:#fafaf8;display:flex;flex-direction:column;gap:12px;margin-top:4px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:0.84rem;">Schermata di Caricamento &amp; Cantiere (Anteprima Live)</strong>
+              <div class="adm-card-sub">Testa il Geko in caricamento (Sito e Mappamondo 3D), il modale traduttore e personalizza le frasi</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <div class="seg-group" id="geko-loader-mode-switch">
+                <button type="button" class="seg-btn is-active" data-loader-pv-mode="site">Sito / Post</button>
+                <button type="button" class="seg-btn" data-loader-pv-mode="globe">Mappamondo 3D</button>
+              </div>
+              <button type="button" class="adm-btn is-sm" id="geko-loader-replay-btn">Riavvia</button>
+              <button type="button" class="adm-btn is-sm" id="geko-cookie-test-btn">Test Geko Biscotto</button>
+            </div>
+          </div>
+
+          <div id="geko-loader-live-preview"></div>
+
+          <div class="field-grid-3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+            <div class="field">
+              <label for="geko-loader-phrases">Frasi caricamento Sito (1 per riga)</label>
+              <textarea class="adm-textarea" id="geko-loader-phrases" rows="4" style="font-size:0.78rem;min-height:86px;">${esc((gCfg.loaderPhrases || []).join("\n"))}</textarea>
+            </div>
+            <div class="field">
+              <label for="geko-globe-phrases">Frasi caricamento Mappamondo (1 per riga)</label>
+              <textarea class="adm-textarea" id="geko-globe-phrases" rows="4" style="font-size:0.78rem;min-height:86px;">${esc((gCfg.globeLoaderPhrases || []).join("\n"))}</textarea>
+            </div>
+            <div class="field">
+              <label for="geko-cantiere-phrases">Frasi Geko nel Cantiere (1 per riga)</label>
+              <textarea class="adm-textarea" id="geko-cantiere-phrases" rows="4" style="font-size:0.78rem;min-height:86px;">${esc((gCfg.cantierePhrases || []).join("\n"))}</textarea>
+            </div>
+          </div>
+        </div>
       </div>
     `;
 
     renderMiniPreview();
+
+    // Anteprima live della schermata di caricamento unificata
+    let loaderPvMode = "site";
+    let loaderPvCtrl = null;
+    const loaderPvMount = containerEl.querySelector("#geko-loader-live-preview");
+    const mountLoaderPv = () => {
+      if (loaderPvCtrl && loaderPvCtrl.stop) loaderPvCtrl.stop();
+      if (!loaderPvMount || !global.GiparcLoader) return;
+      const phrases = loaderPvMode === "globe" ? gCfg.globeLoaderPhrases : gCfg.loaderPhrases;
+      loaderPvCtrl = global.GiparcLoader.renderInlinePreview(loaderPvMount, {
+        mode: loaderPvMode,
+        phrases: phrases,
+        label: loaderPvMode === "globe" ? "Mappamondo 3D" : "Preparazione galleria..."
+      });
+    };
+    mountLoaderPv();
+
+    containerEl.querySelectorAll("[data-loader-pv-mode]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        loaderPvMode = btn.dataset.loaderPvMode === "globe" ? "globe" : "site";
+        containerEl.querySelectorAll("[data-loader-pv-mode]").forEach(b => b.classList.toggle("is-active", b === btn));
+        mountLoaderPv();
+      });
+    });
+
+    const replayBtn = containerEl.querySelector("#geko-loader-replay-btn");
+    if (replayBtn) replayBtn.addEventListener("click", mountLoaderPv);
+
+    const cookieTestBtn = containerEl.querySelector("#geko-cookie-test-btn");
+    if (cookieTestBtn) {
+      cookieTestBtn.addEventListener("click", () => {
+        if (global.SiteTranslator && global.SiteTranslator.openConsentPreview) {
+          global.SiteTranslator.openConsentPreview("en");
+        }
+      });
+    }
+
+    const bindPhraseTextarea = (id, key, refreshLoader) => {
+      const ta = containerEl.querySelector(`#${id}`);
+      if (!ta) return;
+      ta.addEventListener("input", () => {
+        gCfg[key] = ta.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        if (refreshLoader) mountLoaderPv();
+        notify();
+      });
+    };
+    bindPhraseTextarea("geko-loader-phrases", "loaderPhrases", true);
+    bindPhraseTextarea("geko-globe-phrases", "globeLoaderPhrases", true);
+    bindPhraseTextarea("geko-cantiere-phrases", "cantierePhrases", false);
 
     containerEl.querySelector("#geko-enabled-chk").addEventListener("change", (e) => {
       gCfg.enabled = e.target.checked;

@@ -166,6 +166,7 @@
           </p>
           <ul class="gpriv-list">
             <li><strong>Cookie e tracciamento:</strong> il sito è statico e non utilizza cookie di profilazione, marketing o strumenti di tracciamento di terze parti.</li>
+            <li><strong>Traduzione opzionale (Google Translate):</strong> Google Translate è disattivato di default e non effettua alcuna richiesta esterna al caricamento del sito. Viene caricato solo su richiesta e previo consenso esplicito dell'utente quando sceglie una lingua diversa dall'italiano (comportando la connessione ai server di Google e il cookie tecnico di traduzione per la sessione).</li>
             <li><strong>Infrastruttura tecnica:</strong> il sito è ospitato su GitHub Pages e distribuito tramite Cloudflare, che possono trattare temporaneamente dati tecnici di navigazione (come l'indirizzo IP) esclusivamente per il funzionamento, la distribuzione e la sicurezza del servizio.</li>
             <li><strong>Contatti:</strong> eventuali email inviate volontariamente all'indirizzo indicato sul sito vengono utilizzate unicamente per rispondere alla richiesta e non vengono cedute a terzi.</li>
           </ul>
