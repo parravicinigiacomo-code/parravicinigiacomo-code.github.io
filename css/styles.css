@@ -1611,14 +1611,34 @@ footer {
 }
 
 @media (max-width: 640px) {
-  .filter-bar .filter-select,
-  .filter-bar .gsel-host.is-filter {
-    flex: 1 1 calc(33.333% - 8px);
-    min-width: 0;
+  .filter-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    align-items: center;
   }
-  .filter-bar .gsel-host.is-filter .gsel-trigger {
+  .filter-bar.has-4-filters,
+  .filter-bar.has-2-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filter-bar .filter-select,
+  .filter-bar .gsel-host,
+  .filter-bar .gsel-host.is-filter-select {
     width: 100%;
     min-width: 0;
+    max-width: 100%;
+  }
+  .filter-bar .gsel-host .gsel-trigger,
+  .filter-bar .gsel-host.is-filter-select .gsel-trigger {
+    width: 100%;
+    min-width: 0;
+    padding: 9px 10px 9px 12px;
+    font-size: 0.84rem;
+  }
+  .filter-bar .filter-right {
+    grid-column: 1 / -1;
+    width: 100%;
+    padding-top: 4px;
   }
 }
 

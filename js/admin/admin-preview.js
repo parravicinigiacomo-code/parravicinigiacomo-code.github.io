@@ -51,13 +51,13 @@
 <head>
   <meta charset="UTF-8">
   <base href="${baseHref}">
-  <link rel="stylesheet" href="css/styles.css?v=4">
-  <link rel="stylesheet" href="css/animations.css?v=4">
-  <link rel="stylesheet" href="css/cantiere.css?v=4">
-  <link rel="stylesheet" href="css/geko.css?v=4">
-  <link rel="stylesheet" href="css/media-viewers.css?v=4">
-  <link rel="stylesheet" href="css/portfolio-book.css?v=4">
-  <link rel="stylesheet" href="css/custom-select.css?v=4">
+  <link rel="stylesheet" href="css/styles.css?v=8">
+  <link rel="stylesheet" href="css/animations.css?v=8">
+  <link rel="stylesheet" href="css/cantiere.css?v=8">
+  <link rel="stylesheet" href="css/geko.css?v=8">
+  <link rel="stylesheet" href="css/media-viewers.css?v=8">
+  <link rel="stylesheet" href="css/portfolio-book.css?v=8">
+  <link rel="stylesheet" href="css/custom-select.css?v=8">
   <style>
     html, body {
       margin: 0 !important;

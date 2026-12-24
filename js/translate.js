@@ -1,8 +1,10 @@
 /* ==========================================================================
    MOTORE DI TRADUZIONE MULTILINGUA ON-DEMAND CON CONSENSO ESPLICITO (GDPR 100%)
    - Il sito parte sempre in italiano (IT) senza chiamate esterne ne cookie.
-   - Alla scelta di una lingua diversa dall'italiano mostra un modale pulito
-     con il Geko vettoriale e un biscotto animato, chiedendo consenso esplicito.
+   - Dizionario statico locale per tutte le lingue del selettore (fallback EN):
+     il modale appare subito nella lingua scelta PRIMA di caricare Google Translate.
+   - Grafica coerente: vero Geko zenitale dell'Archivio (linguetta animata)
+     con nuvoletta fumetto contenente l'SVG minimalista del biscotto.
    - Il consenso vive solo in sessionStorage e si revoca tornando a Italiano.
    ========================================================================== */
 
@@ -21,6 +23,89 @@
     { code: "ja", label: "日本語", short: "JA" },
     { code: "zh-CN", label: "中文", short: "ZH" }
   ];
+
+  var CONSENT_I18N = {
+    it: {
+      kicker: "Traduzione esterna · GDPR",
+      title: "Vuoi tradurre il sito in {lang}?",
+      body: "La traduzione si appoggia al servizio esterno <strong>Google Translate</strong>. Proseguendo, il browser si collegherà ai server di Google trasmettendo il tuo indirizzo IP e attivando il cookie tecnico di traduzione.",
+      note: "Il consenso vale solo per questa visita. Puoi tornare all'italiano in qualsiasi momento dal selettore lingua per revocarlo e rimuovere il cookie.",
+      cancel: "Annulla",
+      accept: "Accetta e traduci"
+    },
+    en: {
+      kicker: "External translation · GDPR",
+      title: "Translate this site into {lang}?",
+      body: "Translation is powered by the external service <strong>Google Translate</strong>. By continuing, your browser will connect to Google's servers, transmitting your IP address and setting a technical translation cookie.",
+      note: "This consent applies only to your current visit. Switch back to Italiano in the language menu at any time to revoke it and clear the cookie.",
+      cancel: "Cancel",
+      accept: "Accept & translate"
+    },
+    fr: {
+      kicker: "Traduction externe · RGPD",
+      title: "Traduire ce site en {lang} ?",
+      body: "La traduction utilise le service externe <strong>Google Translate</strong>. En continuant, votre navigateur se connectera aux serveurs de Google, transmettant votre adresse IP et activant un cookie technique de traduction.",
+      note: "Ce consentement est valable uniquement pour cette visite. Revenez à l'italien dans le sélecteur de langue à tout moment pour le révoquer et supprimer le cookie.",
+      cancel: "Annuler",
+      accept: "Accepter et traduire"
+    },
+    pt: {
+      kicker: "Tradução externa · RGPD",
+      title: "Traduzir este site para {lang}?",
+      body: "A tradução utiliza o serviço externo <strong>Google Translate</strong>. Ao continuar, o seu navegador ligar-se-á aos servidores da Google, transmitindo o seu endereço IP e ativando um cookie técnico de tradução.",
+      note: "Este consentimento aplica-se apenas a esta visita. Pode voltar para Italiano no seletor de idioma a qualquer momento para o revogar e limpar o cookie.",
+      cancel: "Cancelar",
+      accept: "Aceitar e traduzir"
+    },
+    es: {
+      kicker: "Traducción externa · RGPD",
+      title: "¿Traducir este sitio al {lang}?",
+      body: "La traducción utiliza el servicio externo <strong>Google Translate</strong>. Al continuar, tu navegador se conectará a los servidores de Google, transmitiendo tu dirección IP y activando una cookie técnica de traducción.",
+      note: "Este consentimiento solo es válido para esta visita. Puedes volver a Italiano en el selector de idioma en cualquier momento para revocarlo y eliminar la cookie.",
+      cancel: "Cancelar",
+      accept: "Aceptar y traducir"
+    },
+    de: {
+      kicker: "Externe Übersetzung · DSGVO",
+      title: "Diese Website auf {lang} übersetzen?",
+      body: "Die Übersetzung nutzt den externen Dienst <strong>Google Translate</strong>. Wenn du fortfährst, verbindet sich dein Browser mit den Servern von Google, übermittelt deine IP-Adresse und setzt ein technisches Übersetzungs-Cookie.",
+      note: "Diese Einwilligung gilt nur für diesen Besuch. Du kannst jederzeit im Sprachmenü zu Italiano zurückkehren, um sie zu widerrufen und das Cookie zu löschen.",
+      cancel: "Abbrechen",
+      accept: "Akzeptieren & übersetzen"
+    },
+    nl: {
+      kicker: "Externe vertaling · AVG",
+      title: "Deze website vertalen naar het {lang}?",
+      body: "De vertaling maakt gebruik van de externe dienst <strong>Google Translate</strong>. Door verder te gaan maakt je browser verbinding met de servers van Google, waarbij je IP-adres wordt doorgegeven en een technische vertaalcookie wordt geplaatst.",
+      note: "Deze toestemming geldt alleen voor dit bezoek. Kies op elk moment weer Italiano in het taalmenu om dit in te trekken en de cookie te verwijderen.",
+      cancel: "Annuleren",
+      accept: "Accepteren en vertalen"
+    },
+    sv: {
+      kicker: "Extern översättning · GDPR",
+      title: "Översätta webbplatsen till {lang}?",
+      body: "Översättningen använder den externa tjänsten <strong>Google Translate</strong>. Genom att fortsätta ansluter din webbläsare till Googles servrar, skickar din IP-adress och sparar en teknisk översättningscookie.",
+      note: "Samtycket gäller endast för detta besök. Du kan när som helst byta tillbaka till Italiano i språkmenyn för att återkalla det och ta bort cookien.",
+      cancel: "Avbryt",
+      accept: "Acceptera och översätt"
+    },
+    ja: {
+      kicker: "外部翻訳 · GDPR",
+      title: "このサイトを{lang}に翻訳しますか？",
+      body: "翻訳には外部サービス <strong>Google Translate</strong> を使用します。続行するとブラウザがGoogleのサーバーに接続され、IPアドレスが送信されるほか、翻訳用の技術的Cookieが有効になります。",
+      note: "この同意は現在の閲覧セッション中のみ有効です。言語メニューからいつでも Italiano に戻して同意を取り消し、Cookieを削除できます。",
+      cancel: "キャンセル",
+      accept: "同意して翻訳"
+    },
+    "zh-CN": {
+      kicker: "外部翻译 · GDPR",
+      title: "是否将本网站翻译为{lang}？",
+      body: "翻译功能由外部服务 <strong>Google Translate</strong> 提供。继续操作将使您的浏览器连接到 Google 服务器，传输您的 IP 地址并启用翻译所需的技术性 Cookie。",
+      note: "此同意仅在本次访问期间有效。您可以随时在语言菜单中切回 Italiano 以撤回同意并清除 Cookie。",
+      cancel: "取消",
+      accept: "同意并翻译"
+    }
+  };
 
   var CONSENT_KEY = "giparc_gt_consent";
   var LANG_KEY = "giparc_gt_lang";
@@ -42,11 +127,26 @@
     }
   }
 
+  function getConsentCopy(langCode) {
+    var langObj = LANGUAGES.find(function (l) { return l.code === langCode; }) || LANGUAGES[1];
+    var dict = CONSENT_I18N[langCode] || CONSENT_I18N.en;
+    return {
+      langLabel: langObj.label,
+      kicker: dict.kicker,
+      title: dict.title.replace(/\{lang\}/g, langObj.label),
+      body: dict.body,
+      note: dict.note,
+      cancel: dict.cancel,
+      accept: dict.accept
+    };
+  }
+
   var currentLang = getStoredSessionLang();
   var gtScriptRequested = false;
   var consentModalEl = null;
   var pendingLang = null;
   var isPreviewMode = false;
+  var modalGekoActor = null;
 
   function injectStyles() {
     if (!document.getElementById("gt-consent-css")) {
@@ -77,7 +177,7 @@
           pointer-events: auto;
         }
         .gtc-card {
-          width: min(460px, 100%);
+          width: min(468px, 100%);
           background: #ffffff;
           color: #0f0f0f;
           border: 1px solid rgba(15, 15, 15, 0.1);
@@ -101,51 +201,53 @@
           border: 1px solid #eceae2;
           border-radius: 14px;
         }
-        .gtc-geko-wrap {
+        .gtc-geko-scene {
           flex-shrink: 0;
-          width: 78px;
-          height: 78px;
+          position: relative;
+          width: 92px;
+          height: 82px;
+          display: flex;
+          align-items: flex-end;
+          justify-content: flex-start;
+        }
+        .gtc-geko-stage {
+          width: 64px;
+          height: 68px;
           display: flex;
           align-items: center;
           justify-content: center;
-          position: relative;
         }
-        .gtc-geko-svg {
-          width: 78px;
-          height: 78px;
-          overflow: visible;
+        .gtc-geko-bubble {
+          position: absolute;
+          top: -2px;
+          right: -2px;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          pointer-events: none;
         }
-        .gtc-geko-body {
-          transform-origin: 38px 46px;
-          animation: gtcGekoBreathe 2.6s ease-in-out infinite;
+        .gtc-geko-bubble .geko-thought-cloud {
+          padding: 6px 8px;
+          border-radius: 12px;
+          box-shadow: 0 6px 14px rgba(15, 15, 15, 0.12);
         }
-        .gtc-geko-tail {
-          transform-origin: 24px 52px;
-          animation: gtcTailWag 2.2s ease-in-out infinite;
+        .gtc-geko-bubble .geko-vec-svg {
+          width: 24px;
+          height: 24px;
         }
-        .gtc-geko-arm-cookie {
-          transform-origin: 48px 40px;
-          animation: gtcCookieWave 1.5s ease-in-out infinite;
+        .gtc-geko-bubble .geko-thought-dots {
+          margin-left: 6px;
+          margin-top: 2px;
+          gap: 2px;
         }
-        .gtc-cookie-spark {
-          animation: gtcSparkPulse 1.5s ease-in-out infinite;
+        .gtc-geko-bubble .geko-thought-dot.d1 {
+          width: 6px;
+          height: 6px;
         }
-        @keyframes gtcGekoBreathe {
-          0%, 100% { transform: translateY(0) rotate(0deg); }
-          50% { transform: translateY(-1.6px) rotate(-1.5deg); }
-        }
-        @keyframes gtcTailWag {
-          0%, 100% { transform: rotate(0deg); }
-          50% { transform: rotate(9deg); }
-        }
-        @keyframes gtcCookieWave {
-          0%, 100% { transform: rotate(-6deg) translateY(0); }
-          45% { transform: rotate(12deg) translateY(-2px); }
-          70% { transform: rotate(4deg) translateY(-0.5px); }
-        }
-        @keyframes gtcSparkPulse {
-          0%, 100% { opacity: 0.35; transform: scale(0.9); }
-          50% { opacity: 1; transform: scale(1.12); }
+        .gtc-geko-bubble .geko-thought-dot.d2 {
+          width: 4px;
+          height: 4px;
+          margin-left: -4px;
         }
         .gtc-hero-copy {
           min-width: 0;
@@ -228,7 +330,8 @@
         @media (max-width: 520px) {
           .gtc-card { padding: 20px 18px 18px; }
           .gtc-hero { gap: 12px; padding: 12px; }
-          .gtc-geko-wrap, .gtc-geko-svg { width: 66px; height: 66px; }
+          .gtc-geko-scene { width: 82px; height: 74px; }
+          .gtc-geko-stage { width: 58px; height: 62px; }
           .gtc-actions { flex-direction: column-reverse; align-items: stretch; }
           .gtc-btn-cancel, .gtc-btn-accept { width: 100%; min-height: 42px; text-align: center; }
         }
@@ -281,53 +384,14 @@
     document.head.appendChild(style);
   }
 
-  function buildGekoCookieSVG() {
-    return `
-      <svg class="gtc-geko-svg" viewBox="0 0 88 88" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <ellipse cx="42" cy="75" rx="22" ry="4.5" fill="rgba(15,15,15,0.08)"/>
-        <g class="gtc-geko-tail">
-          <path d="M27 56 C16 61, 9 53, 13 44 C15 39, 19 41, 18 46" stroke="#141414" stroke-width="5.2" stroke-linecap="round" fill="none"/>
-        </g>
-        <g class="gtc-geko-body">
-          <!-- Zampe posteriori -->
-          <path d="M29 58 L23 68 M23 68 L18 67 M23 68 L22 72 M23 68 L27 71" stroke="#141414" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M44 60 L48 69 M48 69 L44 72 M48 69 L50 73 M48 69 L53 70" stroke="#141414" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-          <!-- Zampa anteriore sinistra -->
-          <path d="M28 45 L19 50 M19 50 L15 48 M19 50 L17 54" stroke="#141414" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-          <!-- Corpo Geko -->
-          <path d="M27 57 C25 46, 29 33, 37 26 C44 21, 52 25, 51 34 C50 43, 47 54, 42 60 C37 64, 29 63, 27 57 Z" fill="#161616"/>
-          <!-- Dorso chiaro minimal -->
-          <ellipse cx="38" cy="45" rx="4.2" ry="7.5" transform="rotate(14 38 45)" fill="#2d2d2a"/>
-          <!-- Occhi espressivi -->
-          <circle cx="38.5" cy="27.5" r="3.6" fill="#ffffff"/>
-          <circle cx="39.3" cy="27.2" r="1.9" fill="#0f0f0f"/>
-          <circle cx="46.2" cy="29.8" r="3.4" fill="#ffffff"/>
-          <circle cx="46.9" cy="29.5" r="1.8" fill="#0f0f0f"/>
-          <!-- Sorriso piccolo -->
-          <path d="M41 34.5 Q44 36.6 46.8 35" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" fill="none"/>
-        </g>
-        <!-- Zampa destra con biscotto animato -->
-        <g class="gtc-geko-arm-cookie">
-          <path d="M48 41 L61 35" stroke="#141414" stroke-width="3.5" stroke-linecap="round"/>
-          <!-- Biscotto -->
-          <circle cx="67" cy="30" r="11.5" fill="#e5b371" stroke="#141414" stroke-width="2.1"/>
-          <circle cx="67" cy="30" r="8.6" fill="#efc384"/>
-          <!-- Gocce di cioccolato -->
-          <circle cx="63.5" cy="26.5" r="1.6" fill="#3a2414"/>
-          <circle cx="70.8" cy="27.4" r="1.5" fill="#3a2414"/>
-          <circle cx="66.2" cy="32.4" r="1.7" fill="#3a2414"/>
-          <circle cx="71.2" cy="33.2" r="1.2" fill="#3a2414"/>
-          <circle cx="62.4" cy="32.8" r="1.1" fill="#3a2414"/>
-          <!-- Piccole dita del Geko sul bordo del biscotto -->
-          <path d="M58.5 34.5 L61.5 32.5 M59.5 36.8 L63 35.4" stroke="#141414" stroke-width="2.2" stroke-linecap="round"/>
-          <!-- Scintilla minima -->
-          <g class="gtc-cookie-spark" stroke="#141414" stroke-width="1.6" stroke-linecap="round">
-            <line x1="75" y1="14" x2="77.5" y2="11.5"/>
-            <line x1="80.5" y1="19.5" x2="83.5" y2="18.8"/>
-          </g>
-        </g>
-      </svg>
-    `;
+  function getCookieThoughtHTML(siteCfg) {
+    var Geko = window.GiparcGeko;
+    if (!Geko) {
+      return '<div class="geko-thought-cloud is-vector"><span class="geko-vec-wrap"><svg class="geko-vec-svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="11" fill="#f2d194"/><circle cx="12" cy="13" r="1.4" fill="#0f0f0f" stroke="none"/><circle cx="19" cy="18" r="1.5" fill="#0f0f0f" stroke="none"/><circle cx="13" cy="21" r="1.2" fill="#0f0f0f" stroke="none"/></svg></span></div>';
+    }
+    var gCfg = Geko.getConfig(siteCfg || window.SITE_CONFIG);
+    var cCfg = gCfg.cookie || { vectorId: "cookie", anim: "native" };
+    return '<div class="geko-thought-cloud is-vector">' + Geko.renderVectorHTML(cCfg.vectorId || "cookie", cCfg.anim || "native", siteCfg || window.SITE_CONFIG) + '</div>';
   }
 
   function ensureConsentModal() {
@@ -343,21 +407,20 @@
     consentModalEl.innerHTML = `
       <div class="gtc-card">
         <div class="gtc-hero">
-          <div class="gtc-geko-wrap">${buildGekoCookieSVG()}</div>
+          <div class="gtc-geko-scene">
+            <div class="gtc-geko-stage" id="gtc-geko-stage"></div>
+            <div class="gtc-geko-bubble" id="gtc-geko-bubble"></div>
+          </div>
           <div class="gtc-hero-copy">
-            <div class="gtc-kicker">Traduzione esterna · GDPR</div>
-            <h2 class="gtc-title" id="gtc-title">Vuoi tradurre il sito in <span id="gtc-target-lang">English</span>?</h2>
+            <div class="gtc-kicker" id="gtc-kicker"></div>
+            <h2 class="gtc-title" id="gtc-title"></h2>
           </div>
         </div>
-        <p class="gtc-text">
-          La traduzione si appoggia al servizio esterno <strong>Google Translate</strong>. Proseguendo, il browser si collegherà ai server di Google trasmettendo il tuo indirizzo IP e attivando il cookie tecnico di traduzione.
-        </p>
-        <div class="gtc-note" id="gtc-note">
-          Il consenso vale solo per questa visita. Puoi tornare all'italiano in qualsiasi momento dal selettore lingua per revocarlo e rimuovere il cookie.
-        </div>
+        <p class="gtc-text" id="gtc-text"></p>
+        <div class="gtc-note" id="gtc-note"></div>
         <div class="gtc-actions">
-          <button type="button" class="gtc-btn-cancel" id="gtc-cancel-btn">Annulla</button>
-          <button type="button" class="gtc-btn-accept" id="gtc-accept-btn">Accetta e traduci</button>
+          <button type="button" class="gtc-btn-cancel" id="gtc-cancel-btn"></button>
+          <button type="button" class="gtc-btn-accept" id="gtc-accept-btn"></button>
         </div>
       </div>
     `;
@@ -397,26 +460,57 @@
     return consentModalEl;
   }
 
-  function openConsentModal(langCode, previewOnly) {
+  function mountModalGeko(siteCfg) {
+    if (modalGekoActor) {
+      modalGekoActor.destroy();
+      modalGekoActor = null;
+    }
+    if (!consentModalEl) return;
+    var stage = consentModalEl.querySelector("#gtc-geko-stage");
+    var bubble = consentModalEl.querySelector("#gtc-geko-bubble");
+    if (bubble) {
+      bubble.innerHTML = getCookieThoughtHTML(siteCfg) +
+        '<div class="geko-thought-dots" aria-hidden="true"><span class="geko-thought-dot d1"></span><span class="geko-thought-dot d2"></span></div>';
+    }
+    if (stage) {
+      if (window.GiparcGeko && window.GiparcGeko.createZenithActor) {
+        modalGekoActor = window.GiparcGeko.createZenithActor(stage, {
+          mode: "compact",
+          headAngle: -52 * Math.PI / 180,
+          tongueIntervalSec: 2.3,
+          siteCfg: siteCfg || window.SITE_CONFIG
+        });
+      } else if (window.GiparcGeko && window.GiparcGeko.buildGekoSVG) {
+        stage.innerHTML = window.GiparcGeko.buildGekoSVG();
+      }
+    }
+  }
+
+  function openConsentModal(langCode, previewOnly, siteCfg) {
     var modal = ensureConsentModal();
-    var langObj = LANGUAGES.find(function (l) { return l.code === langCode; }) || LANGUAGES[1];
-    pendingLang = langObj.code;
+    var targetCode = LANGUAGES.some(function (l) { return l.code === langCode; }) ? langCode : "en";
+    var copy = getConsentCopy(targetCode);
+    pendingLang = targetCode;
     isPreviewMode = Boolean(previewOnly);
 
-    var targetSpan = modal.querySelector("#gtc-target-lang");
-    if (targetSpan) targetSpan.textContent = langObj.label;
+    modal.querySelector("#gtc-kicker").textContent = copy.kicker;
+    modal.querySelector("#gtc-title").textContent = copy.title;
+    modal.querySelector("#gtc-text").innerHTML = copy.body;
+    modal.querySelector("#gtc-note").textContent = copy.note;
+    modal.querySelector("#gtc-cancel-btn").textContent = copy.cancel;
+    modal.querySelector("#gtc-accept-btn").textContent = copy.accept;
 
-    var acceptBtn = modal.querySelector("#gtc-accept-btn");
-    if (acceptBtn) {
-      acceptBtn.textContent = isPreviewMode ? "Chiudi anteprima" : "Accetta e traduci";
-    }
-
+    mountModalGeko(siteCfg);
     modal.classList.add("is-open");
   }
 
   function closeConsentModal() {
     pendingLang = null;
     isPreviewMode = false;
+    if (modalGekoActor) {
+      modalGekoActor.destroy();
+      modalGekoActor = null;
+    }
     if (consentModalEl) consentModalEl.classList.remove("is-open");
   }
 
@@ -550,7 +644,7 @@
     var activeObj = LANGUAGES.find(function (l) { return l.code === currentLang; }) || LANGUAGES[0];
 
     if (btn) {
-      btn.innerHTML = `<span>${activeObj.short}</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
+      btn.innerHTML = '<span>' + activeObj.short + '</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
     }
 
     if (menu) {
@@ -576,12 +670,10 @@
     if (menu) {
       menu.classList.add("notranslate");
       menu.innerHTML = LANGUAGES.map(function (l) {
-        return `
-          <button type="button" class="lang-option ${l.code === currentLang ? "active" : ""}" data-lang="${l.code}">
-            <span>${l.label}</span>
-            <span style="font-family:'IBM Plex Mono',monospace;font-size:0.72rem;opacity:0.7;">${l.short}</span>
-          </button>
-        `;
+        return '<button type="button" class="lang-option ' + (l.code === currentLang ? "active" : "") + '" data-lang="' + l.code + '">' +
+          '<span>' + l.label + '</span>' +
+          '<span style="font-family:\'IBM Plex Mono\',monospace;font-size:0.72rem;opacity:0.7;">' + l.short + '</span>' +
+          '</button>';
       }).join("");
 
       menu.querySelectorAll(".lang-option").forEach(function (opt) {
@@ -622,8 +714,10 @@
     setLanguage: setLanguage,
     getLanguage: function () { return currentLang; },
     hasConsent: hasSessionConsent,
-    openConsentPreview: function (langCode) { openConsentModal(langCode || "en", true); },
-    buildGekoCookieSVG: buildGekoCookieSVG,
-    languages: LANGUAGES
+    getConsentCopy: getConsentCopy,
+    getCookieThoughtHTML: getCookieThoughtHTML,
+    openConsentPreview: function (langCode, siteCfg) { openConsentModal(langCode || "en", true, siteCfg); },
+    languages: LANGUAGES,
+    i18n: CONSENT_I18N
   };
 })();

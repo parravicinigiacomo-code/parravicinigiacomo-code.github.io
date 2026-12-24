@@ -235,6 +235,55 @@
 .geko-vec-question .q-body { transform-origin: 16px 18px; animation: gekoBounce 1.6s ease-in-out infinite; }
 .geko-vec-bolt .bolt-body { transform-origin: 16px 16px; animation: gekoWiggle 1.1s ease-in-out infinite; }
 .geko-vec-eye .eye-pupil { animation: gekoLookAround 2.8s ease-in-out infinite; }
+.geko-vec-cookie .cookie-body { transform-origin: 16px 16px; animation: gekoTilt 2.2s ease-in-out infinite; }
+.geko-vec-hardhat .hardhat-body { transform-origin: 16px 22px; animation: gekoBounce 2s ease-in-out infinite; }
+.geko-vec-crane .crane-hook { transform-origin: 24px 9.5px; animation: gekoTilt 2.6s ease-in-out infinite; }
+.geko-vec-bricks .brick-top { animation: gekoFloat 2.1s ease-in-out infinite; }
+.geko-vec-ibeam .ibeam-body { transform-origin: 16px 16px; animation: gekoPulse 2.4s ease-in-out infinite; }
+.geko-vec-harness .harness-body { transform-origin: 16px 7px; animation: gekoTilt 2.4s ease-in-out infinite; }
+.geko-vec-wrench .wrench-body { transform-origin: 16px 16px; animation: gekoWiggle 1.8s ease-in-out infinite; }
+
+/* Attore zenitale riutilizzabile (Cantiere, Caricamento, Anteprime) */
+.geko-actor-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+.geko-actor-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+.geko-compact-actor-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.geko-actor-thought {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: min(230px, calc(100% - 28px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, calc(-100% - 6px)) scale(0.92);
+  transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 6;
+}
+.geko-actor-thought.is-visible {
+  opacity: 1;
+  transform: translate(-50%, calc(-100% - 12px)) scale(1);
+}
 
 /* 6 Animazioni universali selezionabili per SVG custom o override */
 .geko-anim-float > svg  { animation: gekoFloat 2.2s ease-in-out infinite; transform-origin: center; }

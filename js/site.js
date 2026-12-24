@@ -1156,10 +1156,14 @@
       mainContentHTML = filtered.length ? filtered.map(it => renderBand(it, section)).join("") : emptyHTML;
     }
 
+    const hasSecondFilter = Boolean(secondFilterHTML && secondFilterHTML.trim());
+    const hasVotoFilter = section === "archivio" || section === "progetti";
+    const filterCount = 2 + (hasSecondFilter ? 1 : 0) + (hasVotoFilter ? 1 : 0);
+
     app.innerHTML = `
       ${archiveHeroHTML}
 
-      <div class="filter-bar">
+      <div class="filter-bar has-${filterCount}-filters">
         <select class="filter-select" id="f-anno" aria-label="Filtra per anno">
           ${years.map(y => `<option value="${escapeHtml(y)}" ${filterState.anno === y ? "selected" : ""}>${escapeHtml(y)}</option>`).join("")}
           <option value="all" ${filterState.anno === "all" ? "selected" : ""}>Tutti gli anni</option>

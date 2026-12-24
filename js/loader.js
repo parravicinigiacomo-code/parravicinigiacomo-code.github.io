@@ -1,35 +1,39 @@
 /* ==========================================================================
-   GIP-ARC - SCHERMATA DI CARICAMENTO UNIFICATA CON GEKO REATTIVO
+   GIP-ARC - SCHERMATA DI CARICAMENTO UNIFICATA CON GEKO ZENITALE LIBERO
    File: js/loader.js
-   Usata in modo identico su:
-   - Sito pubblico (apertura post, gallerie, viaggi)
-   - Mappamondo 3D (mappamondo.html)
-   - Anteprima live nel pannello Admin (admin.html)
+   - Sfondo editoriale minimalista bianco con il vero Geko zenitale dell'Archivio
+     che cammina liberamente sullo schermo con la sua locomozione FABRIK.
+   - Fumetti dinamici che alternano frasi simpatiche, SVG contestuali e messaggi
+     agganciati in tempo reale alla percentuale reale ({pct}%).
+   - Indicatore percentuale editoriale curato fisso in basso (zero barre noiose).
+   - Usata in modo 100% identico su Sito pubblico, Mappamondo 3D e Anteprima Admin.
    ========================================================================== */
 
 (function (global) {
   "use strict";
 
-  const DEFAULT_SITE_PHRASES = [
-    "Ah, sto pensando...",
-    "Sistemo le ultime foto...",
-    "Un attimo che carico tutto...",
-    "Allineo le tavole...",
-    "Quasi pronto..."
+  const DEFAULT_SITE_ITEMS = [
+    { type: "text",   value: "Carico... quasi al {pct}%!" },
+    { type: "vector", value: "gear",      anim: "native" },
+    { type: "text",   value: "Sistemo le ultime foto ({pct}%)..." },
+    { type: "vector", value: "blueprint", anim: "native" },
+    { type: "text",   value: "Ah, sto pensando..." },
+    { type: "vector", value: "spark",     anim: "native" },
+    { type: "text",   value: "Un attimo, siamo al {pct}%..." }
   ];
 
-  const DEFAULT_GLOBE_PHRASES = [
-    "Sto girando il mondo...",
-    "Posiziono i pin...",
-    "Preparo il mappamondo...",
-    "Calibro le coordinate..."
+  const DEFAULT_GLOBE_ITEMS = [
+    { type: "text",   value: "Sto girando il mondo... {pct}%" },
+    { type: "vector", value: "compass", anim: "native" },
+    { type: "text",   value: "Posiziono i pin ({pct}%)..." },
+    { type: "vector", value: "eye",     anim: "native" },
+    { type: "text",   value: "Preparo il mappamondo..." }
   ];
 
   let overlayEl = null;
-  let phraseTimer = 0;
-  let currentMode = "site";
-  let currentPhraseIdx = 0;
-  let currentPct = 0;
+  let activeActor = null;
+  let currentPct = 14;
+  let hideTimer = 0;
 
   function esc(str) {
     return String(str == null ? "" : str)
@@ -39,17 +43,17 @@
       .replace(/"/g, "&quot;");
   }
 
-  function getPhrases(mode, customList) {
-    if (Array.isArray(customList) && customList.length) {
-      return customList.map(s => String(s || "").trim()).filter(Boolean);
+  function getItems(mode, customItems, siteCfg) {
+    if (Array.isArray(customItems) && customItems.length) {
+      return customItems.map(it => (typeof it === "string" ? { type: "text", value: it } : it)).filter(it => it && it.value);
     }
-    const cfg = (global.SITE_CONFIG && global.SITE_CONFIG.geko) || {};
-    const fromCfg = mode === "globe" ? cfg.globeLoaderPhrases : cfg.loaderPhrases;
-    if (Array.isArray(fromCfg) && fromCfg.length) {
-      const clean = fromCfg.map(s => String(s || "").trim()).filter(Boolean);
-      if (clean.length) return clean;
+    const baseCfg = siteCfg || global.SITE_CONFIG || {};
+    if (global.GiparcGeko && global.GiparcGeko.getConfig) {
+      const gCfg = global.GiparcGeko.getConfig(baseCfg);
+      const fromGeko = mode === "globe" ? gCfg.globeLoaderThoughts : gCfg.loaderThoughts;
+      if (Array.isArray(fromGeko) && fromGeko.length) return fromGeko;
     }
-    return mode === "globe" ? DEFAULT_GLOBE_PHRASES.slice() : DEFAULT_SITE_PHRASES.slice();
+    return mode === "globe" ? DEFAULT_GLOBE_ITEMS.slice() : DEFAULT_SITE_ITEMS.slice();
   }
 
   function injectStyles() {
@@ -62,16 +66,18 @@
         inset: 0;
         z-index: 2350;
         display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
         align-items: center;
-        justify-content: center;
-        padding: 24px;
-        background: rgba(255, 255, 255, 0.94);
+        padding: 24px 20px max(26px, env(safe-area-inset-bottom, 26px));
+        background: rgba(255, 255, 255, 0.96);
         backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px);
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.24s ease;
         font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+        overflow: hidden;
       }
       .gload-overlay.is-active {
         opacity: 1;
@@ -81,188 +87,138 @@
         position: relative;
         inset: auto;
         z-index: 1;
-        min-height: 250px;
+        width: 100%;
+        min-height: 290px;
         border-radius: 14px;
-        border: 1px solid #e4e4de;
-        background: #fafaf7;
+        border: 1px solid #e2e2dc;
+        background: #ffffff;
         opacity: 1;
         pointer-events: auto;
-        padding: 28px 20px;
+        padding: 18px 18px 20px;
       }
-      .gload-stage {
+      .gload-roam-arena {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .gload-footer {
+        position: relative;
+        z-index: 10;
         width: min(360px, 100%);
         display: flex;
         flex-direction: column;
-        align-items: center;
+        gap: 10px;
+        padding: 12px 16px 13px;
+        background: rgba(255, 255, 255, 0.88);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border: 1px solid rgba(15, 15, 15, 0.1);
+        border-radius: 16px;
+        box-shadow: 0 10px 28px rgba(15, 15, 15, 0.06);
+      }
+      .gload-footer-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
         gap: 14px;
-        text-align: center;
       }
-      .gload-bubble {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 34px;
-        padding: 7px 14px;
-        background: #ffffff;
-        color: #0f0f0f;
-        border: 1px solid rgba(15, 15, 15, 0.14);
-        border-radius: 999px;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
-        font-size: 0.84rem;
-        font-weight: 500;
-        letter-spacing: -0.01em;
-        transition: opacity 0.2s ease, transform 0.2s ease;
-      }
-      .gload-bubble::after {
-        content: "";
-        position: absolute;
-        left: 50%;
-        bottom: -5px;
-        width: 9px;
-        height: 9px;
-        background: #ffffff;
-        border-right: 1px solid rgba(15, 15, 15, 0.14);
-        border-bottom: 1px solid rgba(15, 15, 15, 0.14);
-        transform: translateX(-50%) rotate(45deg);
-      }
-      .gload-bubble.is-swap {
-        opacity: 0;
-        transform: translateY(3px);
-      }
-      .gload-track-zone {
-        position: relative;
-        width: 100%;
-        padding-top: 38px;
-      }
-      .gload-runner {
-        position: absolute;
-        top: 0;
-        left: 12%;
-        transform: translateX(-50%);
-        transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-        pointer-events: none;
-      }
-      .gload-geko-svg {
-        width: 58px;
-        height: 36px;
-        overflow: visible;
-        display: block;
-      }
-      .gload-geko-body {
-        transform-origin: 29px 18px;
-        animation: gloadWiggle 0.52s ease-in-out infinite;
-      }
-      .gload-geko-tail {
-        transform-origin: 14px 18px;
-        animation: gloadTail 0.52s ease-in-out infinite;
-      }
-      .gload-leg-a {
-        transform-origin: 24px 18px;
-        animation: gloadLegA 0.44s ease-in-out infinite;
-      }
-      .gload-leg-b {
-        transform-origin: 36px 18px;
-        animation: gloadLegB 0.44s ease-in-out infinite;
-      }
-      @keyframes gloadWiggle {
-        0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
-        50% { transform: translateY(-1.8px) rotate(1.5deg); }
-      }
-      @keyframes gloadTail {
-        0%, 100% { transform: rotate(-9deg); }
-        50% { transform: rotate(9deg); }
-      }
-      @keyframes gloadLegA {
-        0%, 100% { transform: rotate(-14deg); }
-        50% { transform: rotate(14deg); }
-      }
-      @keyframes gloadLegB {
-        0%, 100% { transform: rotate(14deg); }
-        50% { transform: rotate(-14deg); }
-      }
-      .gload-bar {
-        width: 100%;
-        height: 4px;
-        border-radius: 999px;
-        background: rgba(15, 15, 15, 0.1);
-        overflow: hidden;
-      }
-      .gload-fill {
-        height: 100%;
-        width: 14%;
-        border-radius: 999px;
-        background: #0f0f0f;
-        transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-      }
-      .gload-meta {
-        width: 100%;
+      .gload-label-wrap {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        font-family: "IBM Plex Mono", monospace;
-        font-size: 0.72rem;
-        color: #666660;
+        gap: 8px;
+        min-width: 0;
+      }
+      .gload-live-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #0f0f0f;
+        flex-shrink: 0;
+        animation: gloadDotBeat 1.2s ease-in-out infinite;
+      }
+      @keyframes gloadDotBeat {
+        0%, 100% { opacity: 0.35; transform: scale(0.85); }
+        50% { opacity: 1; transform: scale(1.12); }
       }
       .gload-label {
+        font-size: 0.82rem;
+        font-weight: 500;
+        color: #4b4b46;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        white-space: nowrap;
       }
-      .gload-pct {
+      .gload-pct-readout {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 1px;
+        font-family: "IBM Plex Mono", monospace;
         font-variant-numeric: tabular-nums;
         color: #0f0f0f;
-        font-weight: 600;
+        line-height: 1;
         flex-shrink: 0;
+      }
+      .gload-pct-num {
+        font-size: 1.55rem;
+        font-weight: 600;
+        letter-spacing: -0.04em;
+      }
+      .gload-pct-sym {
+        font-size: 0.78rem;
+        font-weight: 500;
+        opacity: 0.6;
+      }
+      .gload-hairline {
+        position: relative;
+        width: 100%;
+        height: 2px;
+        background: rgba(15, 15, 15, 0.09);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .gload-hairline-fill {
+        height: 100%;
+        width: 14%;
+        background: #0f0f0f;
+        border-radius: 999px;
+        transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       }
     `;
     document.head.appendChild(st);
   }
 
-  function buildWalkingGekoSVG() {
+  function buildInnerHTML(label, pct) {
+    const safePct = Math.max(0, Math.min(100, Math.round(pct || 14)));
     return `
-      <svg class="gload-geko-svg" viewBox="0 0 64 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <g class="gload-geko-tail">
-          <path d="M16 19 C9 21, 5 17, 3 13" stroke="#121212" stroke-width="3.6" stroke-linecap="round"/>
-        </g>
-        <g class="gload-leg-a">
-          <path d="M23 20 L19 29 M19 29 L16 30 M19 29 L21 31" stroke="#121212" stroke-width="2.4" stroke-linecap="round"/>
-          <path d="M25 16 L22 9 M22 9 L19 8" stroke="#121212" stroke-width="2.2" stroke-linecap="round"/>
-        </g>
-        <g class="gload-leg-b">
-          <path d="M39 20 L43 29 M43 29 L41 31 M43 29 L46 29" stroke="#121212" stroke-width="2.4" stroke-linecap="round"/>
-          <path d="M40 16 L44 10 M44 10 L47 9" stroke="#121212" stroke-width="2.2" stroke-linecap="round"/>
-        </g>
-        <g class="gload-geko-body">
-          <path d="M15 19 C22 14, 34 14, 44 16 C51 15, 57 17, 57 20 C57 23, 51 24, 44 23 C34 24, 22 23, 15 19 Z" fill="#121212"/>
-          <circle cx="51" cy="18.2" r="2.2" fill="#ffffff"/>
-          <circle cx="51.7" cy="18.1" r="1.15" fill="#0f0f0f"/>
-          <path d="M53.5 21.3 Q55.2 21.8 56.2 20.8" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round"/>
-        </g>
-      </svg>
-    `;
-  }
-
-  function buildInnerHTML(initialPhrase, label, pct) {
-    const safePct = Math.max(6, Math.min(100, Math.round(pct || 14)));
-    return `
-      <div class="gload-stage">
-        <div class="gload-bubble" data-gload-bubble>${esc(initialPhrase)}</div>
-        <div class="gload-track-zone">
-          <div class="gload-runner" data-gload-runner style="left:${safePct}%;">
-            ${buildWalkingGekoSVG()}
+      <div class="gload-roam-arena" data-gload-arena></div>
+      <div class="gload-footer">
+        <div class="gload-footer-top">
+          <div class="gload-label-wrap">
+            <span class="gload-live-dot" aria-hidden="true"></span>
+            <span class="gload-label" data-gload-label>${esc(label || "Caricamento...")}</span>
           </div>
-          <div class="gload-bar">
-            <div class="gload-fill" data-gload-fill style="width:${safePct}%;"></div>
+          <div class="gload-pct-readout notranslate" aria-live="polite">
+            <span class="gload-pct-num" data-gload-pct>${safePct}</span><span class="gload-pct-sym">%</span>
           </div>
         </div>
-        <div class="gload-meta">
-          <span class="gload-label" data-gload-label>${esc(label || "Caricamento...")}</span>
-          <span class="gload-pct notranslate" data-gload-pct>${safePct}%</span>
+        <div class="gload-hairline" aria-hidden="true">
+          <div class="gload-hairline-fill" data-gload-fill style="width:${Math.max(4, safePct)}%;"></div>
         </div>
       </div>
     `;
+  }
+
+  function applyProgressDOM(rootEl, pct, label) {
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    const numEl = rootEl.querySelector("[data-gload-pct]");
+    const fillEl = rootEl.querySelector("[data-gload-fill]");
+    const lblEl = rootEl.querySelector("[data-gload-label]");
+    if (numEl) numEl.textContent = String(clamped);
+    if (fillEl) fillEl.style.width = `${Math.max(4, clamped)}%`;
+    if (label && lblEl) lblEl.textContent = label;
+    return clamped;
   }
 
   function ensureOverlay() {
@@ -277,113 +233,122 @@
     return overlayEl;
   }
 
-  function startPhraseCycle(rootEl, phrases) {
-    clearInterval(phraseTimer);
-    if (!phrases || phrases.length < 2) return;
-    phraseTimer = setInterval(() => {
-      const bubble = rootEl && rootEl.querySelector("[data-gload-bubble]");
-      if (!bubble) return;
-      currentPhraseIdx = (currentPhraseIdx + 1) % phrases.length;
-      bubble.classList.add("is-swap");
-      setTimeout(() => {
-        if (!bubble) return;
-        bubble.textContent = phrases[currentPhraseIdx];
-        bubble.classList.remove("is-swap");
-      }, 180);
-    }, 1350);
-  }
-
-  function applyProgress(rootEl, pct, label) {
-    const clamped = Math.max(6, Math.min(100, Math.round(pct)));
-    currentPct = clamped;
-    const fill = rootEl.querySelector("[data-gload-fill]");
-    const runner = rootEl.querySelector("[data-gload-runner]");
-    const pctEl = rootEl.querySelector("[data-gload-pct]");
-    const lblEl = rootEl.querySelector("[data-gload-label]");
-    if (fill) fill.style.width = `${clamped}%`;
-    if (runner) runner.style.left = `${clamped}%`;
-    if (pctEl) pctEl.textContent = `${clamped}%`;
-    if (label && lblEl) lblEl.textContent = label;
+  function stopOverlayActor() {
+    if (activeActor) {
+      activeActor.destroy();
+      activeActor = null;
+    }
   }
 
   function show(opts = {}) {
+    clearTimeout(hideTimer);
     const el = ensureOverlay();
-    currentMode = opts.mode === "globe" ? "globe" : "site";
-    const phrases = getPhrases(currentMode, opts.phrases);
-    currentPhraseIdx = Math.floor(Math.random() * phrases.length);
-    const startPct = typeof opts.progress === "number" ? opts.progress : 16;
-    const label = opts.label || (currentMode === "globe" ? "Mappamondo 3D" : "Caricamento...");
+    const mode = opts.mode === "globe" ? "globe" : "site";
+    const items = getItems(mode, opts.items || opts.phrases, opts.siteCfg);
+    currentPct = typeof opts.progress === "number" ? Math.round(opts.progress) : 14;
+    const label = opts.label || (mode === "globe" ? "Mappamondo 3D" : "Preparazione contenuti...");
 
-    el.innerHTML = buildInnerHTML(phrases[currentPhraseIdx], label, startPct);
+    stopOverlayActor();
+    el.innerHTML = buildInnerHTML(label, currentPct);
     el.setAttribute("aria-busy", "true");
-    requestAnimationFrame(() => el.classList.add("is-active"));
-    startPhraseCycle(el, phrases);
+    el.classList.add("is-active");
+
+    const arena = el.querySelector("[data-gload-arena]");
+    if (arena && global.GiparcGeko && global.GiparcGeko.createZenithActor) {
+      activeActor = global.GiparcGeko.createZenithActor(arena, {
+        mode: "roam",
+        speedScale: 0.78,
+        items,
+        siteCfg: opts.siteCfg || global.SITE_CONFIG,
+        getPercent: () => currentPct,
+        keepBubbleVisible: true,
+        bubblePeriodMs: 1600,
+        bubbleHoldMs: 1750,
+        showInitialBubble: true,
+        bottomReserve: 108
+      });
+    }
     return el;
   }
 
   function setProgress(pct, label) {
     if (!overlayEl) return;
-    applyProgress(overlayEl, pct, label);
+    currentPct = applyProgressDOM(overlayEl, pct, label);
+    if (activeActor) activeActor.setPercent(currentPct);
   }
 
-  function hide(delayMs = 110) {
-    clearInterval(phraseTimer);
+  function hide(delayMs = 120) {
+    clearTimeout(hideTimer);
     if (!overlayEl) return;
-    applyProgress(overlayEl, 100);
+    currentPct = applyProgressDOM(overlayEl, 100);
+    if (activeActor) activeActor.setPercent(100);
     const target = overlayEl;
-    setTimeout(() => {
+    hideTimer = setTimeout(() => {
       target.classList.remove("is-active");
       target.setAttribute("aria-busy", "false");
+      stopOverlayActor();
     }, delayMs);
   }
 
-  /* Anteprima interattiva inline per il pannello Admin */
+  /* Anteprima interattiva inline per il pannello Admin (identica al sito live) */
   function renderInlinePreview(containerEl, opts = {}) {
     if (!containerEl) return { stop: () => {} };
     injectStyles();
     const mode = opts.mode === "globe" ? "globe" : "site";
-    const phrases = getPhrases(mode, opts.phrases);
+    const items = getItems(mode, opts.items || opts.phrases, opts.siteCfg);
     const label = opts.label || (mode === "globe" ? "Mappamondo 3D" : "Preparazione galleria...");
-    let idx = 0;
     let pct = 12;
 
-    containerEl.innerHTML = `<div class="gload-overlay is-inline">${buildInnerHTML(phrases[0] || "Caricamento...", label, pct)}</div>`;
+    containerEl.innerHTML = `<div class="gload-overlay is-inline">${buildInnerHTML(label, pct)}</div>`;
     const root = containerEl.querySelector(".gload-overlay");
+    const arena = root && root.querySelector("[data-gload-arena]");
+
+    let pvActor = null;
+    if (arena && global.GiparcGeko && global.GiparcGeko.createZenithActor) {
+      pvActor = global.GiparcGeko.createZenithActor(arena, {
+        mode: "roam",
+        scale: 0.46,
+        speedScale: 0.68,
+        items,
+        siteCfg: opts.siteCfg || global.SITE_CONFIG,
+        getPercent: () => pct,
+        keepBubbleVisible: true,
+        bubblePeriodMs: 1850,
+        bubbleHoldMs: 2000,
+        showInitialBubble: true,
+        bottomReserve: 84
+      });
+    }
 
     const progressTimer = setInterval(() => {
-      pct = pct >= 96 ? 12 : pct + 7;
-      applyProgress(root, pct, label);
-    }, 340);
-
-    const textTimer = setInterval(() => {
-      const bubble = root && root.querySelector("[data-gload-bubble]");
-      if (!bubble || phrases.length < 2) return;
-      idx = (idx + 1) % phrases.length;
-      bubble.classList.add("is-swap");
-      setTimeout(() => {
-        if (bubble) {
-          bubble.textContent = phrases[idx];
-          bubble.classList.remove("is-swap");
-        }
-      }, 170);
-    }, 1700);
+      pct = pct >= 98 ? 8 : pct + 4;
+      applyProgressDOM(root, pct, label);
+      if (pvActor) pvActor.setPercent(pct);
+    }, 280);
 
     return {
       stop: () => {
         clearInterval(progressTimer);
-        clearInterval(textTimer);
+        if (pvActor) {
+          pvActor.destroy();
+          pvActor = null;
+        }
+      },
+      setItems: (nextItems) => {
+        if (pvActor) pvActor.setItems(nextItems);
       }
     };
   }
 
   global.GiparcLoader = {
-    DEFAULT_SITE_PHRASES,
-    DEFAULT_GLOBE_PHRASES,
-    getPhrases,
+    DEFAULT_SITE_PHRASES: DEFAULT_SITE_ITEMS.filter(x => x.type === "text").map(x => x.value),
+    DEFAULT_GLOBE_PHRASES: DEFAULT_GLOBE_ITEMS.filter(x => x.type === "text").map(x => x.value),
+    DEFAULT_SITE_ITEMS,
+    DEFAULT_GLOBE_ITEMS,
+    getItems,
     show,
     setProgress,
     hide,
-    renderInlinePreview,
-    buildWalkingGekoSVG
+    renderInlinePreview
   };
 })(window);

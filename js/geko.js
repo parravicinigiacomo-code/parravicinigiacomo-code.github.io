@@ -29,7 +29,8 @@
   const outCubic = (t) => 1 - Math.pow(1 - t, 3);
 
   function mk(tag, attrs, parent) {
-    const el = document.createElementNS(NS, tag);
+    const doc = (parent && parent.ownerDocument) || document;
+    const el = doc.createElementNS(NS, tag);
     for (const k in attrs) {
       if (Object.prototype.hasOwnProperty.call(attrs, k)) {
         el.setAttribute(k, attrs[k]);
@@ -233,6 +234,95 @@
           <circle cx="14.6" cy="14.6" r="1.2" fill="#ffffff" stroke="none"/>
         </g>
       </svg>`
+    },
+    {
+      id: "cookie",
+      label: "Biscotto GDPR",
+      group: "cookie",
+      svg: `<svg class="geko-vec-svg geko-vec-cookie" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <g class="cookie-body">
+          <path d="M16 4 A12 12 0 1 0 28 16 A4.2 4.2 0 0 1 22.8 11.4 A4.2 4.2 0 0 1 18.6 6.2 A4.2 4.2 0 0 1 16 4 Z" fill="#f2d194"/>
+          <circle cx="12" cy="13" r="1.4" fill="#0f0f0f" stroke="none"/>
+          <circle cx="18.5" cy="17.5" r="1.5" fill="#0f0f0f" stroke="none"/>
+          <circle cx="11.5" cy="20.5" r="1.3" fill="#0f0f0f" stroke="none"/>
+          <circle cx="16.2" cy="23.5" r="1.15" fill="#0f0f0f" stroke="none"/>
+          <circle cx="22.8" cy="21" r="1.2" fill="#0f0f0f" stroke="none"/>
+        </g>
+      </svg>`
+    },
+    {
+      id: "hardhat",
+      label: "Caschetto DPI",
+      group: "cantiere",
+      svg: `<svg class="geko-vec-svg geko-vec-hardhat" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <g class="hardhat-body">
+          <path d="M6 21 C6 13, 10.5 8, 16 8 C21.5 8, 26 13, 26 21 Z" fill="#e6e72a"/>
+          <path d="M14 8 L14 15 M18 8 L18 15" stroke-width="1.8"/>
+          <path d="M3.5 21.5 L28.5 21.5 C28.5 23.5 27 24.5 25 24.5 L7 24.5 C5 24.5 3.5 23.5 3.5 21.5 Z" fill="#ffffff"/>
+        </g>
+      </svg>`
+    },
+    {
+      id: "crane",
+      label: "Gru da cantiere",
+      group: "cantiere",
+      svg: `<svg class="geko-vec-svg geko-vec-crane" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 28 L13 28 M10 28 L10 6 L27 10 M10 10 L4 10 M10 6 L19 10" />
+        <path d="M8.2 22 L11.8 18 M8.2 16 L11.8 12" stroke-width="1.4"/>
+        <g class="crane-hook">
+          <line x1="24" y1="9.5" x2="24" y2="19"/>
+          <path d="M24 19 C24 21.5 26.8 21.5 26.8 23.3 C26.8 25 24.5 25.6 23 24.8" />
+          <rect x="21.5" y="16.5" width="5" height="2.6" rx="0.8" fill="#e6e72a"/>
+        </g>
+      </svg>`
+    },
+    {
+      id: "bricks",
+      label: "Mattoni cantiere",
+      group: "cantiere",
+      svg: `<svg class="geko-vec-svg geko-vec-bricks" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="20" width="12" height="6" rx="1" fill="#c7413d"/>
+        <rect x="16" y="20" width="12" height="6" rx="1" fill="#e34612"/>
+        <rect x="10" y="14" width="12" height="6" rx="1" fill="#c7413d"/>
+        <g class="brick-top">
+          <rect x="14" y="7" width="11" height="5.8" rx="1" fill="#f29f38"/>
+        </g>
+      </svg>`
+    },
+    {
+      id: "ibeam",
+      label: "Trave in acciaio",
+      group: "cantiere",
+      svg: `<svg class="geko-vec-svg geko-vec-ibeam" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <g class="ibeam-body">
+          <path d="M7 6 H25 V10 H18.5 V22 H25 V26 H7 V22 H13.5 V10 H7 Z" fill="#81d4e6"/>
+          <line x1="16" y1="11.5" x2="16" y2="20.5" stroke-width="1.3" stroke-dasharray="2 2"/>
+        </g>
+      </svg>`
+    },
+    {
+      id: "harness",
+      label: "Imbrago / Moschettone",
+      group: "cantiere",
+      svg: `<svg class="geko-vec-svg geko-vec-harness" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <g class="harness-body">
+          <path d="M12 6 C8 6 7 10 8 15 L10 22 C11 26 14 27 17 27 C21 27 24 24 24 19 L23 11 C22.5 7.5 19.5 6 16 6 Z" fill="#f29f38" fill-opacity="0.24"/>
+          <path d="M12 6 C8 6 7 10 8 15 L10 22 C11 26 14 27 17 27 C21 27 24 24 24 19 L23 11 C22.5 7.5 19.5 6 16 6 Z"/>
+          <line x1="22.8" y1="12.5" x2="23.5" y2="18.5" stroke="#c7413d" stroke-width="2.6"/>
+          <circle cx="16" cy="22.5" r="2.2" fill="#e6e72a"/>
+        </g>
+      </svg>`
+    },
+    {
+      id: "wrench",
+      label: "Attrezzo / Chiave",
+      group: "cantiere",
+      svg: `<svg class="geko-vec-svg geko-vec-wrench" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <g class="wrench-body">
+          <path d="M23.5 6.5 A6 6 0 0 0 15.2 13.8 L7.5 21.5 A2.6 2.6 0 1 0 11.2 25.2 L18.9 17.5 A6 6 0 0 0 26.2 9.2 L22.7 12.7 L19.8 9.8 Z" fill="#ececec"/>
+          <circle cx="9.4" cy="23.3" r="0.9" fill="#0f0f0f" stroke="none"/>
+        </g>
+      </svg>`
     }
   ];
 
@@ -249,8 +339,44 @@
     { type: "vector", value: "cube",      anim: "native" },
     { type: "vector", value: "blueprint", anim: "native" },
     { type: "vector", value: "coffee",    anim: "native" },
-    { type: "text",   value: "Sto solo ispezionando le tavole…" }
+    { type: "text",   value: "Sto solo ispezionando le tavole..." }
   ];
+
+  const DEFAULT_CANTIERE_THOUGHTS = [
+    { type: "vector", value: "hardhat", anim: "native" },
+    { type: "text",   value: "Stiamo lavorando per questa cosa" },
+    { type: "vector", value: "crane",   anim: "native" },
+    { type: "text",   value: "Qui c'è ancora cantiere aperto..." },
+    { type: "vector", value: "bricks",  anim: "native" },
+    { type: "text",   value: "Sto sistemando i pezzi, torna presto" },
+    { type: "vector", value: "ibeam",   anim: "native" },
+    { type: "vector", value: "harness", anim: "native" },
+    { type: "text",   value: "Un bullone alla volta..." },
+    { type: "vector", value: "wrench",  anim: "native" }
+  ];
+
+  const DEFAULT_LOADER_THOUGHTS = [
+    { type: "text",   value: "Carico... quasi al {pct}%!" },
+    { type: "vector", value: "gear",      anim: "native" },
+    { type: "text",   value: "Sistemo le ultime foto ({pct}%)..." },
+    { type: "vector", value: "blueprint", anim: "native" },
+    { type: "text",   value: "Ah, sto pensando..." },
+    { type: "vector", value: "spark",     anim: "native" },
+    { type: "text",   value: "Un attimo, siamo al {pct}%..." }
+  ];
+
+  const DEFAULT_GLOBE_LOADER_THOUGHTS = [
+    { type: "text",   value: "Sto girando il mondo... {pct}%" },
+    { type: "vector", value: "compass", anim: "native" },
+    { type: "text",   value: "Posiziono i pin ({pct}%)..." },
+    { type: "vector", value: "eye",     anim: "native" },
+    { type: "text",   value: "Preparo il mappamondo..." }
+  ];
+
+  const DEFAULT_COOKIE_CFG = {
+    vectorId: "cookie",
+    anim: "native"
+  };
 
   const MOOD_DEFS = {
     auto:      { id: "auto",      label: "Auto",      dot: "#e6e72a", desc: "Emozioni dinamiche" },
@@ -346,6 +472,38 @@
     return "spark";
   }
 
+  function normalizeThoughtList(rawList, fallbackList) {
+    if (!Array.isArray(rawList) || !rawList.length) {
+      return fallbackList.map(t => ({ ...t }));
+    }
+    const clean = rawList.map(t => {
+      if (typeof t === "string") {
+        const txt = t.trim();
+        return txt ? { type: "text", value: txt } : null;
+      }
+      if (!t || !String(t.value || "").trim()) return null;
+      if (t.type === "emoji") {
+        return {
+          type: "vector",
+          value: mapLegacyEmojiToVector(t.value),
+          anim: "native"
+        };
+      }
+      if (t.type === "vector") {
+        return {
+          type: "vector",
+          value: String(t.value || "sun").trim(),
+          anim: VALID_SVG_ANIMS.includes(t.anim) ? t.anim : "native"
+        };
+      }
+      return {
+        type: "text",
+        value: String(t.value || "").trim()
+      };
+    }).filter(Boolean);
+    return clean.length ? clean : fallbackList.map(t => ({ ...t }));
+  }
+
   function getConfig(siteCfg) {
     const base = siteCfg || global.SITE_CONFIG || {};
     const raw = (base && typeof base.geko === "object" && base.geko) || {};
@@ -367,31 +525,41 @@
           .filter(Boolean)
       : [];
 
-    const rawThoughts = Array.isArray(raw.thoughts) && raw.thoughts.length
-      ? raw.thoughts.filter(t => t && String(t.value || "").trim())
-      : DEFAULT_THOUGHTS;
+    const thoughts = normalizeThoughtList(raw.thoughts, DEFAULT_THOUGHTS);
 
-    // Migrazione automatica: elimina qualsiasi vecchia emoji convertendola in SVG animato
-    const cleanThoughts = rawThoughts.map(t => {
-      if (t.type === "emoji") {
-        return {
-          type: "vector",
-          value: mapLegacyEmojiToVector(t.value),
-          anim: "native"
-        };
-      }
-      if (t.type === "vector") {
-        return {
-          type: "vector",
-          value: String(t.value || "sun").trim(),
-          anim: VALID_SVG_ANIMS.includes(t.anim) ? t.anim : "native"
-        };
-      }
-      return {
-        type: "text",
-        value: String(t.value || "").trim()
-      };
-    }).filter(t => Boolean(t.value));
+    // Retrocompatibilita con vecchi array di sole stringhe (cantierePhrases / loaderPhrases / globeLoaderPhrases)
+    const cantiereSource = Array.isArray(raw.cantiereThoughts) && raw.cantiereThoughts.length
+      ? raw.cantiereThoughts
+      : (Array.isArray(raw.cantierePhrases) && raw.cantierePhrases.length
+        ? [
+            ...raw.cantierePhrases.map(s => ({ type: "text", value: s })),
+            ...DEFAULT_CANTIERE_THOUGHTS.filter(x => x.type === "vector")
+          ]
+        : DEFAULT_CANTIERE_THOUGHTS);
+
+    const loaderSource = Array.isArray(raw.loaderThoughts) && raw.loaderThoughts.length
+      ? raw.loaderThoughts
+      : (Array.isArray(raw.loaderPhrases) && raw.loaderPhrases.length
+        ? [
+            ...raw.loaderPhrases.map(s => ({ type: "text", value: s })),
+            ...DEFAULT_LOADER_THOUGHTS.filter(x => x.type === "vector")
+          ]
+        : DEFAULT_LOADER_THOUGHTS);
+
+    const globeLoaderSource = Array.isArray(raw.globeLoaderThoughts) && raw.globeLoaderThoughts.length
+      ? raw.globeLoaderThoughts
+      : (Array.isArray(raw.globeLoaderPhrases) && raw.globeLoaderPhrases.length
+        ? [
+            ...raw.globeLoaderPhrases.map(s => ({ type: "text", value: s })),
+            ...DEFAULT_GLOBE_LOADER_THOUGHTS.filter(x => x.type === "vector")
+          ]
+        : DEFAULT_GLOBE_LOADER_THOUGHTS);
+
+    const rawCookie = (raw.cookie && typeof raw.cookie === "object") ? raw.cookie : {};
+    const cookie = {
+      vectorId: String(rawCookie.vectorId || DEFAULT_COOKIE_CFG.vectorId).trim() || "cookie",
+      anim: VALID_SVG_ANIMS.includes(rawCookie.anim) ? rawCookie.anim : "native"
+    };
 
     const defMood = VALID_MOODS.includes(raw.defaultMood) ? raw.defaultMood : "auto";
 
@@ -400,7 +568,11 @@
       thoughtsEnabled: raw.thoughtsEnabled !== false,
       defaultMood: defMood,
       customVectors,
-      thoughts: cleanThoughts.length ? cleanThoughts : DEFAULT_THOUGHTS.map(t => ({ ...t }))
+      thoughts,
+      cantiereThoughts: normalizeThoughtList(cantiereSource, DEFAULT_CANTIERE_THOUGHTS),
+      loaderThoughts: normalizeThoughtList(loaderSource, DEFAULT_LOADER_THOUGHTS),
+      globeLoaderThoughts: normalizeThoughtList(globeLoaderSource, DEFAULT_GLOBE_LOADER_THOUGHTS),
+      cookie
     };
   }
 
@@ -3066,10 +3238,302 @@
     }
   }
 
+  /* ==========================================================================
+     ATTORE ZENITALE RIUSABILE (STESSO IDENTICO RIG + VIEW DELL'ARCHIVIO)
+     Usato su: Modale Traduzione/Cookie, Schermata Cantiere, Caricamento Sito/Globo,
+     e tutte le anteprime live nel pannello Admin.
+     ========================================================================== */
+  function createZenithActor(containerEl, opts = {}) {
+    if (!containerEl) {
+      return { destroy() {}, setItems() {}, setPercent() {}, triggerThought() {}, flickTongue() {} };
+    }
+
+    const doc = containerEl.ownerDocument || document;
+    const mode = opts.mode === "compact" ? "compact" : "roam";
+    const siteCfg = opts.siteCfg || global.SITE_CONFIG || {};
+    let items = Array.isArray(opts.items) ? opts.items.slice() : [];
+    let livePct = typeof opts.percent === "number" ? opts.percent : 0;
+    const getPct = () => (typeof opts.getPercent === "function" ? Math.round(opts.getPercent()) : Math.round(livePct));
+    let destroyed = false;
+    let rafId = 0;
+
+    if (mode === "compact") {
+      const rig = new Rig(1);
+      const headAngle = typeof opts.headAngle === "number" ? opts.headAngle : (-68 * Math.PI / 180);
+      rig.noWave = false;
+      rig.placeCurled(0, 0, headAngle);
+      const basePose = rig.pose();
+      const b = poseBounds(basePose, 1);
+      // Un po' di margine davanti al muso per la linguetta animata
+      const pad = 16;
+      const svg = mk("svg", {
+        class: "geko-svg geko-compact-actor-svg",
+        viewBox: `${f(b.x - pad)} ${f(b.y - pad)} ${f(b.w + pad * 2)} ${f(b.h + pad * 2)}`,
+        "aria-hidden": "true"
+      });
+      containerEl.innerHTML = "";
+      containerEl.appendChild(svg);
+      const view = new View(svg, 1);
+      view.draw(basePose);
+
+      let lastTs = performance.now();
+      let nextTongue = 0.75;
+      const tonguePeriod = Math.max(1.4, Number(opts.tongueIntervalSec) || 2.6);
+
+      const stepCompact = (now) => {
+        if (destroyed || !doc.body || !doc.body.contains(svg)) return;
+        const dt = Math.min(0.05, Math.max(0.004, (now - lastTs) / 1000));
+        lastTs = now;
+        rig.time += dt;
+        rig._tickLife(dt);
+        // Sguardo leggero verso l'alto/destra (dove sta la nuvoletta del biscotto)
+        rig.gazeAngle = headAngle + Math.sin(rig.time * 1.1) * 0.35;
+        if (!reducedMotion) {
+          nextTongue -= dt;
+          if (nextTongue <= 0 && rig.tongueT <= 0) {
+            rig.tongueT = 0.46;
+            nextTongue = tonguePeriod + Math.random() * 0.9;
+          }
+        }
+        view.draw(rig.pose());
+        rafId = requestAnimationFrame(stepCompact);
+      };
+      rafId = requestAnimationFrame(stepCompact);
+
+      return {
+        destroy() {
+          destroyed = true;
+          cancelAnimationFrame(rafId);
+          if (svg.parentNode === containerEl) containerEl.removeChild(svg);
+        },
+        setItems() {},
+        setPercent() {},
+        triggerThought() {},
+        flickTongue() { rig.tongueT = 0.46; }
+      };
+    }
+
+    // Modalita "roam": Geko zenitale libero con locomozione naturale FABRIK + nuvoletta fumetto
+    const layer = doc.createElement("div");
+    layer.className = "geko-actor-layer";
+    layer.setAttribute("aria-hidden", "true");
+
+    const svg = mk("svg", {
+      class: "geko-actor-svg",
+      width: "100%",
+      height: "100%"
+    }, layer);
+
+    const thoughtEl = doc.createElement("div");
+    thoughtEl.className = "geko-actor-thought";
+    layer.appendChild(thoughtEl);
+
+    containerEl.appendChild(layer);
+
+    const getSize = () => {
+      const rect = containerEl.getBoundingClientRect();
+      const w = Math.max(260, rect.width || containerEl.clientWidth || 360);
+      const h = Math.max(200, rect.height || containerEl.clientHeight || 280);
+      return { w, h };
+    };
+
+    const sz0 = getSize();
+    const isSmall = sz0.w < 540;
+    const S = Number(opts.scale) || (isSmall ? 0.48 : 0.58);
+    const speedScale = Math.max(0.22, Number(opts.speedScale) || 0.55);
+    const keepBubbleVisible = Boolean(opts.keepBubbleVisible);
+    const bubblePeriod = Math.max(1100, Number(opts.bubblePeriodMs) || 3000);
+    const bubbleHold = Math.max(1200, Number(opts.bubbleHoldMs) || 2600);
+
+    const rig = new Rig(S);
+    const view = new View(svg, S);
+
+    const updateBounds = () => {
+      const s = getSize();
+      const padX = Math.max(34, 46 * S);
+      const padTop = Math.max(58, 72 * S);
+      const padBottom = Math.max(opts.bottomReserve || 46, 52 * S);
+      rig.bounds = {
+        x0: padX,
+        x1: Math.max(padX + 40, s.w - padX),
+        y0: padTop,
+        y1: Math.max(padTop + 40, s.h - padBottom)
+      };
+      return s;
+    };
+
+    const sInit = updateBounds();
+    const startX = lerp(rig.bounds.x0, rig.bounds.x1, 0.24 + Math.random() * 0.52);
+    const startY = lerp(rig.bounds.y0, rig.bounds.y1, 0.35 + Math.random() * 0.35);
+    rig.place(startX, startY, (Math.random() - 0.5) * Math.PI);
+    view.draw(rig.pose());
+
+    let target = null;
+    let pauseTimer = 0.25;
+    let nextTongue = rand(2.2, 5.2);
+    let itemIdx = Math.floor(Math.random() * Math.max(1, items.length));
+    let activeThought = null;
+    let thoughtVisible = false;
+    let thoughtTimer = 0;
+    let nextThoughtIn = opts.showInitialBubble !== false ? 0.22 : 1.1;
+
+    const pickTarget = () => {
+      updateBounds();
+      const b = rig.bounds;
+      for (let tries = 0; tries < 6; tries++) {
+        const tx = rand(b.x0 + 10, b.x1 - 10);
+        const ty = rand(b.y0 + 10, b.y1 - 10);
+        if (Math.hypot(tx - rig.pos.x, ty - rig.pos.y) > Math.min(140, (b.x1 - b.x0) * 0.42)) {
+          return { x: tx, y: ty, speed: speedScale * rand(0.86, 1.12) };
+        }
+      }
+      return { x: rand(b.x0, b.x1), y: rand(b.y0, b.y1), speed: speedScale };
+    };
+
+    const resolveThoughtHTML = (entry) => {
+      if (!entry) return "";
+      if (entry.type === "vector") {
+        return `<div class="geko-thought-cloud is-vector">${renderVectorHTML(entry.value, entry.anim, siteCfg)}</div>`;
+      }
+      const txt = String(entry.value || "").replace(/\{pct\}/gi, String(getPct()));
+      return `<div class="geko-thought-cloud">${esc(txt)}</div>`;
+    };
+
+    const renderBubbleDOM = (entry) => {
+      if (!entry) return;
+      activeThought = entry;
+      thoughtEl.innerHTML = `
+        ${resolveThoughtHTML(entry)}
+        <div class="geko-thought-dots notranslate" aria-hidden="true">
+          <span class="geko-thought-dot d1"></span>
+          <span class="geko-thought-dot d2"></span>
+        </div>
+      `;
+      thoughtEl.classList.add("is-visible");
+      thoughtVisible = true;
+    };
+
+    const refreshLivePctInBubble = () => {
+      if (!thoughtVisible || !activeThought || activeThought.type !== "text") return;
+      if (!/\{pct\}/i.test(String(activeThought.value || ""))) return;
+      const cloud = thoughtEl.querySelector(".geko-thought-cloud");
+      if (cloud) {
+        cloud.textContent = String(activeThought.value).replace(/\{pct\}/gi, String(getPct()));
+      }
+    };
+
+    const triggerNextThought = () => {
+      if (!items.length) return;
+      const entry = items[itemIdx % items.length];
+      itemIdx++;
+      renderBubbleDOM(entry);
+      thoughtTimer = bubbleHold / 1000;
+    };
+
+    const positionThought = () => {
+      const sz = getSize();
+      const head = rig.spine[0] || rig.pos;
+      const xClamped = clamp(head.x, 96, Math.max(96, sz.w - 96));
+      const yClamped = clamp(head.y - 16 * S, 64, Math.max(64, sz.h - 32));
+      thoughtEl.style.left = `${f(xClamped)}px`;
+      thoughtEl.style.top = `${f(yClamped)}px`;
+    };
+
+    let lastTs = performance.now();
+    const tickActor = (now) => {
+      if (destroyed || !doc.body || !doc.body.contains(layer)) {
+        cancelAnimationFrame(rafId);
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0.005, (now - lastTs) / 1000));
+      lastTs = now;
+
+      if (reducedMotion) {
+        rig.time += dt;
+        rig._tickLife(dt);
+      } else if (pauseTimer > 0) {
+        pauseTimer -= dt;
+        rig.step(dt, null);
+        rig.yawT = Math.sin(rig.time * 1.4) * 0.22;
+        if (pauseTimer <= 0) {
+          target = pickTarget();
+          rig.yawT = 0;
+        }
+      } else {
+        if (!target) target = pickTarget();
+        rig.step(dt, target);
+        if (Math.hypot(target.x - rig.pos.x, target.y - rig.pos.y) < 18 * S) {
+          target = null;
+          pauseTimer = rand(1.1, 2.4);
+          if (!thoughtVisible && items.length) {
+            triggerNextThought();
+            nextThoughtIn = bubblePeriod / 1000;
+          }
+        }
+      }
+
+      nextTongue -= dt;
+      if (nextTongue <= 0 && rig.tongueT <= 0) {
+        rig.tongueT = 0.46;
+        nextTongue = rand(3.2, 6.8);
+      }
+
+      if (items.length) {
+        if (thoughtVisible) {
+          thoughtTimer -= dt;
+          if (thoughtTimer <= 0) {
+            if (keepBubbleVisible) {
+              triggerNextThought();
+            } else {
+              thoughtEl.classList.remove("is-visible");
+              thoughtVisible = false;
+              nextThoughtIn = bubblePeriod / 1000;
+            }
+          }
+        } else {
+          nextThoughtIn -= dt;
+          if (nextThoughtIn <= 0) {
+            triggerNextThought();
+          }
+        }
+      }
+
+      view.draw(rig.pose());
+      positionThought();
+      rafId = requestAnimationFrame(tickActor);
+    };
+    rafId = requestAnimationFrame(tickActor);
+
+    return {
+      destroy() {
+        destroyed = true;
+        cancelAnimationFrame(rafId);
+        if (layer.parentNode === containerEl) containerEl.removeChild(layer);
+      },
+      setItems(nextItems) {
+        if (Array.isArray(nextItems)) {
+          items = nextItems.slice();
+          itemIdx = 0;
+          if (items.length && keepBubbleVisible) triggerNextThought();
+        }
+      },
+      setPercent(p) {
+        livePct = Number(p) || 0;
+        refreshLivePctInBubble();
+      },
+      triggerThought: triggerNextThought,
+      flickTongue() { rig.tongueT = 0.46; }
+    };
+  }
+
   global.GiparcGeko = {
     VECTOR_CATALOG,
     SVG_ANIM_MODES,
     DEFAULT_THOUGHTS,
+    DEFAULT_CANTIERE_THOUGHTS,
+    DEFAULT_LOADER_THOUGHTS,
+    DEFAULT_GLOBE_LOADER_THOUGHTS,
+    DEFAULT_COOKIE_CFG,
     DEFAULT_CONFIG,
     MOOD_DEFS,
     VALID_MOODS,
@@ -3079,6 +3543,7 @@
     buildGekoSVG,
     renderVectorHTML,
     renderThoughtContentHTML,
+    createZenithActor,
     syncI18nPool,
     setMood,
     getMood: () => ({ selected: selectedMood, effective: getEffectiveEmotion(), safeZone: isSafeZone() }),

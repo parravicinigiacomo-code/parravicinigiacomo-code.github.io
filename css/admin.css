@@ -2676,3 +2676,228 @@ details.adm-fold[open] .adm-fold-chev { transform: rotate(90deg); color: var(--i
   }
 }
 
+/* ================= GESTORE GEKO MULTI-CONTESTO & FIX MOBILE RIGHE FLUSSO ================= */
+.geko-ctx-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  padding: 4px;
+  background: #f2f2ed;
+  border: 1px solid #e0e0da;
+  border-radius: 12px;
+}
+.geko-ctx-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #555550;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 8px 6px;
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+.geko-ctx-tab:hover {
+  color: var(--ink, #0f0f0f);
+}
+.geko-ctx-tab.is-active {
+  background: #ffffff;
+  color: var(--ink, #0f0f0f);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.geko-ctx-desc {
+  font-size: 0.78rem;
+  line-height: 1.48;
+  color: var(--muted, #666660);
+  background: #fafaf7;
+  border: 1px solid #ecece6;
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+.geko-ctx-desc code {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.74rem;
+  background: #efefef;
+  padding: 1px 5px;
+  border-radius: 5px;
+  color: var(--ink, #0f0f0f);
+}
+
+.geko-flow-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.geko-flow-row {
+  display: grid;
+  grid-template-columns: 126px minmax(0, 1fr) auto;
+  grid-template-areas: "type body actions";
+  gap: 8px;
+  align-items: center;
+  padding: 8px 9px;
+  border: 1px solid #e4e4de;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.geko-flow-head {
+  display: contents;
+}
+.geko-flow-type {
+  grid-area: type;
+  min-width: 0;
+}
+.geko-flow-body {
+  grid-area: body;
+  min-width: 0;
+}
+.geko-flow-actions {
+  grid-area: actions;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.geko-flow-vec-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+.geko-flow-row .gsel-host,
+.geko-flow-add .gsel-host {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.geko-flow-row .gsel-trigger,
+.geko-flow-add .gsel-trigger {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.geko-flow-row .adm-input,
+.geko-flow-add .adm-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.geko-flow-add {
+  display: grid;
+  grid-template-columns: 126px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1px solid #ecece8;
+}
+
+.geko-vec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 7px;
+}
+.geko-vec-card {
+  position: relative;
+  border: 1px solid #e0e0dc;
+  border-radius: 11px;
+  padding: 8px 6px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+}
+.geko-vec-del {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  border: none;
+  background: transparent;
+  color: #c7413d;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+.geko-vec-ico {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.geko-vec-name {
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .geko-ctx-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .geko-flow-list {
+    max-height: 440px;
+  }
+  .geko-flow-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px;
+  }
+  .geko-flow-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+  .geko-flow-type {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 190px;
+  }
+  .geko-flow-actions {
+    flex-shrink: 0;
+    gap: 5px;
+  }
+  .geko-flow-actions .adm-btn.is-sm {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0 8px;
+    justify-content: center;
+  }
+  .geko-flow-body {
+    width: 100%;
+  }
+  .geko-flow-vec-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .geko-flow-add {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .geko-flow-add > #geko-add-val-slot {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
+
+
