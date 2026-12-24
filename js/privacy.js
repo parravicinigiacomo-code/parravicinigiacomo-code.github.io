@@ -153,6 +153,11 @@
     modalEl.setAttribute("role", "dialog");
     modalEl.setAttribute("aria-modal", "true");
     modalEl.setAttribute("aria-labelledby", "gpriv-title");
+    const cfgEmail = (global.SITE_CONFIG && typeof global.SITE_CONFIG.email === "string" && global.SITE_CONFIG.email.includes("@"))
+      ? global.SITE_CONFIG.email.trim()
+      : "parravicinigiacomo@gmail.com";
+    const safeEmail = cfgEmail.replace(/[<>"'&]/g, "");
+
     modalEl.innerHTML = `
       <div class="gpriv-card">
         <div class="gpriv-head">
@@ -162,7 +167,7 @@
         <div class="gpriv-body">
           <p>
             Questo sito (<strong>giacomoparravicini.com</strong>) è un archivio e portfolio personale a scopo non commerciale,
-            gestito da Giacomo Parravicini (contatto: <a href="mailto:giacomoparravicini@gmail.com">giacomoparravicini@gmail.com</a>).
+            gestito da Giacomo Parravicini (contatto: <a href="mailto:${safeEmail}">${safeEmail}</a>).
           </p>
           <ul class="gpriv-list">
             <li><strong>Cookie e tracciamento:</strong> il sito è statico e non utilizza cookie di profilazione, marketing o strumenti di tracciamento di terze parti.</li>

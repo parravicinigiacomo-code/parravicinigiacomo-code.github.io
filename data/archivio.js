@@ -1,7 +1,7 @@
 // Fallback locale (i dati live sono serviti da Cloudflare R2: https://media.giacomoparravicini.com/data/archivio.js)
 var SITE_CONFIG = {
   "nome": "Giacomo Parravicini",
-  "email": "giacomoparravicini@gmail.com",
+  "email": "parravicinigiacomo@gmail.com",
   "citta": "Como",
   "heroEyebrow": "BY GIACOMO PARRAVICINI - ARCHIVE",
   "footerLeft": "© 2026 Giacomo Parravicini",
