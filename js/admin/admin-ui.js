@@ -28,20 +28,300 @@
     { key: "mappamondo", label: "Mappamondo 3D" }
   ];
 
-  /* ================= 1. POPOLAMENTO CONTROLLI & TASSONOMIA DINAMICA ================= */
-  function renderModeGrid() {
-    const grid = $("mode-grid");
-    if (!grid) return;
-    const cats = Core.getCategoriesConfig();
-    const activeCat = Core.normalizeCatKey(state.mode) || (cats[0] && cats[0].key) || "progetti";
-    grid.innerHTML = cats.map((c, idx) => `
-      <button type="button" class="mode-btn ${c.key === activeCat ? "is-active" : ""}" data-mode="${esc(c.key)}">
-        ${idx + 1}. ${esc(c.label)}
-      </button>
-    `).join("");
-    grid.querySelectorAll(".mode-btn").forEach(btn => {
-      btn.addEventListener("click", () => setMode(btn.dataset.mode, true));
+  /* ================= 1. POPOLAMENTO CONTROLLI, SCHEDA TECNICA & MODULI DINAMICI ================= */
+  function getLuogoFromSpecRows() {
+    const rows = Array.isArray(state.specRows) ? state.specRows : [];
+    const hit = rows.find(r => r && /^(luogo|destinazione|citt[aà]|place|location)/i.test(String(r.label || "").trim()));
+    return hit ? String(hit.value || "").trim() : "";
+  }
+
+  function applySpecPreset(fields) {
+    const list = Array.isArray(fields) ? fields : [];
+    const current = Array.isArray(state.specRows) ? state.specRows : [];
+    // Mantieni eventuali valori già scritti nelle righe correnti (match per etichetta)
+    const valByLabel = new Map();
+    current.forEach(r => {
+      if (r && r.label && r.value) valByLabel.set(r.label.trim().toLowerCase(), r.value.trim());
     });
+    const nextRows = list.map(lbl => ({
+      label: lbl,
+      value: valByLabel.get(lbl.trim().toLowerCase()) || ""
+    }));
+    // Conserva eventuali righe extra compilate dall'utente non presenti nel preset
+    current.forEach(r => {
+      if (r && r.label && r.value) {
+        const exists = nextRows.some(n => n.label.trim().toLowerCase() === r.label.trim().toLowerCase());
+        if (!exists) nextRows.push({ label: r.label, value: r.value });
+      }
+    });
+    state.specRows = nextRows.length ? nextRows : [{ label: "Luogo", value: "" }];
+    renderSpecRowsUI();
+    setDirty("editor", true);
+    Preview.renderPostPreview(true);
+  }
+
+  function renderSpecPresetsUI() {
+    const bar = $("spec-presets-bar");
+    const mgr = $("spec-presets-mgr");
+    const presets = Core.getSpecPresets();
+
+    if (bar) {
+      bar.innerHTML = `<span class="spec-preset-kicker">Preset rapidi:</span>` + presets.map((p, idx) => `
+        <button type="button" class="adm-btn is-sm spec-preset-pill" data-apply-preset="${idx}" title="Applica righe: ${esc(p.fields.join(", "))}">
+          ${esc(p.label)}
+        </button>
+      `).join("");
+
+      bar.querySelectorAll("[data-apply-preset]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const p = presets[Number(btn.dataset.applyPreset)];
+          if (!p) return;
+          applySpecPreset(p.fields);
+          showToast(`Preset "${p.label}" applicato`, "ok");
+        });
+      });
+    }
+
+    if (mgr && !mgr.classList.contains("is-hidden")) {
+      mgr.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:0.74rem;color:var(--muted);">Modifica, crea o elimina i preset riutilizzabili (salvati con la configurazione Sito):</div>
+          ${presets.map((p, idx) => `
+            <div class="spec-preset-mgr-row">
+              <input type="text" class="adm-input" data-pm-name="${idx}" value="${esc(p.label)}" placeholder="Nome preset" style="max-width:140px;">
+              <input type="text" class="adm-input" data-pm-fields="${idx}" value="${esc(p.fields.join(", "))}" placeholder="Campi separati da virgola">
+              <button type="button" class="adm-btn is-sm is-danger" data-pm-del="${idx}" title="Elimina preset">✕</button>
+            </div>
+          `).join("")}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="adm-btn is-sm" id="btn-pm-add-new">+ Nuovo preset</button>
+            <button type="button" class="adm-btn is-sm is-primary" id="btn-pm-save-all">Salva preset su Sito</button>
+          </div>
+        </div>
+      `;
+
+      const commitPresets = (showMsg = false) => {
+        const next = [];
+        mgr.querySelectorAll("[data-pm-name]").forEach((inp, idx) => {
+          const label = inp.value.trim();
+          const fieldsInp = mgr.querySelector(`[data-pm-fields="${idx}"]`);
+          const fields = String(fieldsInp ? fieldsInp.value : "")
+            .split(",")
+            .map(s => s.trim())
+            .filter(Boolean);
+          if (label && fields.length) {
+            next.push({ id: Core.slugify(label) || `preset-${idx}`, label, fields });
+          }
+        });
+        state.siteConfig.specPresets = next.length ? next : Core.DEFAULT_SPEC_PRESETS.map(p => ({ ...p, fields: [...p.fields] }));
+        setDirty("site", true);
+        renderSpecPresetsUI();
+        if (showMsg) showToast("Preset aggiornati (ricorda di salvare Sito o verranno salvati al prossimo deploy)", "ok");
+      };
+
+      mgr.querySelectorAll("[data-pm-del]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.pmDel);
+          const list = Core.getSpecPresets();
+          list.splice(idx, 1);
+          state.siteConfig.specPresets = list.length ? list : Core.DEFAULT_SPEC_PRESETS.map(p => ({ ...p, fields: [...p.fields] }));
+          setDirty("site", true);
+          renderSpecPresetsUI();
+        });
+      });
+
+      const addNewBtn = mgr.querySelector("#btn-pm-add-new");
+      if (addNewBtn) {
+        addNewBtn.addEventListener("click", () => {
+          const list = Core.getSpecPresets();
+          list.push({ id: `preset-${Date.now().toString(36)}`, label: "Nuovo Preset", fields: ["Luogo", "Note"] });
+          state.siteConfig.specPresets = list;
+          setDirty("site", true);
+          renderSpecPresetsUI();
+        });
+      }
+
+      const saveAllBtn = mgr.querySelector("#btn-pm-save-all");
+      if (saveAllBtn) {
+        saveAllBtn.addEventListener("click", () => commitPresets(true));
+      }
+    }
+  }
+
+  function renderSpecRowsUI() {
+    const wrap = $("spec-rows-list");
+    if (!wrap) return;
+    const rows = Array.isArray(state.specRows) ? state.specRows : [];
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="font-size:0.76rem;color:var(--muted);padding:4px 0;">Nessuna riga nella scheda tecnica. Applica un preset o premi "+ Aggiungi riga".</div>`;
+      return;
+    }
+
+    wrap.innerHTML = rows.map((r, idx) => `
+      <div class="spec-row-item">
+        <input type="text" class="adm-input spec-row-label" data-spec-label="${idx}" value="${esc(r.label || "")}" autocomplete="off" data-lpignore="true" placeholder="Etichetta (es. Luogo)">
+        <input type="text" class="adm-input spec-row-value" data-spec-val="${idx}" value="${esc(r.value || "")}" autocomplete="off" data-lpignore="true" placeholder="Valore (es. Bruxelles o https://...)">
+        <div class="spec-row-actions">
+          <button type="button" class="adm-btn is-sm" data-spec-up="${idx}" ${idx === 0 ? "disabled" : ""} title="Sposta su">↑</button>
+          <button type="button" class="adm-btn is-sm" data-spec-dn="${idx}" ${idx === rows.length - 1 ? "disabled" : ""} title="Sposta giù">↓</button>
+          <button type="button" class="adm-btn is-sm is-danger" data-spec-del="${idx}" title="Rimuovi riga">✕</button>
+        </div>
+      </div>
+    `).join("");
+
+    wrap.querySelectorAll("[data-spec-label]").forEach(inp => {
+      inp.addEventListener("input", () => {
+        const i = Number(inp.dataset.specLabel);
+        if (state.specRows[i]) {
+          state.specRows[i].label = inp.value;
+          setDirty("editor", true);
+          Preview.renderPostPreview();
+        }
+      });
+    });
+    wrap.querySelectorAll("[data-spec-val]").forEach(inp => {
+      inp.addEventListener("input", () => {
+        const i = Number(inp.dataset.specVal);
+        if (state.specRows[i]) {
+          state.specRows[i].value = inp.value;
+          setDirty("editor", true);
+          Preview.renderPostPreview();
+        }
+      });
+    });
+    wrap.querySelectorAll("[data-spec-up]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.specUp);
+        if (i <= 0) return;
+        [state.specRows[i - 1], state.specRows[i]] = [state.specRows[i], state.specRows[i - 1]];
+        setDirty("editor", true);
+        renderSpecRowsUI();
+        Preview.renderPostPreview(true);
+      });
+    });
+    wrap.querySelectorAll("[data-spec-dn]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.specDn);
+        if (i >= state.specRows.length - 1) return;
+        [state.specRows[i], state.specRows[i + 1]] = [state.specRows[i + 1], state.specRows[i]];
+        setDirty("editor", true);
+        renderSpecRowsUI();
+        Preview.renderPostPreview(true);
+      });
+    });
+    wrap.querySelectorAll("[data-spec-del]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.specDel);
+        state.specRows.splice(i, 1);
+        setDirty("editor", true);
+        renderSpecRowsUI();
+        Preview.renderPostPreview(true);
+      });
+    });
+  }
+
+  function renderPostModulesUI() {
+    const chipsWrap = $("mod-toggle-chips");
+    const orderWrap = $("mod-order-list");
+    const stack = $("post-modules-stack");
+    const defs = Core.POST_MODULE_DEFS || [];
+    const active = Array.isArray(state.activeModules) ? state.activeModules : [];
+    const order = Array.isArray(state.moduleOrder) && state.moduleOrder.length
+      ? state.moduleOrder
+      : [...Core.DEFAULT_MODULE_ORDER];
+
+    if (chipsWrap) {
+      chipsWrap.innerHTML = defs.map(d => {
+        const isOn = active.includes(d.id);
+        return `
+          <button type="button" class="mod-chip-btn ${isOn ? "is-active" : ""}" data-toggle-mod="${esc(d.id)}" aria-pressed="${isOn}">
+            <span>${isOn ? "✓" : "+"}</span>
+            <span>${esc(d.label)}</span>
+          </button>
+        `;
+      }).join("");
+
+      chipsWrap.querySelectorAll("[data-toggle-mod]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.toggleMod;
+          const idx = state.activeModules.indexOf(id);
+          if (idx >= 0) {
+            state.activeModules.splice(idx, 1);
+          } else {
+            state.activeModules.push(id);
+            if (!state.moduleOrder.includes(id)) state.moduleOrder.push(id);
+            // Apri automaticamente il pannello details appena attivato
+            const card = stack && stack.querySelector(`[data-post-mod="${id}"]`);
+            if (card && card.tagName === "DETAILS") card.open = true;
+          }
+          setDirty("editor", true);
+          renderPostModulesUI();
+          Preview.renderPostPreview(true);
+        });
+      });
+    }
+
+    const activeOrdered = order.filter(id => active.includes(id));
+    if (orderWrap) {
+      if (activeOrdered.length <= 1) {
+        orderWrap.innerHTML = activeOrdered.length === 0
+          ? `<div style="font-size:0.74rem;color:var(--muted);">Nessun modulo extra attivo (solo articolo e copertina). Attiva uno o più moduli sopra.</div>`
+          : "";
+      } else {
+        orderWrap.innerHTML = `
+          <div class="mod-order-caption">Ordine di comparsa nella pagina del post:</div>
+          <div class="mod-order-rows">
+            ${activeOrdered.map((id, idx) => {
+              const def = defs.find(d => d.id === id) || { label: id };
+              return `
+                <div class="mod-order-row">
+                  <span class="mod-order-num notranslate">${idx + 1}</span>
+                  <span class="mod-order-name">${esc(def.label)}</span>
+                  <div style="display:inline-flex;gap:4px;">
+                    <button type="button" class="adm-btn is-sm" data-mod-up="${esc(id)}" ${idx === 0 ? "disabled" : ""} title="Sposta prima">↑</button>
+                    <button type="button" class="adm-btn is-sm" data-mod-dn="${esc(id)}" ${idx === activeOrdered.length - 1 ? "disabled" : ""} title="Sposta dopo">↓</button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+
+        const shiftMod = (id, delta) => {
+          const curIdx = activeOrdered.indexOf(id);
+          const nextIdx = curIdx + delta;
+          if (curIdx < 0 || nextIdx < 0 || nextIdx >= activeOrdered.length) return;
+          const neighborId = activeOrdered[nextIdx];
+          const a = state.moduleOrder.indexOf(id);
+          const b = state.moduleOrder.indexOf(neighborId);
+          if (a >= 0 && b >= 0) {
+            [state.moduleOrder[a], state.moduleOrder[b]] = [state.moduleOrder[b], state.moduleOrder[a]];
+          }
+          setDirty("editor", true);
+          renderPostModulesUI();
+          Preview.setPostPreviewMode("detail", false);
+          Preview.renderPostPreview(true);
+        };
+
+        orderWrap.querySelectorAll("[data-mod-up]").forEach(btn => {
+          btn.addEventListener("click", () => shiftMod(btn.dataset.modUp, -1));
+        });
+        orderWrap.querySelectorAll("[data-mod-dn]").forEach(btn => {
+          btn.addEventListener("click", () => shiftMod(btn.dataset.modDn, 1));
+        });
+      }
+    }
+
+    // Riordina fisicamente e mostra/nascondi i pannelli in #post-modules-stack
+    if (stack) {
+      order.forEach(id => {
+        const card = stack.querySelector(`[data-post-mod="${id}"]`);
+        if (!card) return;
+        const isOn = active.includes(id);
+        card.classList.toggle("is-hidden", !isOn);
+        stack.appendChild(card);
+      });
+    }
   }
 
   function populateCategorySelect(selectedKey) {
@@ -61,7 +341,7 @@
     const subs = Core.getSubtypesForCat(catKey);
     const cleanDesired = String(desiredValue || "").trim();
 
-    const options = [`<option value="">Nessuna animazione</option>`];
+    const options = [`<option value="">Nessun sottotipo</option>`];
     subs.forEach(st => {
       options.push(`<option value="${esc(st)}">${esc(st)}</option>`);
     });
@@ -85,7 +365,6 @@
     const rawCat = Core.normalizeCatKey($("p-categoria")?.value);
     const curCat = cats.some(c => c.key === rawCat) ? rawCat : fallbackKey;
     const curSub = ($("p-sottotipo")?.value || "").trim();
-    renderModeGrid();
     populateCategorySelect(curCat);
     populateSubtypesSelect(curCat, curSub);
     renderCantiereSectionsUI();
@@ -133,9 +412,14 @@
     }
 
     const firstCat = (Core.getCategoriesConfig()[0] && Core.getCategoriesConfig()[0].key) || "progetti";
-    renderModeGrid();
     populateCategorySelect(firstCat);
     populateSubtypesSelect(firstCat);
+    if (!state.specRows.length) {
+      state.specRows = [{ label: "Luogo", value: "" }, { label: "Strumenti", value: "" }];
+    }
+    renderSpecPresetsUI();
+    renderSpecRowsUI();
+    renderPostModulesUI();
 
     refreshFontAndAnimSelects();
 
@@ -369,7 +653,6 @@
   function syncEditingContextUI(titleText) {
     const isEdit = Boolean(state.isEditingExisting);
     $("edit-context-banner").classList.toggle("is-hidden", !isEdit);
-    $("mode-grid").classList.toggle("is-hidden", isEdit);
     if (isEdit) {
       $("ecb-title").textContent = titleText || $("p-titolo").value.trim() || $("p-id").value;
       $("editing-indicator").textContent = "Modifica in corso";
@@ -437,10 +720,15 @@
     showToast(`Preparazione di ${files.length} elementi per la Galleria...`);
 
     let added = 0;
+    let totalBytes = 0;
     for (const file of files) {
       const isVid = file.type.startsWith("video/") || (AdminMedia && AdminMedia.isVideo(file.name));
       if (isVid) {
         if (AdminMedia && !AdminMedia.checkFileWeight(file, `Video galleria "${file.name}"`)) continue;
+        if (typeof Core.confirmHeavyUpload === "function") {
+          const ok = await Core.confirmHeavyUpload(file, `Video galleria "${file.name}"`);
+          if (!ok) continue;
+        }
         const objUrl = URL.createObjectURL(file);
         const safe = Core.safeFileName(file.name);
         state.gallery.push({
@@ -455,6 +743,7 @@
           contentType: file.type || "video/mp4",
           filename: `${Math.random().toString(36).slice(2, 6)}-${safe}`
         });
+        totalBytes += file.size;
         added++;
         continue;
       }
@@ -470,6 +759,11 @@
       } catch (_) {}
 
       const processed = await compressImageFile(file);
+      const outSz = processed && processed.blob ? processed.blob.size : 0;
+      if (typeof Core.confirmHeavyUpload === "function" && outSz >= Core.HEAVY_UPLOAD_BYTES) {
+        const ok = await Core.confirmHeavyUpload(outSz, `Foto "${file.name}" (post-compressione)`);
+        if (!ok) continue;
+      }
       state.gallery.push({
         url: processed.previewUrl,
         _objUrl: processed._objUrl,
@@ -482,6 +776,7 @@
         contentType: processed.contentType,
         filename: processed.filename
       });
+      totalBytes += outSz;
       added++;
 
       if (gps && !$("p-lat").value.trim()) {
@@ -493,7 +788,13 @@
     renderGalleryUI();
     if (AdminMedia) AdminMedia.renderCoverUI();
     Preview.renderPostPreview(true);
-    if (added) showToast(`${added} elementi pronti in Galleria`, "ok");
+    if (added) {
+      if (typeof Core.showBatchPreUploadInfo === "function") {
+        Core.showBatchPreUploadInfo(totalBytes, added);
+      } else {
+        showToast(`${added} elementi pronti in Galleria`, "ok");
+      }
+    }
   }
 
   function updateMediaSubtabBadge() {
@@ -662,8 +963,14 @@
 
   async function handleDownloadFiles(fileList) {
     const files = Array.from(fileList || []);
+    let addedBytes = 0;
+    let addedCount = 0;
     for (const file of files) {
       if (AdminMedia && !AdminMedia.checkFileWeight(file, `File "${file.name}"`)) continue;
+      if (Core.confirmHeavyUpload) {
+        const ok = await Core.confirmHeavyUpload(file, file.name);
+        if (!ok) continue;
+      }
       const safeName = Core.safeFileName(file.name);
       state.downloads.push({
         titolo: Core.cleanFileTitle(file.name),
@@ -676,6 +983,11 @@
         contentType: file.type || "application/octet-stream",
         filename: `${Math.random().toString(36).slice(2, 6)}-${safeName}`
       });
+      addedBytes += file.size || 0;
+      addedCount++;
+    }
+    if (addedCount > 0 && Core.showBatchPreUploadInfo) {
+      Core.showBatchPreUploadInfo(addedBytes, addedCount);
     }
     renderDownloadsUI();
     Preview.setPostPreviewMode("detail", false);
@@ -690,16 +1002,13 @@
     const catKey = cats.some(c => c.key === norm) ? norm : fallbackKey;
 
     state.mode = catKey;
-    const grid = $("mode-grid");
-    if (grid) {
-      grid.querySelectorAll(".mode-btn").forEach(b => {
-        b.classList.toggle("is-active", b.dataset.mode === catKey);
-      });
-    }
     if (applyDefaultCat) {
-      $("p-categoria").value = catKey;
+      if ($("p-categoria")) $("p-categoria").value = catKey;
       populateSubtypesSelect(catKey);
-      $("p-globe-enabled").checked = catKey === "viaggi";
+      if (!state.isEditingExisting) {
+        if ($("p-globe-enabled")) $("p-globe-enabled").checked = catKey === "viaggi";
+        if ($("p-all-photos-enabled")) $("p-all-photos-enabled").checked = catKey === "viaggi";
+      }
     }
     Preview.updateConditionalPanels();
     Preview.renderPostPreview(true);
@@ -724,13 +1033,12 @@
     $("p-tema").value = "";
     if ($("p-valutazione")) $("p-valutazione").value = "";
 
-    [
-      "p-luogo", "p-strumenti", "p-committente", "p-collaboratori",
-      "p-attrezzatura", "p-durata", "p-materiali", "p-macchine",
-      "p-stack", "p-piattaforma", "p-repo-url"
-    ].forEach(id => {
-      if ($(id)) $(id).value = "";
-    });
+    state.specRows = [
+      { label: "Luogo", value: "" },
+      { label: "Strumenti", value: "" }
+    ];
+    state.activeModules = ["galleria"];
+    state.moduleOrder = [...Core.DEFAULT_MODULE_ORDER];
 
     $("p-contrasto").value = "light";
     $("p-font").value = "italic-light";
@@ -748,6 +1056,7 @@
     $("p-demo-url").value = "";
     $("p-codice").value = "";
     $("p-globe-enabled").checked = false;
+    if ($("p-all-photos-enabled")) $("p-all-photos-enabled").checked = false;
     $("p-lat").value = "";
     $("p-lng").value = "";
 
@@ -763,6 +1072,9 @@
     syncColorSwatches("p-color-grid", "p-color-label", state.color);
     syncSmartTextColorUI(state.color, "");
     syncEditingContextUI();
+    renderSpecPresetsUI();
+    renderSpecRowsUI();
+    renderPostModulesUI();
     renderGalleryUI();
     renderDownloadsUI();
     if (AdminMedia) {
@@ -797,17 +1109,10 @@
         : "";
     }
 
-    $("p-luogo").value = item.luogo || "";
-    $("p-strumenti").value = item.strumenti || "";
-    $("p-committente").value = item.committente || "";
-    $("p-collaboratori").value = item.collaboratori || "";
-    $("p-attrezzatura").value = item.attrezzatura || (tax.catKey === "viaggi" ? (item.strumenti || "") : "");
-    $("p-durata").value = item.durata || "";
-    $("p-materiali").value = item.materiali || "";
-    $("p-macchine").value = item.macchine || "";
-    $("p-stack").value = item.stack || (tax.catKey === "coding" ? (item.strumenti || "") : "");
-    $("p-piattaforma").value = item.piattaforma || "";
-    $("p-repo-url").value = item.repoUrl || "";
+    state.specRows = Core.extractSpecRowsFromItem(item);
+    const extractedMods = Core.extractModulesFromItem(item);
+    state.activeModules = extractedMods.activeModules;
+    state.moduleOrder = extractedMods.moduleOrder;
 
     setLayoutChoice(item.layout || "hero", false);
     $("p-contrasto").value = item.contrastoFoto || "light";
@@ -881,12 +1186,23 @@
       needsUpload: false
     }));
 
-    const existingPin = state.viaggiPins.find(p => (p.linkArchivio || "").includes(item.id));
-    $("p-lat").value = existingPin ? String(existingPin.lat) : "";
-    $("p-lng").value = existingPin ? String(existingPin.lng) : "";
-    $("p-globe-enabled").checked = Boolean(existingPin || tax.catKey === "viaggi");
+    const existingPin = state.viaggiPins.find(p => p.postId === item.id || (p.linkArchivio || "").includes(item.id));
+    const initLat = Number.isFinite(Number(item.lat)) ? item.lat : (existingPin ? existingPin.lat : "");
+    const initLng = Number.isFinite(Number(item.lng)) ? item.lng : (existingPin ? existingPin.lng : "");
+    $("p-lat").value = initLat !== "" ? String(initLat) : "";
+    $("p-lng").value = initLng !== "" ? String(initLng) : "";
+    const inMapFlag = typeof item.inMappa === "boolean"
+      ? item.inMappa
+      : Boolean(existingPin || tax.catKey === "viaggi");
+    $("p-globe-enabled").checked = inMapFlag;
+    if ($("p-all-photos-enabled")) {
+      $("p-all-photos-enabled").checked = Core.isItemInAllPhotos(item);
+    }
 
     syncEditingContextUI(item.titolo);
+    renderSpecPresetsUI();
+    renderSpecRowsUI();
+    renderPostModulesUI();
     renderGalleryUI();
     renderDownloadsUI();
     if (AdminMedia) {
@@ -995,51 +1311,49 @@
       const newKeysSet = new Set(Core.extractR2KeysFromObject(postObj));
       const deleteKeys = oldKeys.filter(k => !newKeysSet.has(k));
 
-      // Aggiorna i pin Mappamondo prima del salvataggio atomico unico
+      // Aggiorna il pin Mappamondo (1 pin per post; i GPS delle singole foto restano in postObj.galleria)
       const linkArchivio = `#item/${postId}`;
-      state.viaggiPins = state.viaggiPins.filter(p => !(p.linkArchivio || "").includes(postId));
+      state.viaggiPins = state.viaggiPins.filter(p => !(p.postId === postId || (p.linkArchivio || "").includes(postId)));
 
-      if ($("p-globe-enabled").checked && !postObj.bozza) {
-        const fallbackLat = parseFloat($("p-lat").value.replace(",", "."));
-        const fallbackLng = parseFloat($("p-lng").value.replace(",", "."));
+      const rawLat = parseFloat(($("p-lat").value || "").replace(",", "."));
+      const rawLng = parseFloat(($("p-lng").value || "").replace(",", "."));
+      let postLat = Number.isFinite(rawLat) ? Number(rawLat.toFixed(5)) : null;
+      let postLng = Number.isFinite(rawLng) ? Number(rawLng.toFixed(5)) : null;
 
-        const newPins = [];
-        state.gallery.forEach((g) => {
-          if (g.tipo === "video") return;
-          const lat = Number.isFinite(g.lat) ? g.lat : fallbackLat;
-          const lng = Number.isFinite(g.lng) ? g.lng : fallbackLng;
-          if (Number.isFinite(lat) && Number.isFinite(lng)) {
-            newPins.push({
-              viaggio: postObj.titolo,
-              citta: postObj.luogo || postObj.titolo,
-              caption: g.caption || postObj.sottotitolo || "",
-              data: postObj.data,
-              lat: Number(lat.toFixed(5)),
-              lng: Number(lng.toFixed(5)),
-              colore: postObj.colore,
-              img: g.url,
-              linkArchivio
-            });
-          }
+      // Se l'utente ha attivato Mappa senza inserire lat/lng ma ci sono foto con GPS, usa la media delle foto
+      if (postObj.inMappa && (postLat === null || postLng === null)) {
+        const gpsPhotos = (postObj.galleria || []).filter(g => Number.isFinite(Number(g.lat)) && Number.isFinite(Number(g.lng)));
+        if (gpsPhotos.length) {
+          postLat = Number((gpsPhotos.reduce((s, g) => s + Number(g.lat), 0) / gpsPhotos.length).toFixed(5));
+          postLng = Number((gpsPhotos.reduce((s, g) => s + Number(g.lng), 0) / gpsPhotos.length).toFixed(5));
+        }
+      }
+
+      if (postLat !== null && postLng !== null) {
+        postObj.lat = postLat;
+        postObj.lng = postLng;
+      } else {
+        delete postObj.lat;
+        delete postObj.lng;
+      }
+
+      if (postObj.inMappa && !postObj.bozza && postLat !== null && postLng !== null) {
+        const firstPhoto = (postObj.galleria || []).find(g => g && g.tipo !== "video" && g.url);
+        const thumbImg = (postObj.copertina && postObj.copertinaTipo !== "video")
+          ? postObj.copertina
+          : (firstPhoto ? firstPhoto.url : "");
+        state.viaggiPins.unshift({
+          postId,
+          viaggio: postObj.titolo,
+          citta: postObj.luogo || postObj.titolo,
+          caption: postObj.sottotitolo || postObj.abstract || "",
+          data: postObj.data,
+          lat: postLat,
+          lng: postLng,
+          colore: postObj.colore,
+          img: thumbImg,
+          linkArchivio
         });
-
-        if (!newPins.length && Number.isFinite(fallbackLat) && Number.isFinite(fallbackLng)) {
-          newPins.push({
-            viaggio: postObj.titolo,
-            citta: postObj.luogo || postObj.titolo,
-            caption: postObj.abstract || postObj.sottotitolo || "",
-            data: postObj.data,
-            lat: Number(fallbackLat.toFixed(5)),
-            lng: Number(fallbackLng.toFixed(5)),
-            colore: postObj.colore,
-            img: postObj.copertinaTipo === "video" ? "" : (postObj.copertina || ""),
-            linkArchivio
-          });
-        }
-
-        if (newPins.length) {
-          state.viaggiPins.unshift(...newPins);
-        }
       }
 
       btn.textContent = "Pubblicazione...";
@@ -1090,6 +1404,12 @@
   }
 
   /* ================= 5. TAB 2: I MIEI POST ================= */
+  function getPostR2Weight(item) {
+    const bp = state.r2Breakdown && state.r2Breakdown.byPost;
+    if (bp && item && bp[item.id]) return bp[item.id];
+    return null;
+  }
+
   function renderPostsList() {
     const countStr = String(state.archivio.length);
     $("count-posts").textContent = countStr;
@@ -1097,8 +1417,9 @@
 
     const q = ($("posts-search").value || "").trim().toLowerCase();
     const status = $("posts-filter-status").value;
+    const sortMode = ($("posts-sort-select") && $("posts-sort-select").value) || "order";
 
-    const list = state.archivio.filter(item => {
+    let list = state.archivio.filter(item => {
       if (status === "published" && item.bozza) return false;
       if (status === "draft" && !item.bozza) return false;
       if (q) {
@@ -1109,11 +1430,21 @@
       return true;
     });
 
+    if (sortMode === "weight-desc") {
+      list = list.slice().sort((a, b) => {
+        const wa = getPostR2Weight(a)?.bytes || 0;
+        const wb = getPostR2Weight(b)?.bytes || 0;
+        return wb - wa;
+      });
+    }
+
     const container = $("posts-list");
     if (!list.length) {
       container.innerHTML = `<div class="adm-card" style="text-align:center;color:var(--muted);">Nessun post trovato.</div>`;
       return;
     }
+
+    const disableReorder = sortMode === "weight-desc";
 
     container.innerHTML = list.map(item => {
       const colObj = Core.KANAL_COLORS.find(c => c.id === item.colore) || Core.KANAL_COLORS[11];
@@ -1122,6 +1453,11 @@
       const statoNorm = Core.normalizeStato(item.stato);
       const metaParts = [item.data, tax.categoria, tax.sottotipo, item.tema].filter(Boolean);
       if (statoNorm !== "Completato") metaParts.push(statoNorm);
+      const wInfo = getPostR2Weight(item);
+      const isHeavyPost = wInfo && wInfo.bytes >= 25 * 1024 * 1024;
+      const weightPill = wInfo
+        ? `<span class="post-weight-pill ${isHeavyPost ? "is-heavy" : ""}" title="${wInfo.count} file su Cloudflare R2">${esc(Core.formatBytes(wInfo.bytes || 0))}</span>`
+        : "";
 
       return `
         <div class="post-row">
@@ -1131,14 +1467,15 @@
             <div class="post-row-title">
               <span>${esc(item.titolo)}</span>
               ${item.bozza ? `<span class="draft-tag">Bozza</span>` : `<span class="post-badge-pub">Pubblicato</span>`}
+              ${weightPill}
             </div>
             <div class="post-row-meta">
               ${metaParts.map(esc).join(" · ")}
             </div>
           </div>
           <div class="post-row-actions">
-            <button type="button" class="adm-btn is-sm" data-move-up="${realIdx}" ${realIdx === 0 ? "disabled" : ""} title="Sposta su">↑</button>
-            <button type="button" class="adm-btn is-sm" data-move-dn="${realIdx}" ${realIdx === state.archivio.length - 1 ? "disabled" : ""} title="Sposta giù">↓</button>
+            <button type="button" class="adm-btn is-sm" data-move-up="${realIdx}" ${disableReorder || realIdx === 0 ? "disabled" : ""} title="${disableReorder ? "Torna a Ordine Archivio per spostare" : "Sposta su"}">↑</button>
+            <button type="button" class="adm-btn is-sm" data-move-dn="${realIdx}" ${disableReorder || realIdx === state.archivio.length - 1 ? "disabled" : ""} title="${disableReorder ? "Torna a Ordine Archivio per spostare" : "Sposta giù"}">↓</button>
             <button type="button" class="adm-btn is-sm" data-edit-post="${item.id}">Modifica</button>
             <button type="button" class="adm-btn is-sm is-danger" data-del-post="${item.id}">Elimina</button>
           </div>
@@ -1571,45 +1908,145 @@
     }
   }
 
-  /* ================= 8. TAB 5: PIN MAPPAMONDO ================= */
+  /* ================= 8. TAB 5: PIN MAPPAMONDO (CONTEGGIO REALE POST/LUOGHI + PIN MANUALI) ================= */
+  function bindManualPinFormOnce() {
+    const saveBtn = $("btn-mpin-save");
+    const geoBtn = $("btn-mpin-geocode");
+    if (geoBtn && !geoBtn.dataset.bound) {
+      geoBtn.dataset.bound = "1";
+      geoBtn.addEventListener("click", async () => {
+        const place = ($("mpin-title")?.value || "").trim();
+        if (!place) { showToast("Inserisci prima un titolo o luogo", "error"); return; }
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(place)}`);
+          const data = await res.json();
+          if (!data.length) throw new Error("Luogo non trovato");
+          $("mpin-lat").value = Number(data[0].lat).toFixed(5);
+          $("mpin-lng").value = Number(data[0].lon).toFixed(5);
+          showToast(`Coordinate trovate per ${place}`, "ok");
+        } catch (err) {
+          showToast(err.message || "Errore geocoding", "error");
+        }
+      });
+    }
+    if (saveBtn && !saveBtn.dataset.bound) {
+      saveBtn.dataset.bound = "1";
+      saveBtn.addEventListener("click", async () => {
+        const title = ($("mpin-title")?.value || "").trim();
+        const lat = parseFloat(($("mpin-lat")?.value || "").replace(",", "."));
+        const lng = parseFloat(($("mpin-lng")?.value || "").replace(",", "."));
+        if (!title || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+          showToast("Inserisci titolo, latitudine e longitudine validi", "error");
+          return;
+        }
+        const newPin = {
+          manual: true,
+          viaggio: title,
+          citta: title,
+          data: ($("mpin-date")?.value || "").trim(),
+          caption: ($("mpin-note")?.value || "").trim(),
+          img: ($("mpin-img")?.value || "").trim(),
+          lat: Number(lat.toFixed(5)),
+          lng: Number(lng.toFixed(5)),
+          colore: "grigio",
+          linkArchivio: ""
+        };
+        const prevPins = state.viaggiPins.slice();
+        state.viaggiPins.unshift(newPin);
+        saveBtn.disabled = true;
+        try {
+          await Core.r2SaveContent({
+            openUrl: `${Core.SITE_PUBLIC_URL}mappamondo.html`,
+            actionMeta: {
+              type: "pins",
+              label: `Nuovo pin manuale: ${title}`,
+              detail: `${Core.getRealMappedPlaces().length} luoghi sulla mappa`,
+              stepLabel: "Salvataggio pin Mappamondo 3D..."
+            }
+          });
+          ["mpin-title", "mpin-date", "mpin-lat", "mpin-lng", "mpin-note", "mpin-img"].forEach(id => {
+            if ($(id)) $(id).value = "";
+          });
+          if ($("fold-manual-pin")) $("fold-manual-pin").open = false;
+          renderPinsList();
+          showToast(`Pin "${title}" aggiunto al Mappamondo 3D`, "ok");
+        } catch (err) {
+          state.viaggiPins = prevPins;
+          showToast(err.message || "Errore salvataggio pin", "error");
+        } finally {
+          saveBtn.disabled = false;
+        }
+      });
+    }
+  }
+
   function renderPinsList() {
-    const countStr = String(state.viaggiPins.length);
+    bindManualPinFormOnce();
+    const places = Core.getRealMappedPlaces ? Core.getRealMappedPlaces() : [];
+    const countStr = String(places.length);
     $("count-pins").textContent = countStr;
     if ($("m-count-pins")) $("m-count-pins").textContent = countStr;
 
     const wrap = $("pins-list");
-    if (!state.viaggiPins.length) {
-      wrap.innerHTML = `<div class="adm-card" style="grid-column:1/-1;text-align:center;color:var(--muted);">Nessun luogo salvato sul Mappamondo 3D.</div>`;
+    if (!places.length) {
+      wrap.innerHTML = `<div class="adm-card" style="grid-column:1/-1;text-align:center;color:var(--muted);">Nessun luogo attivo sul Mappamondo 3D. Attiva il flag Mappa in qualsiasi post oppure aggiungi un pin manuale sopra.</div>`;
       return;
     }
 
-    wrap.innerHTML = state.viaggiPins.map((p, idx) => `
+    wrap.innerHTML = places.map((pl, idx) => `
       <div class="pin-card">
-        ${p.img
-          ? `<img src="${esc(p.img)}" alt="">`
+        ${pl.img
+          ? `<img src="${esc(pl.img)}" alt="">`
           : `<div class="pin-card-placeholder"><span>◎</span><span>Senza copertina</span></div>`}
         <div class="pin-card-body">
           <div style="display:flex;justify-content:space-between;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--muted);">
-            <span>${esc(p.data || "")}</span>
-            <span>${Number(p.lat).toFixed(2)}°, ${Number(p.lng).toFixed(2)}°</span>
+            <span>${esc(pl.data || (pl.kind === "manual" ? "Manuale" : ""))}</span>
+            <span>${Number(pl.lat).toFixed(2)}°, ${Number(pl.lng).toFixed(2)}°</span>
           </div>
-          <strong style="font-size:0.95rem;">${esc(p.viaggio || p.citta)}</strong>
-          <div style="font-size:0.78rem;color:#444;">${esc(p.caption || p.citta || "")}</div>
-          <button type="button" class="adm-btn is-sm is-danger" style="margin-top:6px;" data-del-pin="${idx}">Rimuovi luogo</button>
+          <strong style="font-size:0.95rem;">${esc(pl.title)}</strong>
+          <div style="font-size:0.75rem;color:#555;">
+            ${pl.kind === "post"
+              ? `Post collegato · ${pl.photosCount} foto (${pl.gpsCount} con GPS)`
+              : `Pin manuale libero${pl.caption ? ` · ${esc(pl.caption)}` : ""}`}
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+            ${pl.kind === "post"
+              ? `<button type="button" class="adm-btn is-sm" data-edit-pin-post="${esc(pl.postId)}">Modifica post</button>`
+              : ""}
+            <button type="button" class="adm-btn is-sm is-danger" data-del-place="${idx}">Rimuovi dalla mappa</button>
+          </div>
         </div>
       </div>
     `).join("");
 
-    wrap.querySelectorAll("[data-del-pin]").forEach(btn => {
+    wrap.querySelectorAll("[data-edit-pin-post]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const pid = btn.dataset.editPinPost;
+        const post = state.archivio.find(x => x.id === pid);
+        if (post) loadPostIntoEditor(post);
+      });
+    });
+
+    wrap.querySelectorAll("[data-del-place]").forEach(btn => {
       btn.addEventListener("click", async () => {
-        const i = Number(btn.dataset.delPin);
-        if (!confirm("Rimuovere questo luogo dal Mappamondo 3D?")) return;
+        const pl = places[Number(btn.dataset.delPlace)];
+        if (!pl) return;
+        const msg = pl.kind === "post"
+          ? `Rimuovere "${pl.title}" dal Mappamondo 3D? (Il post resta intatto nell'Archivio)`
+          : `Eliminare definitivamente il pin manuale "${pl.title}"?`;
+        if (!confirm(msg)) return;
         const prevPins = state.viaggiPins.slice();
-        const removedLabel = state.viaggiPins[i]?.viaggio || state.viaggiPins[i]?.citta || "Pin";
-        state.viaggiPins.splice(i, 1);
+        const prevArch = JSON.parse(JSON.stringify(state.archivio));
+        if (pl.kind === "post") {
+          const post = state.archivio.find(x => x.id === pl.postId);
+          if (post) post.inMappa = false;
+          state.viaggiPins = state.viaggiPins.filter(p => !(p.postId === pl.postId || (p.linkArchivio || "").includes(pl.postId)));
+        } else if (Number.isInteger(pl.rawIdx)) {
+          state.viaggiPins.splice(pl.rawIdx, 1);
+        }
         Core.startOperation({
-          title: `Rimozione luogo "${removedLabel}"...`,
-          detail: "Aggiornamento coordinate Mappamondo 3D",
+          title: `Rimozione luogo "${pl.title}"...`,
+          detail: "Aggiornamento Mappamondo 3D",
           percent: 35,
           step: 3,
           openUrl: `${Core.SITE_PUBLIC_URL}mappamondo.html`
@@ -1619,8 +2056,8 @@
             openUrl: `${Core.SITE_PUBLIC_URL}mappamondo.html`,
             actionMeta: {
               type: "pins",
-              label: `Rimosso pin Mappamondo: ${removedLabel}`,
-              detail: `${state.viaggiPins.length} pin attivi`,
+              label: `Rimosso dalla mappa: ${pl.title}`,
+              detail: `${Core.getRealMappedPlaces().length} luoghi attivi`,
               stepLabel: "Salvataggio Mappamondo 3D..."
             }
           });
@@ -1628,12 +2065,13 @@
           showToast("Luogo rimosso dal Mappamondo 3D · Online!", "ok");
           if (Notify) {
             Notify.notifyLiveSuccess({
-              label: "Aggiornamento Pin Mappamondo",
+              label: "Aggiornamento Mappamondo 3D",
               openUrl: `${Core.SITE_PUBLIC_URL}mappamondo.html`
             });
           }
         } catch (err) {
           state.viaggiPins = prevPins;
+          state.archivio = prevArch;
           if (Notify && Notify.playNotificationSound) Notify.playNotificationSound("error");
           showToast(err.message, "error");
         }
@@ -1778,18 +2216,63 @@
       const catKey = Core.normalizeCatKey(e.target.value) || fallbackKey;
       populateSubtypesSelect(catKey);
       state.mode = catKey;
-      $("mode-grid").querySelectorAll(".mode-btn").forEach(b => {
-        b.classList.toggle("is-active", b.dataset.mode === state.mode);
-      });
       if (!state.isEditingExisting) {
-        $("p-globe-enabled").checked = catKey === "viaggi";
+        if ($("p-globe-enabled")) $("p-globe-enabled").checked = catKey === "viaggi";
+        if ($("p-all-photos-enabled")) $("p-all-photos-enabled").checked = catKey === "viaggi";
       }
       Preview.updateConditionalPanels();
       Preview.renderPostPreview(true);
     });
 
     $("p-sottotipo").addEventListener("change", () => Preview.renderPostPreview(true));
-    $("p-globe-enabled").addEventListener("change", () => Preview.updateConditionalPanels());
+    $("p-globe-enabled").addEventListener("change", () => {
+      setDirty("editor", true);
+      Preview.updateConditionalPanels();
+    });
+    if ($("p-all-photos-enabled")) {
+      $("p-all-photos-enabled").addEventListener("change", () => setDirty("editor", true));
+    }
+
+    if ($("btn-add-spec-row")) {
+      $("btn-add-spec-row").addEventListener("click", () => {
+        state.specRows.push({ label: "", value: "" });
+        setDirty("editor", true);
+        renderSpecRowsUI();
+        const inputs = document.querySelectorAll("#spec-rows-list [data-spec-label]");
+        if (inputs.length) inputs[inputs.length - 1].focus();
+      });
+    }
+
+    if ($("btn-save-spec-preset")) {
+      $("btn-save-spec-preset").addEventListener("click", () => {
+        const fields = (state.specRows || []).map(r => String(r.label || "").trim()).filter(Boolean);
+        if (!fields.length) {
+          showToast("Inserisci almeno una riga con etichetta prima di salvare il preset", "error");
+          return;
+        }
+        const name = window.prompt("Nome del nuovo preset scheda tecnica (es. Fotografia, Ricerca):", "");
+        if (!name || !name.trim()) return;
+        const cleanName = name.trim();
+        const list = Core.getSpecPresets();
+        const idx = list.findIndex(p => p.label.toLowerCase() === cleanName.toLowerCase());
+        const entry = { id: Core.slugify(cleanName) || `preset-${Date.now().toString(36)}`, label: cleanName, fields };
+        if (idx >= 0) list[idx] = entry;
+        else list.push(entry);
+        state.siteConfig.specPresets = list;
+        setDirty("site", true);
+        renderSpecPresetsUI();
+        showToast(`Preset "${cleanName}" salvato`, "ok");
+      });
+    }
+
+    if ($("btn-toggle-spec-presets-mgr")) {
+      $("btn-toggle-spec-presets-mgr").addEventListener("click", () => {
+        const mgr = $("spec-presets-mgr");
+        if (!mgr) return;
+        mgr.classList.toggle("is-hidden");
+        renderSpecPresetsUI();
+      });
+    }
 
     ["p-altezza", "p-scala", "p-dim-cover"].forEach(id => {
       $(id).addEventListener("input", () => Preview.patchPostSliderVars());
@@ -1810,9 +2293,6 @@
 
     const postLiveIds = [
       "p-titolo", "p-no-translate", "p-sottotitolo", "p-anno", "p-stato", "p-tema", "p-valutazione",
-      "p-luogo", "p-strumenti", "p-committente", "p-collaboratori",
-      "p-attrezzatura", "p-durata", "p-materiali", "p-macchine",
-      "p-stack", "p-piattaforma", "p-repo-url",
       "p-contrasto", "p-font", "p-anim", "p-anim-mode", "p-anim-detail",
       "p-ratio", "p-cover-caption"
     ];
@@ -1971,7 +2451,7 @@
 
     // Geocoding
     $("btn-geocode").addEventListener("click", async () => {
-      const place = $("p-luogo").value.trim() || $("p-titolo").value.trim();
+      const place = getLuogoFromSpecRows() || $("p-titolo").value.trim();
       if (!place) { showToast("Scrivi prima un luogo", "error"); return; }
       try {
         const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(place)}`);
@@ -2015,6 +2495,7 @@
     });
     $("posts-search").addEventListener("input", renderPostsList);
     $("posts-filter-status").addEventListener("change", renderPostsList);
+    if ($("posts-sort-select")) $("posts-sort-select").addEventListener("change", renderPostsList);
 
     // Modal Connessione Cloudflare R2 & Spazio Archiviazione
     const openCloudModal = () => {
@@ -2108,6 +2589,22 @@
   }
 
   /* ================= 10. AVVIO ================= */
+  window.AdminUI = {
+    switchTab,
+    switchSiteSubtab,
+    renderPostsList,
+    openHeaviestPosts() {
+      switchTab("posts");
+      const sel = $("posts-sort-select");
+      if (sel) sel.value = "weight-desc";
+      renderPostsList();
+    },
+    openCantiereSettings() {
+      switchTab("site");
+      switchSiteSubtab("cantiere");
+    }
+  };
+
   buildSelectsAndSwatches();
   Editor.init(() => {
     setDirty("editor", true);

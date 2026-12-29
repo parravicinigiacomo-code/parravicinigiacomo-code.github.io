@@ -526,70 +526,61 @@
     document.body.style.overflow = "";
   }
 
-  /* ================= 5. SEZIONE BOOK SFOGLIABILE CON PDF.JS (FORMATI MISTI) ================= */
+  /* ================= 5. VISUALIZZATORE PDF MONOCROMATICO (CARD EDITORIALE + FULLSCREEN SCROLL) ================= */
+  function cleanPdfTitle(raw, fallbackIdx = 0) {
+    let s = String(raw || "").trim();
+    if (!s) return `Documento ${fallbackIdx + 1}`;
+    s = s
+      .replace(/\.pdf$/i, "")
+      .replace(/[\s_-]*(compresso|compressed|compress|web|lowres|low|ridotto|ottimizzato|light|small|final|definitivo|v\d+)$/gi, "")
+      .replace(/[_]+/g, " ")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+    return s || `Documento ${fallbackIdx + 1}`;
+  }
+
   function buildBooksHTML(books, isPreview = false) {
     if (!Array.isArray(books) || !books.length) return "";
     return `
       <section class="section-divider">
         <div class="section-head-row">
-          <h3 class="section-heading">Book &amp; Dossier (${books.length})</h3>
+          <h3 class="section-heading">Documenti &amp; Book (${books.length})</h3>
         </div>
-        <div class="books-stack">
+        <div class="pdf-cards-grid">
           ${books.map((b, idx) => {
             const src = b.url || b.src || "";
             if (!src) return "";
-            const title = b.titolo || `Book ${idx + 1}`;
+            const title = cleanPdfTitle(b.titolo, idx);
             if (isPreview) {
               return `
-                <div class="book-reader">
-                  <div class="book-topbar">
-                    <div class="book-head-left">
-                      <span class="book-pill">BOOK PDF</span>
-                      <span class="book-title">${esc(title)}</span>
-                    </div>
-                    <span class="book-page-format">Lettore pdf.js interattivo</span>
+                <article class="pdf-ed-card is-preview">
+                  <div class="pdf-ed-cover">
+                    <div class="pdf-ed-cover-placeholder notranslate">PAG. 1 · ANTEPRIMA PDF</div>
                   </div>
-                  <div class="book-stage" style="height:220px;">
-                    <div style="text-align:center;color:#d0d0d0;font-family:'IBM Plex Mono',monospace;font-size:0.8rem;">
-                      📖 ${esc(title)}<br>
-                      <span style="font-size:0.72rem;color:#999;">${esc(src)}</span>
-                    </div>
+                  <div class="pdf-ed-info">
+                    <div class="pdf-ed-meta notranslate">PDF · Lettura a schermo intero</div>
+                    <h4 class="pdf-ed-title">${esc(title)}</h4>
+                    <span class="pdf-ed-cta">Apri a schermo intero ⤢</span>
                   </div>
-                </div>
+                </article>
               `;
             }
             return `
-              <div class="book-reader" data-book-reader data-book-src="${esc(src)}" tabindex="0">
-                <div class="book-topbar">
-                  <div class="book-head-left">
-                    <span class="book-pill notranslate">BOOK</span>
-                    <span class="book-title">${esc(title)}</span>
-                    <span class="book-page-format notranslate" data-book-format></span>
-                  </div>
-                  <div class="book-head-actions">
-                    <button type="button" class="book-ctrl-btn" data-book-zoom title="Zoom per tavole/formati larghi">Zoom 1.6×</button>
-                    <button type="button" class="book-ctrl-btn" data-book-fs title="Schermo intero">⤢ Schermo intero</button>
-                    <a class="book-ctrl-btn" href="${esc(src)}" target="_blank" rel="noopener" title="Apri o scarica PDF">PDF ↗</a>
-                  </div>
+              <article class="pdf-ed-card" data-pdf-card data-pdf-src="${esc(src)}" data-pdf-title="${esc(title)}" tabindex="0" role="button" aria-label="Apri ${esc(title)} a schermo intero">
+                <div class="pdf-ed-cover">
+                  <canvas class="pdf-ed-cover-canvas" data-pdf-cover-canvas></canvas>
+                  <div class="pdf-ed-cover-loading notranslate" data-pdf-cover-status>Caricamento copertina...</div>
                 </div>
-                <div class="book-stage" data-book-stage>
-                  <button type="button" class="book-side-arrow book-prev" data-book-prev aria-label="Pagina precedente" disabled>←</button>
-                  <div class="book-canvas-wrap">
-                    <canvas class="book-canvas" data-book-canvas></canvas>
+                <div class="pdf-ed-info">
+                  <div class="pdf-ed-meta notranslate">
+                    <span>PDF</span>
+                    <span aria-hidden="true">·</span>
+                    <span data-pdf-card-pages>Caricamento...</span>
                   </div>
-                  <button type="button" class="book-side-arrow book-next" data-book-next aria-label="Pagina successiva" disabled>→</button>
-                  <div class="book-status-overlay" data-book-status>
-                    <span>Caricamento Book PDF...</span>
-                  </div>
+                  <h4 class="pdf-ed-title">${esc(title)}</h4>
+                  <button type="button" class="pdf-ed-cta" data-pdf-open-btn>Apri a schermo intero ⤢</button>
                 </div>
-                <div class="book-footer">
-                  <input type="range" class="book-scrubber" data-book-scrubber min="1" max="1" value="1" disabled aria-label="Seleziona pagina">
-                  <div class="book-page-jump notranslate">
-                    <input type="number" class="book-page-input" data-book-input min="1" max="1" value="1" aria-label="Numero pagina">
-                    <span>/ <strong data-book-total>-</strong></span>
-                  </div>
-                </div>
-              </div>
+              </article>
             `;
           }).join("")}
         </div>
@@ -597,261 +588,452 @@
     `;
   }
 
-  function describePageFormat(wPts, hPts) {
-    // 1 pt = 0.352778 mm
-    const mmW = Math.round(wPts * 0.352778);
-    const mmH = Math.round(hPts * 0.352778);
-    const ratio = wPts / Math.max(1, hPts);
-    const near = (a, b, tol = 14) => Math.abs(a - b) <= tol;
-    let std = "";
-    if ((near(mmW, 297) && near(mmH, 210)) || (near(mmW, 210) && near(mmH, 297))) std = "A4";
-    else if ((near(mmW, 420) && near(mmH, 297)) || (near(mmW, 297) && near(mmH, 420))) std = "A3";
-    else if ((near(mmW, 594) && near(mmH, 420)) || (near(mmW, 420) && near(mmH, 594))) std = "A2";
-    else if (ratio > 1.85) std = "Panoramico";
-    else std = `${mmW}×${mmH}mm`;
-    return `${std} · ${mmW >= mmH ? "Orizz." : "Vert."}`;
+  /* ---- Fullscreen PDF Reader singleton (scroll verticale continuo + gesture + History API) ---- */
+  let pdfModalEl = null;
+  let pdfScrollEl = null;
+  let pdfContentEl = null;
+  let pdfTitleEl = null;
+  let pdfPageBadgeEl = null;
+  let pdfZoomReadoutEl = null;
+  let pdfHintEl = null;
+  let pdfTotalPages = 0;
+  let pdfZoom = 1;
+  let pdfPanX = 0;
+  let pdfPanY = 0;
+  let pdfHistoryPushed = false;
+  let pdfObserver = null;
+  let pdfHintTimer = 0;
+  let pdfRenderToken = 0;
+  const pdfDocCache = new Map();
+
+  function getCachedPdfDoc(src) {
+    if (pdfDocCache.has(src)) return pdfDocCache.get(src);
+    const p = loadPdfJs().then(lib => lib.getDocument({
+      url: src,
+      disableAutoFetch: true,
+      disableStream: false
+    }).promise).catch(err => {
+      pdfDocCache.delete(src);
+      throw err;
+    });
+    pdfDocCache.set(src, p);
+    return p;
   }
 
-  function initSingleBook(readerEl) {
-    const src = readerEl.dataset.bookSrc;
+  function applyPdfTransform(animate) {
+    if (!pdfContentEl) return;
+    pdfContentEl.style.transition = animate ? "transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)" : "none";
+    if (pdfZoom <= 1.02) {
+      pdfZoom = 1;
+      pdfPanX = 0;
+      pdfPanY = 0;
+      pdfContentEl.style.transform = "";
+      if (pdfScrollEl) pdfScrollEl.classList.remove("is-zoomed");
+    } else {
+      pdfContentEl.style.transform = `translate3d(${pdfPanX.toFixed(1)}px, ${pdfPanY.toFixed(1)}px, 0) scale(${pdfZoom.toFixed(3)})`;
+      if (pdfScrollEl) pdfScrollEl.classList.add("is-zoomed");
+    }
+    if (pdfZoomReadoutEl) pdfZoomReadoutEl.textContent = `${Math.round(pdfZoom * 100)}%`;
+  }
+
+  function clampPdfPan() {
+    if (!pdfScrollEl || !pdfContentEl || pdfZoom <= 1.02) {
+      pdfPanX = 0;
+      pdfPanY = 0;
+      return;
+    }
+    const vw = pdfScrollEl.clientWidth || window.innerWidth;
+    const vh = pdfScrollEl.clientHeight || window.innerHeight;
+    const maxX = Math.max(0, (vw * (pdfZoom - 1)) / 2 + 24);
+    const maxY = Math.max(0, (pdfContentEl.scrollHeight * (pdfZoom - 1)) / 2 + vh * 0.35);
+    pdfPanX = Math.max(-maxX, Math.min(maxX, pdfPanX));
+    pdfPanY = Math.max(-maxY, Math.min(maxY, pdfPanY));
+  }
+
+  function closePdfReaderUI() {
+    clearTimeout(pdfHintTimer);
+    if (pdfObserver) {
+      pdfObserver.disconnect();
+      pdfObserver = null;
+    }
+    pdfRenderToken++;
+    pdfZoom = 1;
+    pdfPanX = 0;
+    pdfPanY = 0;
+    pdfHistoryPushed = false;
+    if (pdfModalEl) pdfModalEl.classList.remove("is-open", "is-hud-hidden");
+    if (pdfContentEl) {
+      pdfContentEl.innerHTML = "";
+      pdfContentEl.style.transform = "";
+    }
+    document.body.style.overflow = "";
+  }
+
+  function requestClosePdfReader() {
+    if (!pdfModalEl || !pdfModalEl.classList.contains("is-open")) return;
+    if (pdfHistoryPushed && history.state && history.state.giparcPdfReader) {
+      history.back();
+    } else {
+      closePdfReaderUI();
+    }
+  }
+
+  function ensurePdfModal() {
+    if (pdfModalEl && document.body.contains(pdfModalEl)) return pdfModalEl;
+    pdfModalEl = document.createElement("div");
+    pdfModalEl.className = "pdf-fs-modal";
+    pdfModalEl.id = "giparc-pdf-fs-modal";
+    pdfModalEl.setAttribute("role", "dialog");
+    pdfModalEl.setAttribute("aria-modal", "true");
+    pdfModalEl.setAttribute("aria-label", "Lettore documento PDF");
+    pdfModalEl.innerHTML = `
+      <header class="pdf-fs-bar">
+        <div class="pdf-fs-title" id="pdf-fs-title">Documento</div>
+        <div class="pdf-fs-controls">
+          <div class="pdf-fs-zoom-group">
+            <button type="button" class="pdf-fs-btn" id="pdf-fs-zout" aria-label="Riduci zoom">-</button>
+            <span class="pdf-fs-zoom-val notranslate" id="pdf-fs-zval">100%</span>
+            <button type="button" class="pdf-fs-btn" id="pdf-fs-zin" aria-label="Aumenta zoom">+</button>
+          </div>
+          <button type="button" class="pdf-fs-close" id="pdf-fs-close" aria-label="Chiudi lettore">×</button>
+        </div>
+      </header>
+      <div class="pdf-fs-scroll" id="pdf-fs-scroll">
+        <div class="pdf-fs-pages" id="pdf-fs-pages"></div>
+      </div>
+      <div class="pdf-fs-hint notranslate" id="pdf-fs-hint">Scorri per leggere</div>
+      <div class="pdf-fs-page-pill notranslate" id="pdf-fs-page-pill">1 / 1</div>
+    `;
+    document.body.appendChild(pdfModalEl);
+
+    pdfScrollEl = pdfModalEl.querySelector("#pdf-fs-scroll");
+    pdfContentEl = pdfModalEl.querySelector("#pdf-fs-pages");
+    pdfTitleEl = pdfModalEl.querySelector("#pdf-fs-title");
+    pdfPageBadgeEl = pdfModalEl.querySelector("#pdf-fs-page-pill");
+    pdfZoomReadoutEl = pdfModalEl.querySelector("#pdf-fs-zval");
+    pdfHintEl = pdfModalEl.querySelector("#pdf-fs-hint");
+
+    pdfModalEl.querySelector("#pdf-fs-close").addEventListener("click", requestClosePdfReader);
+    pdfModalEl.querySelector("#pdf-fs-zin").addEventListener("click", () => {
+      pdfZoom = Math.min(3.0, Math.round((pdfZoom + 0.25) * 100) / 100);
+      clampPdfPan();
+      applyPdfTransform(true);
+    });
+    pdfModalEl.querySelector("#pdf-fs-zout").addEventListener("click", () => {
+      pdfZoom = Math.max(1, Math.round((pdfZoom - 0.25) * 100) / 100);
+      clampPdfPan();
+      applyPdfTransform(true);
+    });
+
+    let mode = "none";
+    let startX = 0, startY = 0, startPanX = 0, startPanY = 0;
+    let movedDist = 0;
+    let pinchDist0 = 1, pinchZoom0 = 1;
+    let lastTapTs = 0, lastTapX = 0, lastTapY = 0;
+    let singleTapTimer = 0;
+
+    pdfScrollEl.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) {
+        clearTimeout(singleTapTimer);
+        mode = "pinch";
+        const a = e.touches[0], b = e.touches[1];
+        pinchDist0 = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY) || 1;
+        pinchZoom0 = pdfZoom;
+        e.preventDefault();
+        return;
+      }
+      if (e.touches.length === 1) {
+        const t = e.touches[0];
+        startX = t.clientX;
+        startY = t.clientY;
+        startPanX = pdfPanX;
+        startPanY = pdfPanY;
+        movedDist = 0;
+        mode = pdfZoom > 1.03 ? "pan" : "tap";
+      }
+    }, { passive: false });
+
+    pdfScrollEl.addEventListener("touchmove", (e) => {
+      if (mode === "pinch" && e.touches.length === 2) {
+        e.preventDefault();
+        const a = e.touches[0], b = e.touches[1];
+        const dist = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY) || 1;
+        pdfZoom = Math.max(1, Math.min(3.4, pinchZoom0 * (dist / pinchDist0)));
+        clampPdfPan();
+        applyPdfTransform(false);
+        return;
+      }
+      if (e.touches.length === 1) {
+        const t = e.touches[0];
+        const dx = t.clientX - startX;
+        const dy = t.clientY - startY;
+        movedDist = Math.max(movedDist, Math.hypot(dx, dy));
+        if (mode === "pan" && pdfZoom > 1.03) {
+          e.preventDefault();
+          pdfPanX = startPanX + dx;
+          pdfPanY = startPanY + dy;
+          clampPdfPan();
+          applyPdfTransform(false);
+        }
+      }
+    }, { passive: false });
+
+    pdfScrollEl.addEventListener("touchend", (e) => {
+      if (e.touches.length === 0) {
+        const wasMode = mode;
+        mode = "none";
+        if (pdfZoom <= 1.05 && wasMode === "pinch") {
+          pdfZoom = 1;
+          applyPdfTransform(true);
+          return;
+        }
+        if (movedDist < 10 && e.changedTouches.length === 1) {
+          const t = e.changedTouches[0];
+          const now = Date.now();
+          const dt = now - lastTapTs;
+          const dTap = Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY);
+          if (dt > 40 && dt < 300 && dTap < 34) {
+            clearTimeout(singleTapTimer);
+            lastTapTs = 0;
+            if (pdfZoom > 1.05) {
+              pdfZoom = 1;
+              pdfPanX = 0;
+              pdfPanY = 0;
+            } else {
+              pdfZoom = 2.1;
+              const rect = pdfScrollEl.getBoundingClientRect();
+              pdfPanX = ((rect.left + rect.width / 2) - t.clientX) * 0.75;
+              pdfPanY = 0;
+              clampPdfPan();
+            }
+            applyPdfTransform(true);
+            return;
+          }
+          lastTapTs = now;
+          lastTapX = t.clientX;
+          lastTapY = t.clientY;
+          clearTimeout(singleTapTimer);
+          singleTapTimer = setTimeout(() => {
+            if (pdfModalEl && pdfModalEl.classList.contains("is-open")) {
+              pdfModalEl.classList.toggle("is-hud-hidden");
+            }
+          }, 260);
+        }
+      }
+    }, { passive: true });
+
+    pdfScrollEl.addEventListener("click", (e) => {
+      if ("ontouchstart" in window && window.innerWidth <= 820) return;
+      if (e.target && e.target.closest("button")) return;
+      pdfModalEl.classList.toggle("is-hud-hidden");
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!pdfModalEl || !pdfModalEl.classList.contains("is-open")) return;
+      if (e.key === "Escape") { e.preventDefault(); requestClosePdfReader(); }
+      else if (e.key === "+" || e.key === "=") {
+        pdfZoom = Math.min(3.0, Math.round((pdfZoom + 0.25) * 100) / 100);
+        clampPdfPan();
+        applyPdfTransform(true);
+      } else if (e.key === "-") {
+        pdfZoom = Math.max(1, Math.round((pdfZoom - 0.25) * 100) / 100);
+        clampPdfPan();
+        applyPdfTransform(true);
+      } else if (e.key === "0") {
+        pdfZoom = 1;
+        applyPdfTransform(true);
+      }
+    });
+
+    window.addEventListener("popstate", (e) => {
+      if (pdfModalEl && pdfModalEl.classList.contains("is-open") && !(e.state && e.state.giparcPdfReader)) {
+        closePdfReaderUI();
+      }
+    });
+
+    return pdfModalEl;
+  }
+
+  async function renderPdfPageIntoSlot(pdfDoc, pageNum, slotEl, token) {
+    if (!slotEl || slotEl.dataset.rendered === "1" || slotEl.dataset.rendering === "1") return;
+    slotEl.dataset.rendering = "1";
+    try {
+      const page = await pdfDoc.getPage(pageNum);
+      if (token !== pdfRenderToken || !document.body.contains(slotEl)) return;
+      const baseVp = page.getViewport({ scale: 1 });
+      const maxCssW = Math.min(980, Math.max(280, (pdfScrollEl ? pdfScrollEl.clientWidth : window.innerWidth) - (window.innerWidth <= 640 ? 16 : 48)));
+      const cssScale = maxCssW / baseVp.width;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const renderVp = page.getViewport({ scale: cssScale * dpr });
+
+      const canvas = slotEl.querySelector("canvas");
+      if (!canvas) return;
+      canvas.width = Math.round(renderVp.width);
+      canvas.height = Math.round(renderVp.height);
+      canvas.style.width = `${Math.round(baseVp.width * cssScale)}px`;
+      canvas.style.height = `${Math.round(baseVp.height * cssScale)}px`;
+      slotEl.style.aspectRatio = `${baseVp.width} / ${baseVp.height}`;
+
+      const ctx = canvas.getContext("2d", { alpha: false });
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport: renderVp }).promise;
+      if (token !== pdfRenderToken) return;
+      slotEl.dataset.rendered = "1";
+      slotEl.classList.add("is-ready");
+    } catch (err) {
+      console.warn(`Errore rendering pagina PDF ${pageNum}:`, err);
+    } finally {
+      slotEl.dataset.rendering = "0";
+    }
+  }
+
+  async function openPdfReader(src, title) {
+    if (!src) return;
+    const modal = ensurePdfModal();
+    const myToken = ++pdfRenderToken;
+    pdfZoom = 1;
+    pdfPanX = 0;
+    pdfPanY = 0;
+    applyPdfTransform(false);
+
+    if (pdfTitleEl) pdfTitleEl.textContent = cleanPdfTitle(title, 0);
+    if (pdfPageBadgeEl) pdfPageBadgeEl.textContent = "...";
+    if (pdfContentEl) pdfContentEl.innerHTML = `<div class="pdf-fs-loading">Caricamento documento...</div>`;
+
+    modal.classList.remove("is-hud-hidden");
+    modal.classList.add("is-open");
+    document.body.style.overflow = "hidden";
+    if (pdfScrollEl) pdfScrollEl.scrollTop = 0;
+
+    if (!pdfHistoryPushed) {
+      try {
+        history.pushState({ giparcPdfReader: true }, "", location.href);
+        pdfHistoryPushed = true;
+      } catch (_) {}
+    }
+
+    clearTimeout(pdfHintTimer);
+    if (pdfHintEl) {
+      if (window.innerWidth <= 820) {
+        pdfHintEl.classList.add("is-show");
+        pdfHintTimer = setTimeout(() => {
+          if (pdfHintEl) pdfHintEl.classList.remove("is-show");
+        }, 1850);
+      } else {
+        pdfHintEl.classList.remove("is-show");
+      }
+    }
+
+    try {
+      const doc = await getCachedPdfDoc(src);
+      if (myToken !== pdfRenderToken) return;
+      pdfTotalPages = doc.numPages;
+      if (pdfPageBadgeEl) pdfPageBadgeEl.textContent = `1 / ${pdfTotalPages}`;
+
+      const firstPage = await doc.getPage(1);
+      if (myToken !== pdfRenderToken) return;
+      const firstVp = firstPage.getViewport({ scale: 1 });
+      const defRatio = `${firstVp.width} / ${firstVp.height}`;
+
+      const frag = document.createDocumentFragment();
+      for (let p = 1; p <= pdfTotalPages; p++) {
+        const slot = document.createElement("div");
+        slot.className = "pdf-fs-page-slot";
+        slot.dataset.pageNum = String(p);
+        slot.style.aspectRatio = defRatio;
+        slot.innerHTML = `<canvas></canvas><span class="pdf-fs-page-num notranslate">${p}</span>`;
+        frag.appendChild(slot);
+      }
+      pdfContentEl.innerHTML = "";
+      pdfContentEl.appendChild(frag);
+
+      const allSlots = Array.from(pdfContentEl.querySelectorAll(".pdf-fs-page-slot"));
+      renderPdfPageIntoSlot(doc, 1, allSlots[0], myToken);
+      if (allSlots[1]) renderPdfPageIntoSlot(doc, 2, allSlots[1], myToken);
+
+      if (pdfObserver) pdfObserver.disconnect();
+      if ("IntersectionObserver" in window) {
+        pdfObserver = new IntersectionObserver((entries) => {
+          let bestVis = null;
+          entries.forEach(en => {
+            const pNum = Number(en.target.dataset.pageNum) || 1;
+            if (en.isIntersecting) {
+              renderPdfPageIntoSlot(doc, pNum, en.target, myToken);
+              if (allSlots[pNum]) renderPdfPageIntoSlot(doc, pNum + 1, allSlots[pNum], myToken);
+              if (!bestVis || en.intersectionRatio > bestVis.intersectionRatio) {
+                bestVis = en;
+              }
+            }
+          });
+          if (bestVis && pdfPageBadgeEl) {
+            const cur = Number(bestVis.target.dataset.pageNum) || 1;
+            pdfPageBadgeEl.textContent = `${cur} / ${pdfTotalPages}`;
+          }
+        }, { root: pdfScrollEl, rootMargin: "420px 0px", threshold: [0.05, 0.45] });
+        allSlots.forEach(s => pdfObserver.observe(s));
+      }
+    } catch (err) {
+      console.warn("Errore apertura PDF fullscreen:", err);
+      if (pdfContentEl) {
+        pdfContentEl.innerHTML = `<div class="pdf-fs-loading">Impossibile caricare questo documento PDF.</div>`;
+      }
+    }
+  }
+
+  function initSinglePdfCard(cardEl) {
+    const src = cardEl.dataset.pdfSrc;
+    const title = cardEl.dataset.pdfTitle || "Documento";
     if (!src) return;
 
-    const stageEl = readerEl.querySelector("[data-book-stage]");
-    const canvasEl = readerEl.querySelector("[data-book-canvas]");
-    const statusEl = readerEl.querySelector("[data-book-status]");
-    const formatEl = readerEl.querySelector("[data-book-format]");
-    const prevBtn = readerEl.querySelector("[data-book-prev]");
-    const nextBtn = readerEl.querySelector("[data-book-next]");
-    const zoomBtn = readerEl.querySelector("[data-book-zoom]");
-    const fsBtn = readerEl.querySelector("[data-book-fs]");
-    const scrubber = readerEl.querySelector("[data-book-scrubber]");
-    const pageInput = readerEl.querySelector("[data-book-input]");
-    const totalEl = readerEl.querySelector("[data-book-total]");
+    const canvas = cardEl.querySelector("[data-pdf-cover-canvas]");
+    const statusEl = cardEl.querySelector("[data-pdf-cover-status]");
+    const pagesEl = cardEl.querySelector("[data-pdf-card-pages]");
 
-    let pdfDoc = null;
-    let currentPage = 1;
-    let totalPages = 0;
-    let isZoomed = false;
-    let renderToken = 0;
-    const pageCache = new Map(); // pageNum -> { canvas, formatLabel, cacheKey }
-
-    const showStatus = (html, visible = true) => {
-      if (!statusEl) return;
-      statusEl.innerHTML = html;
-      statusEl.classList.toggle("is-hidden", !visible);
+    const openHandler = (e) => {
+      if (e) e.stopPropagation();
+      openPdfReader(src, title);
     };
-
-    const updateNavUI = () => {
-      prevBtn.disabled = currentPage <= 1;
-      nextBtn.disabled = currentPage >= totalPages;
-      scrubber.value = String(currentPage);
-      pageInput.value = String(currentPage);
-    };
-
-    /* Renderizza la pagina rispettando il SUO formato reale (A3, A4, custom, panoramico) */
-    async function renderPageOffscreen(pageNum) {
-      const page = await pdfDoc.getPage(pageNum);
-      const baseVp = page.getViewport({ scale: 1 });
-      const formatLabel = describePageFormat(baseVp.width, baseVp.height);
-
-      const padX = window.innerWidth <= 780 ? 28 : 132;
-      const padY = 40;
-      const availW = Math.max(240, stageEl.clientWidth - padX);
-      const availH = Math.max(220, stageEl.clientHeight - padY);
-
-      const fitScale = Math.min(availW / baseVp.width, availH / baseVp.height);
-      const targetCssScale = isZoomed ? fitScale * 1.65 : fitScale;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const renderScale = Math.max(0.5, targetCssScale * dpr);
-
-      const cacheKey = `${Math.round(availW / 24)}x${Math.round(availH / 24)}:${isZoomed ? 1 : 0}`;
-      const existing = pageCache.get(pageNum);
-      if (existing && existing.cacheKey === cacheKey) {
-        return existing;
-      }
-
-      const vp = page.getViewport({ scale: renderScale });
-      const off = document.createElement("canvas");
-      off.width = Math.round(vp.width);
-      off.height = Math.round(vp.height);
-      const ctx = off.getContext("2d", { alpha: false });
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, off.width, off.height);
-
-      await page.render({ canvasContext: ctx, viewport: vp }).promise;
-
-      const entry = {
-        canvas: off,
-        cssW: Math.round(baseVp.width * targetCssScale),
-        cssH: Math.round(baseVp.height * targetCssScale),
-        formatLabel,
-        cacheKey
-      };
-
-      pageCache.set(pageNum, entry);
-      // Limita la cache LRU a 8 pagine (così anche su 150+ pagine la RAM resta leggerissima)
-      if (pageCache.size > 8) {
-        const oldestKey = pageCache.keys().next().value;
-        if (oldestKey !== currentPage) pageCache.delete(oldestKey);
-      }
-      return entry;
-    }
-
-    async function showPage(num) {
-      if (!pdfDoc) return;
-      const clamped = Math.max(1, Math.min(totalPages, Number(num) || 1));
-      currentPage = clamped;
-      updateNavUI();
-
-      const myToken = ++renderToken;
-      canvasEl.style.opacity = "0.55";
-
-      try {
-        const entry = await renderPageOffscreen(clamped);
-        if (myToken !== renderToken) return;
-
-        canvasEl.width = entry.canvas.width;
-        canvasEl.height = entry.canvas.height;
-        canvasEl.style.width = `${entry.cssW}px`;
-        canvasEl.style.height = `${entry.cssH}px`;
-        const ctx = canvasEl.getContext("2d");
-        ctx.drawImage(entry.canvas, 0, 0);
-        canvasEl.style.opacity = "1";
-        if (formatEl) formatEl.textContent = entry.formatLabel;
-        showStatus("", false);
-
-        // Pre-carica silenziosamente la pagina successiva e precedente
-        [clamped + 1, clamped - 1, clamped + 2].forEach(adj => {
-          if (adj >= 1 && adj <= totalPages && !pageCache.has(adj)) {
-            renderPageOffscreen(adj).catch(() => {});
-          }
-        });
-      } catch (err) {
-        if (myToken !== renderToken) return;
-        showStatus(`<span>Errore rendering pagina ${clamped}.</span><a class="book-ctrl-btn" href="${esc(src)}" target="_blank" rel="noopener">Apri PDF ↗</a>`, true);
-      }
-    }
-
-    prevBtn.addEventListener("click", () => showPage(currentPage - 1));
-    nextBtn.addEventListener("click", () => showPage(currentPage + 1));
-    scrubber.addEventListener("input", () => showPage(scrubber.value));
-    pageInput.addEventListener("change", () => showPage(pageInput.value));
-
-    zoomBtn.addEventListener("click", () => {
-      isZoomed = !isZoomed;
-      readerEl.classList.toggle("is-zoomed", isZoomed);
-      zoomBtn.classList.toggle("is-active", isZoomed);
-      zoomBtn.textContent = isZoomed ? "Adatta" : "Zoom 1.6×";
-      pageCache.clear();
-      showPage(currentPage);
-    });
-
-    const toggleFs = () => {
-      const isNativeFs = document.fullscreenElement === readerEl;
-      const isFallbackFs = readerEl.classList.contains("is-fullscreen-fallback");
-      if (isNativeFs) {
-        document.exitFullscreen().catch(() => {});
-      } else if (isFallbackFs) {
-        readerEl.classList.remove("is-fullscreen-fallback");
-        document.body.style.overflow = "";
-        fsBtn.textContent = "⤢ Schermo intero";
-        pageCache.clear();
-        setTimeout(() => showPage(currentPage), 80);
-      } else if (readerEl.requestFullscreen) {
-        readerEl.requestFullscreen().catch(() => {
-          readerEl.classList.add("is-fullscreen-fallback");
-          document.body.style.overflow = "hidden";
-          fsBtn.textContent = "✕ Esci";
-          pageCache.clear();
-          setTimeout(() => showPage(currentPage), 80);
-        });
-      } else {
-        readerEl.classList.add("is-fullscreen-fallback");
-        document.body.style.overflow = "hidden";
-        fsBtn.textContent = "✕ Esci";
-        pageCache.clear();
-        setTimeout(() => showPage(currentPage), 80);
-      }
-    };
-    fsBtn.addEventListener("click", toggleFs);
-
-    document.addEventListener("fullscreenchange", () => {
-      if (!document.body.contains(readerEl)) return;
-      const on = document.fullscreenElement === readerEl;
-      fsBtn.textContent = on ? "✕ Esci" : "⤢ Schermo intero";
-      pageCache.clear();
-      setTimeout(() => showPage(currentPage), 100);
-    });
-
-    // Tastiera (quando il lettore ha focus o è a schermo intero)
-    readerEl.addEventListener("keydown", (e) => {
-      if (e.target && e.target.tagName === "INPUT") return;
-      if (e.key === "ArrowLeft") { e.preventDefault(); showPage(currentPage - 1); }
-      else if (e.key === "ArrowRight") { e.preventDefault(); showPage(currentPage + 1); }
-      else if (e.key === "Escape" && readerEl.classList.contains("is-fullscreen-fallback")) {
-        toggleFs();
+    cardEl.addEventListener("click", openHandler);
+    cardEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openHandler(e);
       }
     });
 
-    // Swipe orizzontale su mobile/touch
-    let touchStartX = 0;
-    let touchStartY = 0;
-    stageEl.addEventListener("touchstart", (e) => {
-      if (e.touches.length === 1 && !isZoomed) {
-        touchStartX = e.touches[0].clientX;
-        touchStartY = e.touches[0].clientY;
-      }
-    }, { passive: true });
-
-    stageEl.addEventListener("touchend", (e) => {
-      if (!touchStartX || isZoomed || e.changedTouches.length !== 1) return;
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      touchStartX = 0;
-      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-        if (dx < 0) showPage(currentPage + 1);
-        else showPage(currentPage - 1);
-      }
-    }, { passive: true });
-
-    let resizeTimer = 0;
-    window.addEventListener("resize", () => {
-      if (!document.body.contains(readerEl) || !pdfDoc) return;
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => {
-        pageCache.clear();
-        showPage(currentPage);
-      }, 160);
-    });
-
-    // Caricamento PDF on-demand
-    loadPdfJs()
-      .then(lib => lib.getDocument({ url: src, disableAutoFetch: true, disableStream: false }).promise)
-      .then(doc => {
-        if (!document.body.contains(readerEl)) return;
-        pdfDoc = doc;
-        totalPages = doc.numPages;
-        totalEl.textContent = String(totalPages);
-        scrubber.max = String(totalPages);
-        scrubber.disabled = totalPages <= 1;
-        pageInput.max = String(totalPages);
-        showPage(1);
+    getCachedPdfDoc(src)
+      .then(async (doc) => {
+        if (!document.body.contains(cardEl)) return;
+        const n = doc.numPages || 1;
+        if (pagesEl) pagesEl.textContent = `${n} ${n === 1 ? "pagina" : "pagine"}`;
+        const page = await doc.getPage(1);
+        if (!document.body.contains(cardEl) || !canvas) return;
+        const vp1 = page.getViewport({ scale: 1 });
+        const targetW = 460;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const vp = page.getViewport({ scale: (targetW / vp1.width) * dpr });
+        canvas.width = Math.round(vp.width);
+        canvas.height = Math.round(vp.height);
+        const ctx = canvas.getContext("2d", { alpha: false });
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        if (statusEl) statusEl.style.display = "none";
+        cardEl.classList.add("is-cover-ready");
       })
-      .catch(err => {
-        console.warn("Errore caricamento Book PDF:", err);
-        showStatus(`
-          <span>Non riesco a caricare il PDF direttamente in pagina (possibile blocco CORS o file non raggiungibile).</span>
-          <a class="book-ctrl-btn is-active" href="${esc(src)}" target="_blank" rel="noopener">Apri PDF in nuova scheda ↗</a>
-        `, true);
+      .catch(() => {
+        if (pagesEl) pagesEl.textContent = "Documento PDF";
+        if (statusEl) statusEl.textContent = "Anteprima pronta al click";
       });
   }
 
   function mountBooks(rootEl) {
     const root = rootEl || document;
-    root.querySelectorAll("[data-book-reader]").forEach(el => {
-      if (el.dataset.bookMounted === "1") return;
-      el.dataset.bookMounted = "1";
-      initSingleBook(el);
+    root.querySelectorAll("[data-pdf-card]").forEach(el => {
+      if (el.dataset.pdfCardMounted === "1") return;
+      el.dataset.pdfCardMounted = "1";
+      initSinglePdfCard(el);
     });
   }
 
@@ -1264,6 +1446,9 @@
     closeTavolaViewer,
     buildBooksHTML,
     mountBooks,
+    openPdfReader,
+    closePdfReader: closePdfReaderUI,
+    cleanPdfTitle,
     rasterizePdfToImages,
     openMobileFeed,
     closeMobileFeed: closeMobileFeedUI,

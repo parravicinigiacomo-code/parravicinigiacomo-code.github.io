@@ -22,11 +22,11 @@
   <meta property="og:description" content="Mappamondo interattivo 3D e 2D con tutti i viaggi e le fotografie dell'archivio GIP-ARC.">
   <meta property="og:url" content="https://giacomoparravicini.com/mappamondo.html">
 
-  <link rel="stylesheet" href="css/styles.css?v=8">
-  <link rel="stylesheet" href="css/animations.css?v=8">
-  <link rel="stylesheet" href="css/globe.css?v=8">
-  <link rel="stylesheet" href="css/cantiere.css?v=8">
-  <link rel="stylesheet" href="css/geko.css?v=8">
+  <link rel="stylesheet" href="css/styles.css?v=10">
+  <link rel="stylesheet" href="css/animations.css?v=10">
+  <link rel="stylesheet" href="css/globe.css?v=10">
+  <link rel="stylesheet" href="css/cantiere.css?v=10">
+  <link rel="stylesheet" href="css/geko.css?v=10">
 
   <script type="importmap">
     {
@@ -89,7 +89,10 @@
     <div class="globe-hud-top">
       <a href="index.html#archivio" class="hud-back-pill">← Archivio</a>
       <div class="hud-pill-row" id="trip-chips"></div>
-      <div class="hud-counter notranslate" id="pin-counter">0 luoghi</div>
+      <div class="hud-counter-group">
+        <div class="hud-counter notranslate" id="pin-counter">0 luoghi</div>
+        <div class="hud-fallback-note is-hidden notranslate" id="photo-fallback-pill"></div>
+      </div>
     </div>
 
     <!-- Card fotografica compatta ancorata accanto al pin -->
@@ -101,7 +104,7 @@
       <button type="button" class="pca-close" id="pca-close" aria-label="Chiudi scheda tappa">×</button>
 
       <div class="pca-media" id="pca-media">
-        <img id="pca-img" src="" alt="">
+        <img id="pca-img" src="" alt="" draggable="false">
         <div class="pca-photo-nav" id="pca-photo-nav" style="display:none;">
           <button type="button" id="pca-photo-prev" aria-label="Foto precedente">‹</button>
           <span id="pca-photo-idx">1/1</span>
@@ -119,14 +122,19 @@
           <div class="pca-steps">
             <button type="button" class="pca-step-btn" id="pca-prev-cluster" aria-label="Tappa precedente" title="Tappa precedente">←</button>
             <button type="button" class="pca-step-btn" id="pca-next-cluster" aria-label="Tappa successiva" title="Tappa successiva">→</button>
+            <button type="button" class="pca-step-btn pca-zoom-btn is-hidden" id="pca-zoom-cluster" aria-label="Avvicina al cluster" title="Avvicina per separare i punti">+</button>
           </div>
-          <a class="btn-black pca-link" id="pca-link" href="index.html#viaggi">Apri diario →</a>
+          <a class="btn-black pca-link" id="pca-link" href="index.html#viaggi">Apri post →</a>
         </div>
       </div>
     </aside>
 
     <div class="globe-hud-bottom">
       <div class="hud-controls">
+        <div class="hud-seg notranslate" role="group" aria-label="Modalità pin: Post o Foto">
+          <button type="button" class="hud-seg-btn is-active" id="btn-pin-mode-posts">Post</button>
+          <button type="button" class="hud-seg-btn" id="btn-pin-mode-photos">Foto</button>
+        </div>
         <div class="hud-seg notranslate" role="group" aria-label="Vista 3D o 2D">
           <button type="button" class="hud-seg-btn is-active" id="btn-view-3d">3D</button>
           <button type="button" class="hud-seg-btn" id="btn-view-2d">2D</button>
@@ -149,20 +157,20 @@
   <script src="https://media.giacomoparravicini.com/data/archivio.js"></script>
   <script src="https://media.giacomoparravicini.com/data/viaggi.js"></script>
   <script>
-    if (typeof ARCHIVIO === "undefined") { document.write('<scr' + 'ipt src="data/archivio.js?v=8"><\/scr' + 'ipt>'); }
-    if (typeof VIAGGI_PINS === "undefined") { document.write('<scr' + 'ipt src="data/viaggi.js?v=8"><\/scr' + 'ipt>'); }
+    if (typeof ARCHIVIO === "undefined") { document.write('<scr' + 'ipt src="data/archivio.js?v=10"><\/scr' + 'ipt>'); }
+    if (typeof VIAGGI_PINS === "undefined") { document.write('<scr' + 'ipt src="data/viaggi.js?v=10"><\/scr' + 'ipt>'); }
   </script>
-  <script src="js/brand.js?v=8"></script>
-  <script src="js/geko.js?v=8"></script>
-  <script src="js/cantiere.js?v=8"></script>
-  <script src="js/translate.js?v=8"></script>
-  <script src="js/privacy.js?v=9"></script>
-  <script src="js/loader.js?v=8"></script>
+  <script src="js/brand.js?v=10"></script>
+  <script src="js/geko.js?v=10"></script>
+  <script src="js/cantiere.js?v=10"></script>
+  <script src="js/translate.js?v=10"></script>
+  <script src="js/privacy.js?v=10"></script>
+  <script src="js/loader.js?v=10"></script>
   <script>
     if (window.GiparcLoader && !(window.GiparcCantiere && (window.GiparcCantiere.isGlobalActive() || window.GiparcCantiere.isSectionBlocked("mappamondo")))) {
       window.GiparcLoader.show({ mode: "globe", label: "Mappamondo 3D", progress: 22 });
     }
   </script>
-  <script type="module" src="js/globe/globe-main.js?v=8"></script>
+  <script type="module" src="js/globe/globe-main.js?v=10"></script>
 </body>
 </html>

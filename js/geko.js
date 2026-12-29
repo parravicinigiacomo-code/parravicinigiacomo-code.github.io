@@ -562,12 +562,30 @@
     };
 
     const defMood = VALID_MOODS.includes(raw.defaultMood) ? raw.defaultMood : "auto";
+    const vectorOrder = Array.isArray(raw.vectorOrder)
+      ? raw.vectorOrder.map(x => String(x || "").trim()).filter(Boolean)
+      : [];
+    const vectorOverrides = (raw.vectorOverrides && typeof raw.vectorOverrides === "object")
+      ? Object.keys(raw.vectorOverrides).reduce((acc, k) => {
+          const v = raw.vectorOverrides[k];
+          if (!v || typeof v !== "object") return acc;
+          acc[k] = {
+            ...(v.label ? { label: String(v.label).trim() } : {}),
+            ...(v.anim && VALID_SVG_ANIMS.includes(v.anim) ? { anim: v.anim } : {}),
+            ...(v.disabled ? { disabled: true } : {}),
+            ...(v.deleted ? { deleted: true } : {})
+          };
+          return acc;
+        }, {})
+      : {};
 
     return {
       enabled: raw.enabled !== false,
       thoughtsEnabled: raw.thoughtsEnabled !== false,
       defaultMood: defMood,
       customVectors,
+      vectorOrder,
+      vectorOverrides,
       thoughts,
       cantiereThoughts: normalizeThoughtList(cantiereSource, DEFAULT_CANTIERE_THOUGHTS),
       loaderThoughts: normalizeThoughtList(loaderSource, DEFAULT_LOADER_THOUGHTS),
@@ -576,19 +594,49 @@
     };
   }
 
-  function getAllVectors(siteCfg) {
-    const c = siteCfg && Array.isArray(siteCfg.customVectors)
+  function getAllVectors(siteCfg, includeDisabled = false) {
+    const c = siteCfg && (Array.isArray(siteCfg.customVectors) || siteCfg.vectorOverrides || siteCfg.vectorOrder)
       ? siteCfg
       : getConfig(siteCfg);
-    return [...VECTOR_CATALOG, ...(c.customVectors || [])];
+    const overrides = (c && c.vectorOverrides) || {};
+    const order = Array.isArray(c && c.vectorOrder) ? c.vectorOrder : [];
+    const base = [
+      ...VECTOR_CATALOG.map(v => ({
+        ...v,
+        builtIn: true,
+        anim: "native"
+      })),
+      ...(c.customVectors || []).map(cv => ({ ...cv, builtIn: false }))
+    ];
+    const mapped = base.map(v => {
+      const ov = overrides[v.id] || {};
+      return {
+        ...v,
+        label: ov.label || v.label,
+        anim: ov.anim || v.anim || (v.custom ? "float" : "native"),
+        disabled: Boolean(ov.disabled),
+        deleted: Boolean(ov.deleted)
+      };
+    }).filter(v => !v.deleted && (includeDisabled || !v.disabled));
+
+    if (order.length) {
+      const rank = new Map(order.map((id, i) => [id, i]));
+      mapped.sort((a, b) => {
+        const ra = rank.has(a.id) ? rank.get(a.id) : 9999;
+        const rb = rank.has(b.id) ? rank.get(b.id) : 9999;
+        if (ra !== rb) return ra - rb;
+        return 0;
+      });
+    }
+    return mapped;
   }
 
   function renderVectorHTML(vecId, overrideAnim, siteCfg) {
-    const all = getAllVectors(siteCfg || cfg);
-    const found = all.find(v => v.id === vecId) || VECTOR_CATALOG[0];
+    const all = getAllVectors(siteCfg || cfg, true);
+    const found = all.find(v => v.id === vecId) || all[0] || VECTOR_CATALOG[0];
     let anim = VALID_SVG_ANIMS.includes(overrideAnim) ? overrideAnim : "";
     if (!anim || anim === "native") {
-      anim = found.custom ? (found.anim || "float") : "native";
+      anim = found.anim || (found.custom ? "float" : "native");
     }
     const cls = anim && anim !== "native" ? `geko-vec-wrap geko-anim-${anim}` : "geko-vec-wrap";
     return `<span class="${cls}">${found.svg}</span>`;

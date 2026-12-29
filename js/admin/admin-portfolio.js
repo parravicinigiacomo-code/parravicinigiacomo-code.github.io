@@ -244,6 +244,10 @@
       return;
     }
     if (!checkWeight(file, `PDF "${file.name}"`)) return;
+    if (typeof Core.confirmHeavyUpload === "function") {
+      const ok = await Core.confirmHeavyUpload(file, `PDF Portfolio "${file.name}"`);
+      if (!ok) return;
+    }
 
     Core.showToast("Lettura PDF Portfolio...");
     const safe = Core.safeFileName(file.name) || "portfolio.pdf";
@@ -268,7 +272,7 @@
     notify(true);
     Core.showToast(
       pf.pdfPagesCount > 0
-        ? `PDF pronto (${pf.pdfPagesCount} pagine) - premi Pubblica Portfolio!`
+        ? `PDF pronto (${pf.pdfPagesCount} pagine · ${Core.formatBytes(file.size)}) - premi Pubblica Portfolio!`
         : "PDF pronto per la pubblicazione su Cloudflare R2",
       "ok"
     );
@@ -283,10 +287,15 @@
 
     Core.showToast(`Elaborazione ad alta qualità di ${files.length} pagine...`);
     let added = 0;
+    let totalBytes = 0;
 
     for (const file of files) {
       if (!checkWeight(file, `Pagina "${file.name}"`)) continue;
       if (presetKey === "original" || typeof compressImgFn !== "function") {
+        if (typeof Core.confirmHeavyUpload === "function") {
+          const ok = await Core.confirmHeavyUpload(file, `Pagina "${file.name}"`);
+          if (!ok) continue;
+        }
         const objUrl = URL.createObjectURL(file);
         const safe = Core.safeFileName(file.name) || "pagina.png";
         pf.pages.push({
@@ -298,9 +307,15 @@
           contentType: file.type || "image/png",
           filename: `p-${String(pf.pages.length + 1).padStart(2, "0")}-${Math.random().toString(36).slice(2, 5)}-${safe}`
         });
+        totalBytes += file.size;
         added++;
       } else {
         const processed = await compressImgFn(file, presetKey);
+        const outSz = processed && processed.blob ? processed.blob.size : 0;
+        if (typeof Core.confirmHeavyUpload === "function" && outSz >= Core.HEAVY_UPLOAD_BYTES) {
+          const ok = await Core.confirmHeavyUpload(outSz, `Pagina "${file.name}" (post-compressione)`);
+          if (!ok) continue;
+        }
         pf.pages.push({
           url: processed.previewUrl,
           _objUrl: processed._objUrl || "",
@@ -311,6 +326,7 @@
           contentType: processed.contentType || "image/jpeg",
           filename: `p-${String(pf.pages.length + 1).padStart(2, "0")}-${processed.filename}`
         });
+        totalBytes += outSz;
         added++;
       }
     }
@@ -366,7 +382,6 @@
       });
     }
 
-    Core.state.siteConfig.portfolioAttivo = Boolean(pf.attivo);
     renderPdfStatusUI();
     renderPagesGridUI();
   }
@@ -374,7 +389,6 @@
   function loadForm() {
     const pf = ensurePf();
     captureSavedSnapshot();
-    if ($("pf-attivo")) $("pf-attivo").checked = Boolean(pf.attivo);
     if ($("pf-titolo")) $("pf-titolo").value = pf.titolo || "";
     if ($("pf-anno")) $("pf-anno").value = pf.anno || "";
     if ($("pf-sottotitolo")) $("pf-sottotitolo").value = pf.sottotitolo || "";
@@ -387,12 +401,10 @@
 
   function syncFromInputs() {
     const pf = ensurePf();
-    if ($("pf-attivo")) pf.attivo = $("pf-attivo").checked;
     if ($("pf-titolo")) pf.titolo = $("pf-titolo").value.trim() || "Portfolio - Architettura & Ingegneria";
     if ($("pf-anno")) pf.anno = $("pf-anno").value.trim() || "2026";
     if ($("pf-sottotitolo")) pf.sottotitolo = $("pf-sottotitolo").value.trim();
     if ($("pf-allow-download")) pf.allowDownload = $("pf-allow-download").checked;
-    getCore().state.siteConfig.portfolioAttivo = pf.attivo;
   }
 
   function bindDropzone(dzId, inputId, handler) {
@@ -420,7 +432,7 @@
     ["pf-titolo", "pf-anno", "pf-sottotitolo"].forEach(id => {
       $(id)?.addEventListener("input", () => { syncFromInputs(); notify(true); });
     });
-    ["pf-attivo", "pf-allow-download"].forEach(id => {
+    ["pf-allow-download"].forEach(id => {
       $(id)?.addEventListener("change", () => { syncFromInputs(); notify(true); });
     });
 

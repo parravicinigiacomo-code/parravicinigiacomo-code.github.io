@@ -51,13 +51,13 @@
 <head>
   <meta charset="UTF-8">
   <base href="${baseHref}">
-  <link rel="stylesheet" href="css/styles.css?v=8">
-  <link rel="stylesheet" href="css/animations.css?v=8">
-  <link rel="stylesheet" href="css/cantiere.css?v=8">
-  <link rel="stylesheet" href="css/geko.css?v=8">
-  <link rel="stylesheet" href="css/media-viewers.css?v=8">
-  <link rel="stylesheet" href="css/portfolio-book.css?v=8">
-  <link rel="stylesheet" href="css/custom-select.css?v=8">
+  <link rel="stylesheet" href="css/styles.css?v=10">
+  <link rel="stylesheet" href="css/animations.css?v=10">
+  <link rel="stylesheet" href="css/cantiere.css?v=10">
+  <link rel="stylesheet" href="css/geko.css?v=10">
+  <link rel="stylesheet" href="css/media-viewers.css?v=10">
+  <link rel="stylesheet" href="css/portfolio-book.css?v=10">
+  <link rel="stylesheet" href="css/custom-select.css?v=10">
   <style>
     html, body {
       margin: 0 !important;
@@ -234,7 +234,7 @@
   }
 
   function updateConditionalPanels() {
-    const { state, $, normalizeCatKey, getCategoriesConfig } = getCore();
+    const { state, $ } = getCore();
     const layout = state.layout || $("p-layout")?.value || "hero";
     const hasCover = Boolean(state.cover && state.cover.url);
     const anim = $("p-anim")?.value || "none";
@@ -242,29 +242,6 @@
     $("p-contrasto-wrap")?.classList.toggle("is-hidden", layout !== "fullbleed");
     $("p-cover-controls-wrap")?.classList.toggle("is-hidden", layout !== "hero" || !hasCover);
     $("p-anim-extra-wrap")?.classList.toggle("is-hidden", !anim || anim === "none");
-
-    const cats = getCategoriesConfig();
-    const fallbackKey = (cats[0] && cats[0].key) || "progetti";
-    const catKey = normalizeCatKey($("p-categoria")?.value) || fallbackKey;
-    const isStandardCat = ["progetti", "viaggi", "making", "coding"].includes(catKey);
-
-    // Mostra/nasconde i campi metadati dinamici: per categorie custom mostra i campi base Progetti + Luogo
-    const effectiveMetaCat = isStandardCat ? catKey : "progetti";
-    document.querySelectorAll("[data-meta-cats]").forEach(el => {
-      const allowed = String(el.dataset.metaCats || "")
-        .split(",")
-        .map(s => s.trim())
-        .filter(Boolean);
-      el.classList.toggle("is-hidden", !allowed.includes(effectiveMetaCat));
-    });
-
-    const lblStrumenti = $("lbl-strumenti");
-    if (lblStrumenti) {
-      lblStrumenti.textContent = effectiveMetaCat === "making" ? "Software" : "Software / Strumenti";
-    }
-
-    const showCodingExtra = catKey === "coding" || state.mode === "coding" || state.mode === "lab";
-    $("panel-lab-extra")?.classList.toggle("is-hidden", !showCodingExtra);
 
     const globeEnabled = Boolean($("p-globe-enabled")?.checked);
     $("globe-coords-row")?.classList.toggle("is-hidden", !globeEnabled);
@@ -324,26 +301,34 @@
   function buildDynamicMetaRows(item, tax) {
     const { esc } = getCore();
     const rows = [];
-    const addRow = (label, val, isLink = false) => {
+    const addRow = (label, val) => {
       const clean = String(val || "").trim();
-      if (!clean) return;
-      if (isLink && /^https?:\/\//i.test(clean)) {
+      const lbl = String(label || "").trim();
+      if (!lbl || !clean) return;
+      if (/^https?:\/\//i.test(clean)) {
         const shortLabel = clean.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
         rows.push(`
           <div class="dash-row">
-            <span class="dash-label">${esc(label)}</span>
+            <span class="dash-label">${esc(lbl)}</span>
             <span class="dash-val"><span style="text-decoration:underline;">${esc(shortLabel)} ↗</span></span>
           </div>
         `);
       } else {
         rows.push(`
           <div class="dash-row">
-            <span class="dash-label">${esc(label)}</span>
+            <span class="dash-label">${esc(lbl)}</span>
             <span class="dash-val">${esc(clean)}</span>
           </div>
         `);
       }
     };
+
+    if (Array.isArray(item.schedaTecnica)) {
+      item.schedaTecnica.forEach(r => {
+        if (r) addRow(r.label, r.value);
+      });
+      return rows.join("");
+    }
 
     if (tax.catKey === "viaggi") {
       addRow("Luogo", item.luogo);
@@ -357,7 +342,7 @@
     } else if (tax.catKey === "coding") {
       addRow("Linguaggi / Stack", item.stack || item.strumenti);
       addRow("Piattaforma", item.piattaforma);
-      addRow("Repository / Risorsa", item.repoUrl, true);
+      addRow("Repository / Risorsa", item.repoUrl);
     } else {
       addRow("Luogo", item.luogo);
       addRow("Software / Strumenti", item.strumenti);
@@ -385,9 +370,28 @@
     const contrastClass = item.contrastoFoto === "dark" ? "ink-dark" : "ink-light";
     const noTr = item.nonTradurreTitolo ? " notranslate" : "";
 
+    const rawScoreVal = item.valutazione !== undefined ? item.valutazione : item.autovalutazione;
+    const parsedScore = (() => {
+      if (rawScoreVal === "" || rawScoreVal === null || rawScoreVal === undefined) return null;
+      const n = Number(String(rawScoreVal).replace(",", "."));
+      return Number.isFinite(n) ? Math.max(0, Math.min(10, Math.round(n * 10) / 10)) : null;
+    })();
+    const scoreTicksHTML = parsedScore !== null ? (() => {
+      let ticks = "";
+      for (let i = 1; i <= 10; i++) {
+        const major = i === 5 || i === 10 ? " is-major" : "";
+        const st = parsedScore >= i ? " is-on" : (parsedScore >= i - 0.5 ? " is-half" : "");
+        ticks += `<span class="score-tick${major}${st}"></span>`;
+      }
+      return `<span class="ticket-score notranslate" title="Autovalutazione personale (processo, risultato finale e skill maturate)"><span class="ticket-score-val">${parsedScore.toFixed(1)}<small>/10</small></span><span class="score-ticks" aria-hidden="true">${ticks}</span></span>`;
+    })() : "";
+
     const ticket = `
       <div class="ticket">
-        <div class="ticket-date notranslate">${esc(item.data)}</div>
+        <div class="ticket-head-row">
+          <div class="ticket-date notranslate">${esc(item.data)}</div>
+          ${scoreTicksHTML}
+        </div>
         <div class="ticket-tags">
           <span class="tag-box">${esc(tax.categoria)}</span>
           ${tax.sottotipo ? `<span class="tag-box">${esc(tax.sottotipo)}</span>` : ""}
@@ -401,6 +405,14 @@
       if (effectiveAnim === "marquee-title") {
         const chunk = `<span>${esc(item.titolo)}</span><span>·</span>`;
         return `<${tag} class="${base} ${fc}${noTr}"><span class="title-marquee-track">${chunk}${chunk}${chunk}${chunk}</span></${tag}>`;
+      }
+      if (effectiveAnim && effectiveAnim !== "none") {
+        return `
+          <div class="title-lock-slot">
+            <span class="title-sizer ${base} ${fc}${noTr}" aria-hidden="true">${esc(item.titolo)}</span>
+            <div class="title-live-layer"><${tag} class="${base} ${fc}${noTr}">${esc(item.titolo)}</${tag}></div>
+          </div>
+        `;
       }
       return `<${tag} class="${base} ${fc}${noTr}">${esc(item.titolo)}</${tag}>`;
     };
@@ -506,6 +518,14 @@
         const chunk = `<span>${esc(item.titolo)}</span><span>·</span>`;
         return `<${tag} class="${base} ${fc}${noTr}"><span class="title-marquee-track">${chunk}${chunk}${chunk}${chunk}</span></${tag}>`;
       }
+      if (effectiveAnim && effectiveAnim !== "none") {
+        return `
+          <div class="title-lock-slot">
+            <span class="title-sizer ${base} ${fc}${noTr}" aria-hidden="true">${esc(item.titolo)}</span>
+            <div class="title-live-layer"><${tag} class="${base} ${fc}${noTr}">${esc(item.titolo)}</${tag}></div>
+          </div>
+        `;
+      }
       return `<${tag} class="${base} ${fc}${noTr}">${esc(item.titolo)}</${tag}>`;
     };
 
@@ -570,50 +590,87 @@
                 ${item.tema ? `<span class="tag-box">${esc(item.tema)}</span>` : ""}
               </span>
             </div>
+            ${(() => {
+              const rawV = item.valutazione !== undefined ? item.valutazione : item.autovalutazione;
+              if (rawV === "" || rawV === null || rawV === undefined) return "";
+              const n = Number(String(rawV).replace(",", "."));
+              if (!Number.isFinite(n)) return "";
+              const sc = Math.max(0, Math.min(10, Math.round(n * 10) / 10));
+              const pct = (sc / 10) * 100;
+              let ticks = "";
+              for (let i = 0; i <= 10; i++) ticks += `<span class="${(i === 0 || i === 5 || i === 10) ? "is-major" : ""}"></span>`;
+              return `
+                <div class="dash-row is-score-row">
+                  <div class="dash-score-head">
+                    <span class="dash-label">Autovalutazione</span>
+                    <span class="dash-score-readout notranslate">${sc.toFixed(1)}<small>/ 10</small></span>
+                  </div>
+                  <div class="dash-ruler-wrap">
+                    <div class="dash-ruler-track">
+                      <div class="dash-ruler-fill" style="width:${pct.toFixed(1)}%"></div>
+                      <div class="dash-ruler-ticks" aria-hidden="true">${ticks}</div>
+                      <div class="dash-ruler-marker" style="left:${pct.toFixed(1)}%"></div>
+                    </div>
+                    <div class="dash-ruler-scale notranslate" aria-hidden="true"><span>0</span><span>5</span><span>10</span></div>
+                  </div>
+                  <span class="dash-score-note">Valutazione personale complessiva: processo, risultato finale e skill maturate.</span>
+                </div>
+              `;
+            })()}
             ${buildDynamicMetaRows(item, tax)}
           </aside>
         </div>
 
-        ${videosHTML}
-        ${galleryHTML}
-        ${tavoleHTML}
-        ${booksHTML}
-
-        ${item.downloads.length ? `
-          <section class="section-divider">
-            <h3 class="section-heading">Materiali &amp; Download</h3>
-            <div class="download-grid">
-              ${item.downloads.map(dl => {
-                const fmt = inferDownloadFormat(dl);
-                return `
-                  <div class="dl-card ${bgClass}">
-                    <div class="dl-meta">
-                      <span>${esc(dl.data || item.data)}</span>
-                      <span>${esc(dl.peso || "File")}</span>
-                      ${fmt ? `<span class="dl-format"><b>${esc(fmt)}</b></span>` : ""}
+        ${(() => {
+          const downloadsHTML = item.downloads.length ? `
+            <section class="section-divider">
+              <h3 class="section-heading">Materiali &amp; Download</h3>
+              <div class="download-grid">
+                ${item.downloads.map(dl => {
+                  const fmt = inferDownloadFormat(dl);
+                  return `
+                    <div class="dl-card ${bgClass}">
+                      <div class="dl-meta">
+                        <span>${esc(dl.data || item.data)}</span>
+                        <span>${esc(dl.peso || "File")}</span>
+                        ${fmt ? `<span class="dl-format"><b>${esc(fmt)}</b></span>` : ""}
+                      </div>
+                      <div class="dl-title">${formatDownloadTitle(dl.titolo)}</div>
+                      <span class="dl-btn">Download ↓</span>
                     </div>
-                    <div class="dl-title">${formatDownloadTitle(dl.titolo)}</div>
-                    <span class="dl-btn">Download ↓</span>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </section>
-        ` : ""}
-
-        ${item.demoUrl ? `
-          <section class="section-divider">
-            <h3 class="section-heading">Anteprima interattiva</h3>
-            <div style="border:1px solid var(--line);border-radius:var(--r-xl);padding:26px;text-align:center;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:0.82rem;">iframe → ${esc(item.demoUrl)}</div>
-          </section>
-        ` : ""}
-
-        ${item.codice ? `
-          <section class="section-divider">
-            <h3 class="section-heading">Codice / Script</h3>
-            <pre style="background:#141414;color:#f3f3f3;padding:20px;border-radius:var(--r-lg);overflow-x:auto;font-family:'IBM Plex Mono',monospace;font-size:0.82rem;line-height:1.5;"><code>${esc(item.codice)}</code></pre>
-          </section>
-        ` : ""}
+                  `;
+                }).join("")}
+              </div>
+            </section>
+          ` : "";
+          const codiceHTML = [
+            item.demoUrl ? `
+              <section class="section-divider">
+                <h3 class="section-heading">Anteprima interattiva</h3>
+                <div style="border:1px solid var(--line);border-radius:var(--r-xl);padding:26px;text-align:center;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:0.82rem;">iframe → ${esc(item.demoUrl)}</div>
+              </section>
+            ` : "",
+            item.codice ? `
+              <section class="section-divider">
+                <h3 class="section-heading">Codice / Script</h3>
+                <pre style="background:#141414;color:#f3f3f3;padding:20px;border-radius:var(--r-lg);overflow-x:auto;font-family:'IBM Plex Mono',monospace;font-size:0.82rem;line-height:1.5;"><code>${esc(item.codice)}</code></pre>
+              </section>
+            ` : ""
+          ].join("");
+          const map = {
+            videos: videosHTML,
+            galleria: galleryHTML,
+            tavole: tavoleHTML,
+            books: booksHTML,
+            downloads: downloadsHTML,
+            codice: codiceHTML
+          };
+          const defOrder = ["videos", "galleria", "tavole", "books", "downloads", "codice"];
+          const order = Array.isArray(item.ordineModuli) && item.ordineModuli.length
+            ? [...item.ordineModuli, ...defOrder.filter(k => !item.ordineModuli.includes(k))]
+            : defOrder;
+          return order.map(k => map[k] || "").join("");
+        })()}
       </article>
     `;
   }
@@ -1012,45 +1069,29 @@
       ? global.GiparcPortfolio.hasReadableContent(pf)
       : false;
 
-    if (!pf.attivo && !hasContent) {
-      ctx.root.innerHTML = `
-        ${fakeTopbar}
-        <section class="wip-stage">
-          <span class="wip-badge">
-            <span class="wip-dot"><span class="ka-ping-ring"></span><span class="ka-ping-ring delay"></span></span>
-            Work in Progress
-          </span>
-          <h1 class="wip-title">Portfolio in allestimento.</h1>
-          <p class="wip-text">La selezione curata degli elaborati di architettura e ingegneria è in fase di impaginazione. Nel frattempo puoi esplorare l'archivio completo.</p>
-          <div class="wip-actions"><span class="btn-black">← Torna all'Archivio</span></div>
-        </section>
-        ${fakeFooter}
-      `;
-    } else {
-      const standbyBanner = !pf.attivo
-        ? `<div class="pv-standby-banner">ANTEPRIMA BOZZA - Attualmente spento sul sito pubblico (attiva l'interruttore a sinistra quando sei pronto)</div>`
-        : "";
-      const previewCfg = {
-        ...cfg,
-        portfolioAttivo: true,
-        portfolio: { ...pf, attivo: true }
-      };
-      const bookHTML = global.GiparcPortfolio
-        ? global.GiparcPortfolio.buildLandingHTML(previewCfg, { isPreview: true })
-        : "";
+    const pfSecState = (cfg.cantiere && cfg.cantiere.sections && cfg.cantiere.sections.portfolio) || "active";
+    const standbyBanner = pfSecState !== "active"
+      ? `<div class="pv-standby-banner">SEZIONE PORTFOLIO IN ${pfSecState === "hidden" ? "NASCOSTA" : "CANTIERE"} - Gestisci la visibilità in Sito -&gt; Cantiere</div>`
+      : "";
+    const previewCfg = {
+      ...cfg,
+      portfolio: { ...pf }
+    };
+    const bookHTML = global.GiparcPortfolio
+      ? global.GiparcPortfolio.buildLandingHTML(previewCfg, { isPreview: true })
+      : "";
 
-      ctx.root.innerHTML = `
-        ${standbyBanner}
-        ${fakeTopbar}
-        ${bookHTML}
-        ${fakeFooter}
-      `;
+    ctx.root.innerHTML = `
+      ${standbyBanner}
+      ${fakeTopbar}
+      ${bookHTML}
+      ${fakeFooter}
+    `;
 
-      if (global.GiparcPortfolio) {
-        global.GiparcPortfolio.mountLanding(ctx.root, previewCfg).then(() => {
-          if (typeof vp.__pvScaleSync === "function") vp.__pvScaleSync();
-        });
-      }
+    if (global.GiparcPortfolio) {
+      global.GiparcPortfolio.mountLanding(ctx.root, previewCfg).then(() => {
+        if (typeof vp.__pvScaleSync === "function") vp.__pvScaleSync();
+      });
     }
 
     bindMediaLoadSync(ctx.root, vp);

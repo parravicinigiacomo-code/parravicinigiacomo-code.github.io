@@ -65,7 +65,18 @@
     return slug;
   }
 
-  let filterState = { anno: CURRENT_YEAR, cat: "all", sottotipo: "all", tema: "all", voto: "all" };
+  let filterState = {
+    anno: CURRENT_YEAR,
+    cat: "all",
+    sottotipo: "all",
+    tema: "all",
+    voto: "all",
+    votoSort: "recent",
+    votoMin: 0,
+    votoMax: 10,
+    votoChip: "all",
+    votoOnlyRated: false
+  };
   let searchQuery = "";
   let currentGallery = [];
   let currentLbIndex = 0;
@@ -612,6 +623,46 @@
     return Math.round(n * 10) / 10;
   }
 
+  function buildTicketScoreHTML(score) {
+    if (score === null || score === undefined) return "";
+    let ticks = "";
+    for (let i = 1; i <= 10; i++) {
+      const major = i === 5 || i === 10 ? " is-major" : "";
+      const st = score >= i ? " is-on" : (score >= i - 0.5 ? " is-half" : "");
+      ticks += `<span class="score-tick${major}${st}"></span>`;
+    }
+    return `<span class="ticket-score notranslate" title="Autovalutazione personale (processo, risultato finale e skill maturate)"><span class="ticket-score-val">${score.toFixed(1)}<small>/10</small></span><span class="score-ticks" aria-hidden="true">${ticks}</span></span>`;
+  }
+
+  function buildDetailScoreRulerHTML(score) {
+    if (score === null || score === undefined) return "";
+    const pct = Math.max(0, Math.min(100, (score / 10) * 100));
+    let ticks = "";
+    for (let i = 0; i <= 10; i++) {
+      const major = i === 0 || i === 5 || i === 10 ? " is-major" : "";
+      ticks += `<span class="${major.trim()}"></span>`;
+    }
+    return `
+      <div class="dash-row is-score-row">
+        <div class="dash-score-head">
+          <span class="dash-label">Autovalutazione</span>
+          <span class="dash-score-readout notranslate">${score.toFixed(1)}<small>/ 10</small></span>
+        </div>
+        <div class="dash-ruler-wrap" aria-label="Autovalutazione ${score.toFixed(1)} su 10">
+          <div class="dash-ruler-track">
+            <div class="dash-ruler-fill" style="width:${pct.toFixed(1)}%"></div>
+            <div class="dash-ruler-ticks" aria-hidden="true">${ticks}</div>
+            <div class="dash-ruler-marker" style="left:${pct.toFixed(1)}%"></div>
+          </div>
+          <div class="dash-ruler-scale notranslate" aria-hidden="true">
+            <span>0</span><span>5</span><span>10</span>
+          </div>
+        </div>
+        <span class="dash-score-note">Valutazione personale complessiva: processo, risultato finale e skill maturate.</span>
+      </div>
+    `;
+  }
+
   // Ticket contestuale: nasconde la Categoria se siamo già dentro quella categoria
   function renderTicket(item, contextSection = "archivio") {
     const tax = resolveTaxonomy(item);
@@ -629,9 +680,7 @@
     }
 
     const score = contextSection !== "portfolio" ? getItemScore(item) : null;
-    const scoreHTML = score !== null
-      ? `<span class="ticket-score notranslate" title="Autovalutazione personale (processo, risultato finale e skill maturate)">${score.toFixed(1)}/10</span>`
-      : "";
+    const scoreHTML = buildTicketScoreHTML(score);
 
     return `
       <div class="ticket">
@@ -681,6 +730,16 @@
     if (effectiveAnim === "marquee-title") {
       const chunk = `<span>${safeTitle}</span><span>·</span>`;
       return `<${tagName} class="${baseClass} ${fontClass}${noTr}"><span class="title-marquee-track">${chunk}${chunk}${chunk}${chunk}</span></${tagName}>`;
+    }
+    if (effectiveAnim && effectiveAnim !== "none") {
+      return `
+        <div class="title-lock-slot">
+          <span class="title-sizer ${baseClass} ${fontClass}${noTr}" aria-hidden="true">${safeTitle}</span>
+          <div class="title-live-layer">
+            <${tagName} class="${baseClass} ${fontClass}${noTr}">${safeTitle}</${tagName}>
+          </div>
+        </div>
+      `;
     }
     return `<${tagName} class="${baseClass} ${fontClass}${noTr}">${safeTitle}</${tagName}>`;
   }
@@ -966,9 +1025,16 @@
     }));
   }
 
-  function collectAllTravelPhotos(travelPosts) {
+  function isItemInAllPhotos(item) {
+    if (!item || isWipOrAbandoned(item)) return false;
+    if (typeof item.inTutteLeFoto === "boolean") return item.inTutteLeFoto;
+    return resolveTaxonomy(item).catKey === "viaggi";
+  }
+
+  function collectAllTravelPhotos(posts) {
     const out = [];
-    (travelPosts || []).forEach(post => {
+    (posts || []).forEach(post => {
+      if (!isItemInAllPhotos(post)) return;
       const gal = enrichGalleryForPost(post);
       gal.forEach(entry => {
         const src = entry && (entry.url || entry.src);
@@ -1011,7 +1077,7 @@
       }
     }
 
-    const filtered = baseItems.filter(item => {
+    function matchesNonScoreFilters(item) {
       const tax = resolveTaxonomy(item);
       if (searchQuery) {
         const hay = [
@@ -1019,7 +1085,8 @@
           tax.categoria, tax.sottotipo, item.tema,
           item.luogo, item.strumenti, item.committente,
           item.collaboratori, item.materiali, item.macchine,
-          item.attrezzatura, item.stack, item.piattaforma
+          item.attrezzatura, item.stack, item.piattaforma,
+          ...(Array.isArray(item.schedaTecnica) ? item.schedaTecnica.map(r => `${r.label || ""} ${r.value || ""}`) : [])
         ].join(" ").toLowerCase();
         if (!hay.includes(searchQuery)) return false;
       }
@@ -1027,26 +1094,60 @@
       if (!CATEGORY_KEYS.includes(section) && filterState.cat !== "all" && tax.catKey !== filterState.cat) return false;
       if (CATEGORY_KEYS.includes(section) && filterState.sottotipo !== "all" && tax.sottotipo !== filterState.sottotipo) return false;
       if (filterState.tema !== "all" && item.tema !== filterState.tema) return false;
-      if (filterState.voto && filterState.voto !== "all" && filterState.voto !== "sort-desc") {
-        const sc = getItemScore(item);
-        if (sc === null) return false;
-        if (filterState.voto === "8plus" && sc < 8) return false;
-        if (filterState.voto === "6to8" && (sc < 6 || sc >= 8)) return false;
-        if (filterState.voto === "under6" && sc >= 6) return false;
-      }
       return true;
-    });
+    }
 
-    if (filterState.voto === "sort-desc") {
-      filtered.sort((a, b) => {
+    function matchesScoreState(item, st) {
+      const needScore = Boolean(st.votoOnlyRated) || (Number(st.votoMin) > 0) || (Number(st.votoMax) < 10) || (st.votoChip && st.votoChip !== "all");
+      if (!needScore) return true;
+      const sc = getItemScore(item);
+      if (sc === null) return false;
+      if (sc < Number(st.votoMin || 0)) return false;
+      if (sc > Number(st.votoMax !== undefined ? st.votoMax : 10)) return false;
+      return true;
+    }
+
+    function applyScoreSort(list, sortMode) {
+      if (sortMode !== "desc" && sortMode !== "asc") return list;
+      return list.slice().sort((a, b) => {
         const sa = getItemScore(a);
         const sb = getItemScore(b);
         if (sa === null && sb === null) return 0;
         if (sa === null) return 1;
         if (sb === null) return -1;
-        return sb - sa;
+        return sortMode === "desc" ? (sb - sa) : (sa - sb);
       });
     }
+
+    function isScoreActive(st) {
+      return Boolean(
+        st.votoOnlyRated ||
+        Number(st.votoMin) > 0 ||
+        Number(st.votoMax) < 10 ||
+        (st.votoChip && st.votoChip !== "all") ||
+        (st.votoSort && st.votoSort !== "recent")
+      );
+    }
+
+    function getScoreButtonLabel(st) {
+      const parts = [];
+      if (st.votoChip === "8plus") parts.push("8.0+");
+      else if (st.votoChip === "6to79") parts.push("6.0-7.9");
+      else if (st.votoChip === "under6") parts.push("< 6.0");
+      else if (Number(st.votoMin) > 0) parts.push(`≥ ${Number(st.votoMin).toFixed(1)}`);
+      else if (st.votoOnlyRated) parts.push("Valutati");
+
+      const arrow = st.votoSort === "desc" ? "↓" : (st.votoSort === "asc" ? "↑" : "");
+      if (!parts.length && !arrow) return "Voto";
+      if (!parts.length && arrow) return `Voto ${arrow}`;
+      return `Voto: ${parts.join(" ")}${arrow ? " " + arrow : ""}`;
+    }
+
+    const nonScoreFiltered = baseItems.filter(matchesNonScoreFilters);
+    const filtered = applyScoreSort(
+      nonScoreFiltered.filter(it => matchesScoreState(it, filterState)),
+      filterState.votoSort
+    );
 
     const years = [...new Set([CURRENT_YEAR, ...getUnique(baseItems, i => i.anno)])].sort().reverse();
     const subtypes = getUnique(baseItems, i => resolveTaxonomy(i).sottotipo);
@@ -1072,8 +1173,11 @@
       ${renderFeaturedBlock()}
     ` : "";
 
-    const totalViaggiPhotosAll = section === "viaggi" ? collectAllTravelPhotos(baseItems).length : 0;
-    const filteredViaggiPhotos = isViaggiPhotos ? collectAllTravelPhotos(filtered) : [];
+    const allPhotosPool = section === "viaggi" ? PUBLIC_ITEMS.filter(isItemInAllPhotos) : [];
+    const totalViaggiPhotosAll = section === "viaggi" ? collectAllTravelPhotos(allPhotosPool).length : 0;
+    const filteredViaggiPhotos = isViaggiPhotos
+      ? collectAllTravelPhotos(allPhotosPool.filter(matchesNonScoreFilters))
+      : [];
 
     const globeHidden = window.GiparcCantiere && window.GiparcCantiere.getSectionStatus("mappamondo", CONFIG) === "hidden";
     const openGlobeBtn = section === "viaggi" && !globeHidden ? `
@@ -1115,12 +1219,14 @@
     const countWord = isViaggiPhotos
       ? (displayCount === 1 ? "scatto" : "scatti")
       : (displayCount === 1 ? "elemento" : "elementi");
+    const scoreActive = isScoreActive(filterState);
     const hasActiveFilters = Boolean(
       searchQuery ||
       filterState.anno !== "all" ||
       filterState.cat !== "all" ||
       filterState.sottotipo !== "all" ||
-      filterState.tema !== "all"
+      filterState.tema !== "all" ||
+      scoreActive
     );
 
     const emptyHTML = `
@@ -1176,15 +1282,10 @@
           ${themes.map(th => `<option value="${escapeHtml(th)}" ${filterState.tema === th ? "selected" : ""}>${escapeHtml(th)}</option>`).join("")}
         </select>
 
-        ${(section === "archivio" || section === "progetti") ? `
-          <select class="filter-select" id="f-voto" aria-label="Filtra o ordina per autovalutazione">
-            <option value="all" ${filterState.voto === "all" ? "selected" : ""}>Voto</option>
-            <option value="sort-desc" ${filterState.voto === "sort-desc" ? "selected" : ""}>Ordina: Voto più alto</option>
-            <option value="8plus" ${filterState.voto === "8plus" ? "selected" : ""}>Voto &gt;= 8.0</option>
-            <option value="6to8" ${filterState.voto === "6to8" ? "selected" : ""}>Voto 6.0 - 7.9</option>
-            <option value="under6" ${filterState.voto === "under6" ? "selected" : ""}>Voto &lt; 6.0</option>
-            <option value="rated" ${filterState.voto === "rated" ? "selected" : ""}>Solo valutati</option>
-          </select>
+        ${hasVotoFilter ? `
+          <button type="button" class="filter-select filter-score-btn ${scoreActive ? "is-active" : ""}" id="btn-score-filter" aria-haspopup="dialog" aria-expanded="false" aria-label="Filtra o ordina per autovalutazione">
+            <span>${escapeHtml(getScoreButtonLabel(filterState))}</span>
+          </button>
         ` : ""}
 
         <div class="filter-right ${section === "viaggi" ? "is-viaggi" : ""}">
@@ -1239,7 +1340,10 @@
     const resetBtn = document.getElementById("btn-reset-filters");
     if (resetBtn) {
       resetBtn.addEventListener("click", () => {
-        filterState = { anno: "all", cat: "all", sottotipo: "all", tema: "all", voto: "all" };
+        filterState = {
+          anno: "all", cat: "all", sottotipo: "all", tema: "all",
+          voto: "all", votoSort: "recent", votoMin: 0, votoMax: 10, votoChip: "all", votoOnlyRated: false
+        };
         if (searchQuery) {
           searchQuery = "";
           if (searchInput) searchInput.value = "";
@@ -1267,11 +1371,13 @@
       filterState.tema = e.target.value;
       renderListView(section, true);
     });
-    const fVoto = document.getElementById("f-voto");
-    if (fVoto) fVoto.addEventListener("change", e => {
-      filterState.voto = e.target.value;
-      renderListView(section, true);
-    });
+
+    const scoreBtn = document.getElementById("btn-score-filter");
+    if (scoreBtn) {
+      scoreBtn.addEventListener("click", () => {
+        openScoreFilterSheet(scoreBtn, nonScoreFiltered, section, matchesScoreState, isScoreActive);
+      });
+    }
 
     if (animateCountBump && window.KineticEngine) {
       KineticEngine.bump(document.getElementById("filter-count"));
@@ -1291,29 +1397,315 @@
     });
   }
 
-  // ================= METADATI DINAMICI PER CATEGORIA =================
+  /* ================= PANNELLO FILTRO AUTOVALUTAZIONE (BOTTOM SHEET MOBILE / POPOVER DESKTOP) ================= */
+  let scoreBackdropEl = null;
+  let scorePanelEl = null;
+  let scoreAnchorBtn = null;
+  let scoreDraft = null;
+  let scoreCtx = null;
+
+  function closeScoreFilterSheet() {
+    if (scoreBackdropEl) scoreBackdropEl.classList.remove("is-open", "is-popover");
+    if (scorePanelEl) {
+      scorePanelEl.classList.remove("is-open");
+      scorePanelEl.style.transform = "";
+      scorePanelEl.style.transition = "";
+    }
+    if (scoreAnchorBtn) scoreAnchorBtn.setAttribute("aria-expanded", "false");
+    document.body.style.overflow = "";
+    scoreAnchorBtn = null;
+    scoreCtx = null;
+  }
+
+  function ensureScoreSheetDOM() {
+    if (scorePanelEl && document.body.contains(scorePanelEl)) return;
+    scoreBackdropEl = document.createElement("div");
+    scoreBackdropEl.className = "score-sheet-backdrop";
+    scorePanelEl = document.createElement("div");
+    scorePanelEl.className = "score-sheet-panel";
+    scorePanelEl.setAttribute("role", "dialog");
+    scorePanelEl.setAttribute("aria-modal", "true");
+    scorePanelEl.setAttribute("aria-label", "Filtra e ordina per autovalutazione");
+    document.body.appendChild(scoreBackdropEl);
+    document.body.appendChild(scorePanelEl);
+
+    scoreBackdropEl.addEventListener("click", () => {
+      closeScoreFilterSheet();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && scorePanelEl && scorePanelEl.classList.contains("is-open")) {
+        e.preventDefault();
+        closeScoreFilterSheet();
+      }
+    });
+  }
+
+  function openScoreFilterSheet(anchorBtn, poolItems, section, matchesFn, isActiveFn) {
+    ensureScoreSheetDOM();
+    if (scorePanelEl.classList.contains("is-open") && scoreAnchorBtn === anchorBtn) {
+      closeScoreFilterSheet();
+      return;
+    }
+    scoreAnchorBtn = anchorBtn;
+    scoreAnchorBtn.setAttribute("aria-expanded", "true");
+
+    scoreDraft = {
+      votoSort: filterState.votoSort || "recent",
+      votoMin: Number(filterState.votoMin) || 0,
+      votoMax: filterState.votoMax !== undefined ? Number(filterState.votoMax) : 10,
+      votoChip: filterState.votoChip || "all",
+      votoOnlyRated: Boolean(filterState.votoOnlyRated)
+    };
+    scoreCtx = { poolItems, section, matchesFn, isActiveFn };
+
+    const ratedScores = poolItems
+      .map(it => getItemScore(it))
+      .filter(sc => sc !== null);
+
+    const renderPanel = () => {
+      const d = scoreDraft;
+      const matched = poolItems.filter(it => matchesFn(it, d));
+      const cnt = matched.length;
+      const word = cnt === 1 ? "elemento" : "elementi";
+      const activeNow = isActiveFn(d);
+
+      let rangeLabel = "Tutte le fasce";
+      if (d.votoChip === "8plus") rangeLabel = "8.0 - 10.0";
+      else if (d.votoChip === "6to79") rangeLabel = "6.0 - 7.9";
+      else if (d.votoChip === "under6") rangeLabel = "< 6.0";
+      else if (d.votoMin > 0) rangeLabel = `≥ ${d.votoMin.toFixed(1)} / 10`;
+
+      const dotsHTML = ratedScores.map(sc => {
+        const leftPct = Math.max(0, Math.min(100, (sc / 10) * 100));
+        const inRange = sc >= d.votoMin && sc <= d.votoMax;
+        return `<span class="score-dist-dot ${inRange ? "is-match" : ""}" style="left:${leftPct.toFixed(1)}%" title="${sc.toFixed(1)}/10"></span>`;
+      }).join("");
+
+      scorePanelEl.innerHTML = `
+        <div class="score-sheet-handle" id="score-sheet-handle" aria-hidden="true"></div>
+        <div class="score-sheet-head">
+          <div>
+            <div class="score-sheet-title">Autovalutazione</div>
+            <div class="score-sheet-sub">Scala personale 0-10: processo, risultato e skill</div>
+          </div>
+          <div class="score-sheet-head-actions">
+            ${activeNow ? `<button type="button" class="score-reset-btn" id="score-btn-reset">Reset</button>` : ""}
+            <button type="button" class="score-close-btn" id="score-btn-close" aria-label="Chiudi">×</button>
+          </div>
+        </div>
+
+        <div class="score-sec">
+          <div class="score-sec-head">
+            <span class="score-sec-label">Ordinamento</span>
+          </div>
+          <div class="score-seg" role="group" aria-label="Ordinamento per voto">
+            <button type="button" class="score-seg-btn ${d.votoSort === "recent" ? "is-active" : ""}" data-score-sort="recent">Recenti</button>
+            <button type="button" class="score-seg-btn ${d.votoSort === "desc" ? "is-active" : ""}" data-score-sort="desc">Voto più alto</button>
+            <button type="button" class="score-seg-btn ${d.votoSort === "asc" ? "is-active" : ""}" data-score-sort="asc">Voto più basso</button>
+          </div>
+        </div>
+
+        <div class="score-sec">
+          <div class="score-sec-head">
+            <span class="score-sec-label">Soglia minima</span>
+            <span class="score-sec-val notranslate" id="score-range-readout">${rangeLabel}</span>
+          </div>
+          <div class="score-ruler-box">
+            <div class="score-dist-row" id="score-dist-row" aria-hidden="true">${dotsHTML}</div>
+            <input type="range" class="score-range-input" id="score-range-min" min="0" max="10" step="0.5" value="${d.votoChip === "under6" ? 0 : d.votoMin}" aria-label="Soglia minima autovalutazione">
+            <div class="score-ruler-marks notranslate" aria-hidden="true">
+              <span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span>
+            </div>
+          </div>
+          <div class="score-chips">
+            <button type="button" class="score-chip ${d.votoChip === "all" && d.votoMin === 0 && d.votoMax === 10 ? "is-active" : ""}" data-score-chip="all">Tutti</button>
+            <button type="button" class="score-chip ${d.votoChip === "8plus" ? "is-active" : ""}" data-score-chip="8plus">8.0+</button>
+            <button type="button" class="score-chip ${d.votoChip === "6to79" ? "is-active" : ""}" data-score-chip="6to79">6.0-7.9</button>
+            <button type="button" class="score-chip ${d.votoChip === "under6" ? "is-active" : ""}" data-score-chip="under6">&lt; 6.0</button>
+          </div>
+        </div>
+
+        <label class="score-switch-row">
+          <span class="score-switch-text">
+            <span class="score-switch-title">Solo progetti valutati</span>
+            <span class="score-switch-hint notranslate">${ratedScores.length} valutati su ${poolItems.length} in vista</span>
+          </span>
+          <input type="checkbox" class="score-switch-input" id="score-only-rated" ${d.votoOnlyRated ? "checked" : ""}>
+        </label>
+
+        <button type="button" class="score-apply-cta" id="score-btn-apply">Mostra ${cnt} ${word}</button>
+      `;
+
+      const commitAndClose = () => {
+        filterState.votoSort = scoreDraft.votoSort;
+        filterState.votoMin = scoreDraft.votoMin;
+        filterState.votoMax = scoreDraft.votoMax;
+        filterState.votoChip = scoreDraft.votoChip;
+        filterState.votoOnlyRated = scoreDraft.votoOnlyRated;
+        closeScoreFilterSheet();
+        renderListView(section, true);
+      };
+
+      const closeBtn = scorePanelEl.querySelector("#score-btn-close");
+      if (closeBtn) closeBtn.addEventListener("click", closeScoreFilterSheet);
+
+      const resetBtn = scorePanelEl.querySelector("#score-btn-reset");
+      if (resetBtn) {
+        resetBtn.addEventListener("click", () => {
+          scoreDraft = { votoSort: "recent", votoMin: 0, votoMax: 10, votoChip: "all", votoOnlyRated: false };
+          renderPanel();
+        });
+      }
+
+      scorePanelEl.querySelectorAll("[data-score-sort]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          scoreDraft.votoSort = btn.getAttribute("data-score-sort") || "recent";
+          renderPanel();
+        });
+      });
+
+      scorePanelEl.querySelectorAll("[data-score-chip]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const c = btn.getAttribute("data-score-chip");
+          if (c === "all") {
+            scoreDraft.votoChip = "all";
+            scoreDraft.votoMin = 0;
+            scoreDraft.votoMax = 10;
+          } else if (c === "8plus") {
+            scoreDraft.votoChip = "8plus";
+            scoreDraft.votoMin = 8;
+            scoreDraft.votoMax = 10;
+          } else if (c === "6to79") {
+            scoreDraft.votoChip = "6to79";
+            scoreDraft.votoMin = 6;
+            scoreDraft.votoMax = 7.99;
+          } else if (c === "under6") {
+            scoreDraft.votoChip = "under6";
+            scoreDraft.votoMin = 0;
+            scoreDraft.votoMax = 5.99;
+            scoreDraft.votoOnlyRated = true;
+          }
+          renderPanel();
+        });
+      });
+
+      const rangeEl = scorePanelEl.querySelector("#score-range-min");
+      if (rangeEl) {
+        rangeEl.addEventListener("input", () => {
+          const val = Number(rangeEl.value) || 0;
+          scoreDraft.votoMin = val;
+          scoreDraft.votoMax = 10;
+          scoreDraft.votoChip = val === 0 ? "all" : (val === 8 ? "8plus" : "custom");
+          const readout = scorePanelEl.querySelector("#score-range-readout");
+          if (readout) readout.textContent = val > 0 ? `≥ ${val.toFixed(1)} / 10` : "Tutte le fasce";
+          const nextCount = poolItems.filter(it => matchesFn(it, scoreDraft)).length;
+          const applyBtn = scorePanelEl.querySelector("#score-btn-apply");
+          if (applyBtn) applyBtn.textContent = `Mostra ${nextCount} ${nextCount === 1 ? "elemento" : "elementi"}`;
+          scorePanelEl.querySelectorAll(".score-dist-dot").forEach((dot, idx) => {
+            const sc = ratedScores[idx];
+            dot.classList.toggle("is-match", sc >= scoreDraft.votoMin && sc <= scoreDraft.votoMax);
+          });
+          scorePanelEl.querySelectorAll("[data-score-chip]").forEach(ch => {
+            const k = ch.getAttribute("data-score-chip");
+            ch.classList.toggle("is-active", (k === "all" && val === 0) || (k === "8plus" && val === 8));
+          });
+        });
+      }
+
+      const onlyChk = scorePanelEl.querySelector("#score-only-rated");
+      if (onlyChk) {
+        onlyChk.addEventListener("change", () => {
+          scoreDraft.votoOnlyRated = onlyChk.checked;
+          renderPanel();
+        });
+      }
+
+      const applyBtn = scorePanelEl.querySelector("#score-btn-apply");
+      if (applyBtn) applyBtn.addEventListener("click", commitAndClose);
+
+      // Swipe-down fluido sul bottom sheet mobile
+      const handleEl = scorePanelEl.querySelector("#score-sheet-handle");
+      if (handleEl && window.innerWidth <= 780) {
+        let startY = 0;
+        let dragY = 0;
+        handleEl.addEventListener("touchstart", (e) => {
+          if (!e.touches.length) return;
+          startY = e.touches[0].clientY;
+          dragY = 0;
+          scorePanelEl.style.transition = "none";
+        }, { passive: true });
+        handleEl.addEventListener("touchmove", (e) => {
+          if (!e.touches.length) return;
+          dragY = Math.max(0, e.touches[0].clientY - startY);
+          scorePanelEl.style.transform = `translateY(${dragY}px)`;
+        }, { passive: true });
+        handleEl.addEventListener("touchend", () => {
+          scorePanelEl.style.transition = "";
+          if (dragY > 70) {
+            closeScoreFilterSheet();
+          } else {
+            scorePanelEl.style.transform = "";
+          }
+        }, { passive: true });
+      }
+    };
+
+    renderPanel();
+
+    const isMobile = window.innerWidth <= 780;
+    if (isMobile) {
+      scoreBackdropEl.classList.remove("is-popover");
+      scorePanelEl.style.left = "";
+      scorePanelEl.style.top = "";
+      document.body.style.overflow = "hidden";
+    } else {
+      scoreBackdropEl.classList.add("is-popover");
+      const r = anchorBtn.getBoundingClientRect();
+      const panelW = 370;
+      const left = Math.max(12, Math.min(window.innerWidth - panelW - 12, r.left));
+      const top = Math.min(window.innerHeight - 420, r.bottom + 8);
+      scorePanelEl.style.left = `${Math.round(left)}px`;
+      scorePanelEl.style.top = `${Math.max(64, Math.round(top))}px`;
+    }
+
+    requestAnimationFrame(() => {
+      scoreBackdropEl.classList.add("is-open");
+      scorePanelEl.classList.add("is-open");
+    });
+  }
+
+  // ================= METADATI DINAMICI (SCHEDA TECNICA LIBERA + RETROCOMPATIBILITÀ) =================
   function buildDynamicMetaRows(item, tax) {
     const rows = [];
-    const addRow = (label, val, isLink = false) => {
+    const addRow = (label, val) => {
       const clean = String(val || "").trim();
-      if (!clean) return;
-      if (isLink && /^https?:\/\//i.test(clean)) {
+      const lbl = String(label || "").trim();
+      if (!lbl || !clean) return;
+      if (/^https?:\/\//i.test(clean)) {
         const shortLabel = clean.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
         rows.push(`
           <div class="dash-row">
-            <span class="dash-label">${escapeHtml(label)}</span>
+            <span class="dash-label">${escapeHtml(lbl)}</span>
             <span class="dash-val"><a href="${escapeHtml(clean)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">${escapeHtml(shortLabel)} ↗</a></span>
           </div>
         `);
       } else {
         rows.push(`
           <div class="dash-row">
-            <span class="dash-label">${escapeHtml(label)}</span>
+            <span class="dash-label">${escapeHtml(lbl)}</span>
             <span class="dash-val">${escapeHtml(clean)}</span>
           </div>
         `);
       }
     };
+
+    if (Array.isArray(item.schedaTecnica)) {
+      item.schedaTecnica.forEach(r => {
+        if (r) addRow(r.label, r.value);
+      });
+      return rows.join("");
+    }
 
     if (tax.catKey === "viaggi") {
       addRow("Luogo", item.luogo);
@@ -1327,7 +1719,7 @@
     } else if (tax.catKey === "coding") {
       addRow("Linguaggi / Stack", item.stack || item.strumenti);
       addRow("Piattaforma", item.piattaforma);
-      addRow("Repository / Risorsa", item.repoUrl, true);
+      addRow("Repository / Risorsa", item.repoUrl);
     } else {
       // Progetti (default)
       addRow("Luogo", item.luogo);
@@ -1507,32 +1899,28 @@
                 ${item.tema ? `<span class="tag-box">${escapeHtml(item.tema)}</span>` : ""}
               </span>
             </div>
-            ${(() => {
-              const sc = getItemScore(item);
-              if (sc === null) return "";
-              return `
-                <div class="dash-row">
-                  <span class="dash-label">Autovalutazione</span>
-                  <span class="dash-val">
-                    <span class="dash-score-wrap">
-                      <span class="dash-score-pill notranslate">${sc.toFixed(1)}<small>/10</small></span>
-                      <span class="dash-score-note">Valutazione personale: processo, risultato finale e skill maturate.</span>
-                    </span>
-                  </span>
-                </div>
-              `;
-            })()}
+            ${buildDetailScoreRulerHTML(getItemScore(item))}
             ${buildDynamicMetaRows(item, tax)}
           </aside>
         </div>
 
-        ${videoRenderHTML}
-        ${galleryHTML}
-        ${tavoleHTML}
-        ${booksHTML}
-        ${downloadsHTML}
-        ${demoHTML}
-        ${codeHTML}
+        ${(() => {
+          const activeSet = Array.isArray(item.moduliAttivi) ? new Set(item.moduliAttivi) : null;
+          const allow = (k) => !activeSet || activeSet.has(k);
+          const map = {
+            videos: allow("videos") ? videoRenderHTML : "",
+            galleria: allow("galleria") ? galleryHTML : "",
+            tavole: allow("tavole") ? tavoleHTML : "",
+            books: allow("books") ? booksHTML : "",
+            downloads: allow("downloads") ? downloadsHTML : "",
+            codice: allow("codice") ? `${demoHTML}${codeHTML}` : ""
+          };
+          const defOrder = ["videos", "galleria", "tavole", "books", "downloads", "codice"];
+          const order = Array.isArray(item.ordineModuli) && item.ordineModuli.length
+            ? [...item.ordineModuli, ...defOrder.filter(k => !item.ordineModuli.includes(k))]
+            : defOrder;
+          return order.map(k => map[k] || "").join("");
+        })()}
       </article>
     `;
 
@@ -1609,38 +1997,6 @@
 
     if (window.GiparcCantiere && window.GiparcCantiere.isSectionBlocked("portfolio", CONFIG)) {
       app.innerHTML = window.GiparcCantiere.buildSectionHTML("portfolio", null, CONFIG);
-      window.scrollTo(0, 0);
-      syncLogoDock(true);
-      return;
-    }
-
-    const pf = window.GiparcPortfolio
-      ? window.GiparcPortfolio.normalizePortfolioConfig(CONFIG)
-      : { attivo: CONFIG.portfolioAttivo === true };
-
-    if (!pf.attivo) {
-      const firstCatKey = CATEGORY_KEYS[0] || "";
-      const firstCatLabel = firstCatKey ? CATEGORY_LABELS[firstCatKey] : "";
-      app.innerHTML = `
-        <section class="wip-stage">
-          <span class="wip-badge">
-            <span class="wip-dot" aria-hidden="true">
-              <span class="ka-ping-ring"></span>
-              <span class="ka-ping-ring delay"></span>
-            </span>
-            Work in Progress
-          </span>
-          <h1 class="wip-title">Portfolio in allestimento.</h1>
-          <p class="wip-text">
-            La selezione curata degli elaborati di architettura e ingegneria è in fase di impaginazione.
-            Nel frattempo puoi esplorare l'archivio completo.
-          </p>
-          <div class="wip-actions">
-            <a href="#archivio" class="btn-black">← Torna all'Archivio</a>
-            ${firstCatKey ? `<a href="#${escapeHtml(firstCatKey)}" class="btn-black" style="background:#fff;color:var(--ink);">Vai a ${escapeHtml(firstCatLabel)} →</a>` : ""}
-          </div>
-        </section>
-      `;
       window.scrollTo(0, 0);
       syncLogoDock(true);
       return;
@@ -1868,13 +2224,83 @@
     if (e.key === "ArrowRight" && currentGallery.length > 1) lbNextBtn.click();
   });
 
+  if ("scrollRestoration" in history) {
+    try { history.scrollRestoration = "manual"; } catch (_) {}
+  }
+
+  function resetAllFilters() {
+    filterState = {
+      anno: CURRENT_YEAR,
+      cat: "all",
+      sottotipo: "all",
+      tema: "all",
+      voto: "all",
+      votoSort: "recent",
+      votoMin: 0,
+      votoMax: 10,
+      votoChip: "all",
+      votoOnlyRated: false
+    };
+    viaggiViewMode = "diari";
+    if (searchQuery) {
+      searchQuery = "";
+      if (searchInput) searchInput.value = "";
+      if (topbar) topbar.classList.remove("search-open");
+    }
+  }
+
+  function resetToArchiveHome() {
+    closeScoreFilterSheet();
+    if (lb.classList.contains("open")) closeLightboxUI();
+    if (window.GiparcMedia) {
+      window.GiparcMedia.closeTavolaViewer();
+      if (typeof window.GiparcMedia.closeMobileFeed === "function") window.GiparcMedia.closeMobileFeed();
+      if (typeof window.GiparcMedia.closePdfReader === "function") window.GiparcMedia.closePdfReader();
+    }
+    if (window.GiparcPortfolio && window.GiparcPortfolio.isReaderOpen && window.GiparcPortfolio.isReaderOpen()) {
+      window.GiparcPortfolio.closeReader();
+    }
+    resetAllFilters();
+    if (window.GiparcGeko && typeof window.GiparcGeko.destroy === "function") {
+      window.GiparcGeko.destroy();
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    if (location.hash !== "#archivio") {
+      history.pushState(null, "", "#archivio");
+    }
+    renderListView("archivio", false);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      syncLogoDock(true);
+    });
+  }
+
+  if (topbarBrand) {
+    topbarBrand.addEventListener("click", (e) => {
+      e.preventDefault();
+      resetToArchiveHome();
+    });
+  }
+  document.addEventListener("click", (e) => {
+    const heroLogo = e.target && e.target.closest ? e.target.closest("#hero-logo-inline") : null;
+    if (heroLogo) {
+      e.preventDefault();
+      resetToArchiveHome();
+    }
+  });
+
   // ================= ROUTER DINAMICO =================
   function router() {
+    closeScoreFilterSheet();
     if (lb.classList.contains("open")) closeLightboxUI();
     if (window.GiparcMedia) {
       window.GiparcMedia.closeTavolaViewer();
       if (typeof window.GiparcMedia.closeMobileFeed === "function") {
         window.GiparcMedia.closeMobileFeed();
+      }
+      if (typeof window.GiparcMedia.closePdfReader === "function") {
+        window.GiparcMedia.closePdfReader();
       }
     }
     if (window.GiparcPortfolio && window.GiparcPortfolio.isReaderOpen && window.GiparcPortfolio.isReaderOpen()) {
@@ -1892,14 +2318,19 @@
       renderPortfolioView();
     } else if (cleanRoute === "viaggi-foto") {
       viaggiViewMode = "photos";
-      filterState = { anno: "all", cat: "all", sottotipo: "all", tema: "all" };
+      filterState = { anno: "all", cat: "all", sottotipo: "all", tema: "all", voto: "all", votoSort: "recent", votoMin: 0, votoMax: 10, votoChip: "all", votoOnlyRated: false };
       renderListView("viaggi");
     } else if (cleanRoute === "wip" || CATEGORY_KEYS.includes(cleanRoute)) {
       if (cleanRoute === "viaggi") viaggiViewMode = "diari";
-      filterState = { anno: CURRENT_YEAR, cat: "all", sottotipo: "all", tema: "all" };
+      filterState = { anno: CURRENT_YEAR, cat: "all", sottotipo: "all", tema: "all", voto: "all", votoSort: "recent", votoMin: 0, votoMax: 10, votoChip: "all", votoOnlyRated: false };
       renderListView(cleanRoute);
     } else {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
       renderListView("archivio");
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+        syncLogoDock(true);
+      });
     }
   }
 

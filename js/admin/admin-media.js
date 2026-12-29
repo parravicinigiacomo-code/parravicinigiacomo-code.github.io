@@ -147,6 +147,10 @@
 
     if (isVid) {
       if (!checkFileWeight(file, "Video copertina")) return;
+      if (typeof Core.confirmHeavyUpload === "function") {
+        const ok = await Core.confirmHeavyUpload(file, `Video copertina "${file.name}"`);
+        if (!ok) return;
+      }
       const objUrl = URL.createObjectURL(file);
       const safe = Core.safeFileName(file.name);
       stateCoverSet({
@@ -158,7 +162,7 @@
         contentType: file.type || "video/mp4",
         filename: `cover-${Math.random().toString(36).slice(2, 6)}-${safe}`
       });
-      Core.showToast("Video copertina pronto (loop silenzioso)", "ok");
+      Core.showBatchPreUploadInfo(file.size, 1);
       return;
     }
 
@@ -171,6 +175,10 @@
     const coverPreset = $("p-cover-quality")?.value || "cover_hq";
 
     if (coverPreset === "original" || typeof compressImgFn !== "function") {
+      if (typeof Core.confirmHeavyUpload === "function") {
+        const ok = await Core.confirmHeavyUpload(file, `Copertina originale "${file.name}"`);
+        if (!ok) return;
+      }
       const objUrl = URL.createObjectURL(file);
       const safe = Core.safeFileName(file.name);
       stateCoverSet({
@@ -183,11 +191,16 @@
         contentType: file.type || "image/jpeg",
         filename: `cover-orig-${Math.random().toString(36).slice(2, 6)}-${safe}`
       });
-      Core.showToast("Copertina originale pronta per Cloudflare R2", "ok");
+      Core.showBatchPreUploadInfo(file.size, 1);
       return;
     }
 
     const processed = await compressImgFn(file, coverPreset);
+    const outSize = processed && processed.blob ? processed.blob.size : 0;
+    if (typeof Core.confirmHeavyUpload === "function" && outSize >= Core.HEAVY_UPLOAD_BYTES) {
+      const ok = await Core.confirmHeavyUpload(outSize, `Copertina "${file.name}" (post-compressione)`);
+      if (!ok) return;
+    }
     const labelMap = {
       cover_hq: "2800px · 94%",
       cover_uhd: "4K 3840px · 96%"
@@ -203,7 +216,7 @@
       contentType: processed.contentType || "image/jpeg",
       filename: `cover-${processed.filename}`
     });
-    Core.showToast("Copertina ad alta nitidezza pronta", "ok");
+    Core.showBatchPreUploadInfo(outSize, 1);
   }
 
   function stateCoverSet(coverObj) {
@@ -294,8 +307,14 @@
     const files = Array.from(fileList || []).filter(f => f.type.startsWith("video/") || isVideo(f.name));
     if (!files.length) return;
 
+    let added = 0;
+    let totalBytes = 0;
     for (const file of files) {
       if (!checkFileWeight(file, `Video "${file.name}"`)) continue;
+      if (typeof Core.confirmHeavyUpload === "function") {
+        const ok = await Core.confirmHeavyUpload(file, `Video "${file.name}"`);
+        if (!ok) continue;
+      }
       const objUrl = URL.createObjectURL(file);
       const safe = Core.safeFileName(file.name);
       Core.state.videos.push({
@@ -308,9 +327,14 @@
         contentType: file.type || "video/mp4",
         filename: `${Math.random().toString(36).slice(2, 6)}-${safe}`
       });
+      added++;
+      totalBytes += file.size;
     }
     renderVideosUI();
     notify(true);
+    if (added && typeof Core.showBatchPreUploadInfo === "function") {
+      Core.showBatchPreUploadInfo(totalBytes, added);
+    }
   }
 
   /* ================= 3. TAVOLE (IMMAGINI HI-RES & RASTERIZZAZIONE PDF) ================= */
@@ -442,6 +466,9 @@
     const files = Array.from(fileList || []);
     if (!files.length) return;
 
+    let addedBytes = 0;
+    let addedCount = 0;
+
     for (const file of files) {
       const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
       if (isPdf && Media && Media.rasterizePdfToImages) {
@@ -453,11 +480,17 @@
             quality: 0.90,
             onProgress: (p, tot) => Core.showToast(`Rasterizzazione tavola ${p}/${tot}...`)
           });
-          pages.forEach(pg => {
+          for (const pg of pages) {
+            const approxBytes = pg.base64 ? Math.round((pg.base64.length * 3) / 4) : 0;
+            const pgLabel = pages.length > 1 ? `${baseTitle} - Tav. ${pg.pageNumber}` : baseTitle;
+            if (Core.confirmHeavyUpload) {
+              const ok = await Core.confirmHeavyUpload(approxBytes, pgLabel);
+              if (!ok) continue;
+            }
             const safeBase = Core.safeFileName(baseTitle) || "tavola";
             Core.state.tavole.push({
               url: pg.previewUrl,
-              titolo: pages.length > 1 ? `${baseTitle} - Tav. ${pg.pageNumber}` : baseTitle,
+              titolo: pgLabel,
               formato: pg.formato || "A1",
               didascalia: "",
               needsUpload: true,
@@ -465,8 +498,12 @@
               contentType: "image/jpeg",
               filename: `${safeBase}-p${pg.pageNumber}-${Math.random().toString(36).slice(2, 5)}.jpg`
             });
-          });
-          Core.showToast(`${pages.length} tavole estratte dal PDF pronte per Zoom & Pan`, "ok");
+            addedBytes += approxBytes;
+            addedCount++;
+          }
+          if (addedCount > 0) {
+            Core.showToast(`${pages.length} tavole estratte dal PDF pronte per Zoom & Pan`, "ok");
+          }
         } catch (err) {
           console.error(err);
           Core.showToast(err.message || "Errore rasterizzazione PDF tavole", "error");
@@ -474,6 +511,13 @@
       } else if (file.type.startsWith("image/")) {
         Core.showToast(`Preparazione tavola hi-res ${file.name}...`);
         const processed = await compressTavolaImage(file);
+        if (Core.confirmHeavyUpload && processed.blob) {
+          const ok = await Core.confirmHeavyUpload(processed.blob, file.name);
+          if (!ok) {
+            try { URL.revokeObjectURL(processed.previewUrl); } catch (_) {}
+            continue;
+          }
+        }
         Core.state.tavole.push({
           url: processed.previewUrl,
           _objUrl: processed._objUrl,
@@ -485,7 +529,12 @@
           contentType: processed.contentType,
           filename: processed.filename
         });
+        addedBytes += (processed.blob && processed.blob.size) || 0;
+        addedCount++;
       }
+    }
+    if (addedCount > 0 && Core.showBatchPreUploadInfo) {
+      Core.showBatchPreUploadInfo(addedBytes, addedCount);
     }
     renderTavoleUI();
     notify(true);
@@ -508,8 +557,9 @@
       <div class="adm-media-row">
         <div class="adm-media-thumb is-pdf">PDF</div>
         <div class="adm-media-fields">
-          <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.78rem;" data-book-title="${idx}" value="${esc(b.titolo || "")}" placeholder="Titolo Book / Dossier (es. Book Progetto ULB)">
+          <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.78rem;" data-book-title="${idx}" value="${esc(b.titolo || "")}" placeholder="Titolo documento (es. Book Progetto ULB)">
           <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.74rem;" data-book-url="${idx}" value="${esc(b.needsUpload ? `Pronto per Cloudflare R2: ${b.filename}` : (b.url || ""))}" ${b.needsUpload ? "readonly" : ""} placeholder="URL PDF diretto">
+          ${b.needsUpload ? `<label class="adm-inline-check" style="margin-top:4px;font-size:0.72rem;color:#444440;display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" data-book-inc-dl="${idx}" ${b.includeInDownloads !== false ? "checked" : ""}> Includi anche in Materiali &amp; Download (stesso file R2)</label>` : ""}
         </div>
         <div class="adm-media-btns">
           <button type="button" class="adm-btn is-sm" data-book-up="${idx}" ${idx === 0 ? "disabled" : ""}>↑</button>
@@ -530,6 +580,15 @@
         const b = state.books[Number(inp.dataset.bookUrl)];
         if (b && !b.needsUpload) {
           b.url = inp.value.trim();
+          notify(false);
+        }
+      });
+    });
+    wrap.querySelectorAll("[data-book-inc-dl]").forEach(chk => {
+      chk.addEventListener("change", () => {
+        const b = state.books[Number(chk.dataset.bookIncDl)];
+        if (b) {
+          b.includeInDownloads = chk.checked;
           notify(false);
         }
       });
@@ -561,17 +620,33 @@
     });
   }
 
+  function cleanDocumentTitle(raw) {
+    if (global.GiparcMedia && global.GiparcMedia.cleanPdfTitle) {
+      return global.GiparcMedia.cleanPdfTitle(raw, 0);
+    }
+    return getCore().cleanFileTitle(raw)
+      .replace(/[\s_-]*(compresso|compressed|compress|web|lowres|low|ridotto|ottimizzato|light)$/gi, "")
+      .trim();
+  }
+
   async function handleBookPdfFiles(fileList) {
     const Core = getCore();
     const files = Array.from(fileList || []).filter(f => f.type === "application/pdf" || /\.pdf$/i.test(f.name));
     if (!files.length) return;
 
     for (const file of files) {
-      if (!checkFileWeight(file, `Book PDF "${file.name}"`)) continue;
+      if (typeof Core.confirmHeavyUpload === "function") {
+        const ok = await Core.confirmHeavyUpload(file, `Documento PDF "${file.name}"`);
+        if (!ok) continue;
+      } else if (!checkFileWeight(file, `Book PDF "${file.name}"`)) {
+        continue;
+      }
       const safe = Core.safeFileName(file.name);
       Core.state.books.push({
-        titolo: Core.cleanFileTitle(file.name),
+        titolo: cleanDocumentTitle(file.name),
         url: "",
+        peso: Core.formatBytes ? Core.formatBytes(file.size) : "PDF",
+        includeInDownloads: true,
         needsUpload: true,
         blob: file,
         contentType: "application/pdf",
@@ -641,6 +716,7 @@
 
     (state.books || []).forEach(b => {
       if (!b.needsUpload || (!b.blob && !b.base64)) return;
+      const fileSizeBytes = b.blob ? b.blob.size : 0;
       tasks.push({
         key: `media/files/posts/${postId}/books/${b.filename}`,
         blob: b.blob,
@@ -651,6 +727,24 @@
           b.needsUpload = false;
           delete b.blob;
           delete b.base64;
+          // Automazione: aggiungi la stessa risorsa R2 anche a Materiali & Download se la spunta e attiva
+          if (b.includeInDownloads !== false) {
+            if (!Array.isArray(state.downloads)) state.downloads = [];
+            const already = state.downloads.some(d => d && d.url === url);
+            if (!already) {
+              const dateVal = (document.getElementById("p-data")?.value || "").trim() || Core.todayMMYYYY().mmYYYY;
+              state.downloads.push({
+                titolo: cleanDocumentTitle(b.titolo || b.filename || "Documento PDF"),
+                url,
+                data: dateVal,
+                peso: b.peso || (fileSizeBytes ? Core.formatBytes(fileSizeBytes) : "PDF"),
+                formato: "PDF"
+              });
+              if (global.AdminUI && typeof global.AdminUI.renderDownloadsUI === "function") {
+                global.AdminUI.renderDownloadsUI();
+              }
+            }
+          }
         }
       });
     });

@@ -98,6 +98,24 @@
     cv: "CV / Info"
   };
 
+  const DEFAULT_SPEC_PRESETS = [
+    { id: "progetti", label: "Progetti", fields: ["Luogo", "Software / Strumenti", "Corso / Committente", "Collaboratori"] },
+    { id: "viaggi",   label: "Viaggi",   fields: ["Luogo", "Attrezzatura", "Durata / Periodo"] },
+    { id: "making",   label: "Making",   fields: ["Materiali", "Macchine / Utensili", "Software", "Luogo"] },
+    { id: "coding",   label: "Coding",   fields: ["Linguaggi / Stack", "Piattaforma", "Repository / Risorsa"] }
+  ];
+
+  const POST_MODULE_DEFS = [
+    { id: "videos",    label: "Video Render" },
+    { id: "galleria",  label: "Galleria Foto" },
+    { id: "tavole",    label: "Tavole (A3-A0)" },
+    { id: "books",     label: "Book / PDF" },
+    { id: "downloads", label: "Materiali & Download" },
+    { id: "codice",    label: "Codice & Demo HTML" }
+  ];
+
+  const DEFAULT_MODULE_ORDER = ["videos", "galleria", "tavole", "books", "downloads", "codice"];
+
   function readGlobal(name, fallback) {
     try {
       const val = Function(`return typeof ${name} !== "undefined" ? ${name} : window.${name};`)();
@@ -113,11 +131,14 @@
     archivio: readGlobal("ARCHIVIO", []),
     viaggiPins: readGlobal("VIAGGI_PINS", []),
 
-    mode: "progetto",
+    mode: "progetti",
     color: "grigio",
     layout: "hero",
     cover: null,
     gallery: [],
+    specRows: [],
+    activeModules: ["galleria"],
+    moduleOrder: [...DEFAULT_MODULE_ORDER],
     videos: [],
     tavole: [],
     books: [],
@@ -346,7 +367,6 @@
           }))
       : [];
     return {
-      attivo: typeof raw.attivo === "boolean" ? raw.attivo : Boolean(cfg.portfolioAttivo),
       titolo: String(raw.titolo || "").trim() || "Portfolio · Architettura & Ingegneria",
       sottotitolo: String(raw.sottotitolo || "").trim() || "Selezione curata di elaborati e progetti",
       anno: String(raw.anno || "").trim() || todayMMYYYY().year,
@@ -768,7 +788,82 @@
       throw new Error(msg);
     }
     if (data && data.storage) renderStorageMeter(data.storage);
+    if (data && data.storageBreakdown) state.r2Breakdown = data.storageBreakdown;
     return data || { ok: true };
+  }
+
+  const HEAVY_UPLOAD_BYTES = 8 * 1024 * 1024; // 8 MB soglia conferma post-compressione
+
+  function showBatchPreUploadInfo(totalBytes, count) {
+    if (!Number.isFinite(totalBytes) || totalBytes <= 0) return;
+    const st = state.r2Storage || null;
+    const limit = (st && st.limitBytes) || (10 * 1024 * 1024 * 1024);
+    const used = (st && st.totalBytes) || 0;
+    const remaining = Math.max(0, limit - used - totalBytes);
+    const label = count > 1 ? `${count} file (${formatBytes(totalBytes)})` : formatBytes(totalBytes);
+    showToast(`Pronti ${label} · Spazio R2 residuo stimato: ${formatBytes(remaining)}`, "ok");
+  }
+
+  function confirmHeavyUpload(fileOrBytes, labelOverride = "") {
+    const bytes = typeof fileOrBytes === "number"
+      ? fileOrBytes
+      : (fileOrBytes && typeof fileOrBytes.size === "number" ? fileOrBytes.size : 0);
+    if (!Number.isFinite(bytes) || bytes < HEAVY_UPLOAD_BYTES) {
+      return Promise.resolve(true);
+    }
+
+    const name = labelOverride || (fileOrBytes && fileOrBytes.name) || "File pesante";
+    const st = state.r2Storage || null;
+    const limitBytes = (st && st.limitBytes) || (10 * 1024 * 1024 * 1024);
+    const curBytes = (st && st.totalBytes) || 0;
+    const nextBytes = curBytes + bytes;
+    const curPct = (curBytes / limitBytes) * 100;
+    const nextPct = Math.min(100, (nextBytes / limitBytes) * 100);
+
+    return new Promise((resolve) => {
+      const existing = document.getElementById("giparc-heavy-upload-modal");
+      if (existing) existing.remove();
+
+      const wrap = document.createElement("div");
+      wrap.id = "giparc-heavy-upload-modal";
+      wrap.className = "adm-modal-backdrop is-open";
+      wrap.innerHTML = `
+        <div class="adm-modal-box" role="dialog" aria-modal="true" aria-labelledby="hu-title">
+          <div class="adm-modal-kicker">Controllo spazio Cloudflare R2 · Soglia 8 MB</div>
+          <h3 id="hu-title" style="margin:4px 0 6px;font-size:1.05rem;">Stai per caricare ${esc(formatBytes(bytes))}</h3>
+          <div style="font-size:0.82rem;color:#444440;line-height:1.45;">
+            File: <strong>${esc(name)}</strong>
+          </div>
+          <div class="adm-modal-calc">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;">
+              <span style="font-size:0.78rem;color:#555550;">Impatto su Cloudflare R2 (10 GB free):</span>
+              <strong class="is-mono" style="font-size:0.8rem;">${esc(formatBytes(curBytes))} → ${esc(formatBytes(nextBytes))} (${nextPct.toFixed(1)}%)</strong>
+            </div>
+            <div class="r2-storage-track" style="margin-top:8px;">
+              <div class="r2-storage-fill" style="width:${Math.max(1.5, nextPct).toFixed(1)}%;background:${nextPct >= 90 ? "#c7413d" : (nextPct >= 80 ? "#d97706" : "#0f0f0f")};"></div>
+            </div>
+            <div style="font-size:0.72rem;color:#6b6b64;margin-top:6px;">
+              Situazione attuale: ${esc(formatBytes(curBytes))} (${curPct.toFixed(1)}%) · Dopo il caricamento: ${esc(formatBytes(nextBytes))} su 10 GB.
+            </div>
+          </div>
+          <div class="adm-modal-actions">
+            <button type="button" class="adm-btn" id="hu-cancel">Annulla</button>
+            <button type="button" class="adm-btn is-primary" id="hu-confirm">Conferma e carica</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(wrap);
+
+      const finish = (ok) => {
+        wrap.remove();
+        resolve(ok);
+      };
+      wrap.querySelector("#hu-cancel").addEventListener("click", () => finish(false));
+      wrap.querySelector("#hu-confirm").addEventListener("click", () => finish(true));
+      wrap.addEventListener("click", (e) => {
+        if (e.target === wrap) finish(false);
+      });
+    });
   }
 
   async function r2Ping() {
@@ -1014,6 +1109,176 @@
     );
   }
 
+  function getSpecPresets() {
+    const raw = state.siteConfig && Array.isArray(state.siteConfig.specPresets)
+      ? state.siteConfig.specPresets
+      : null;
+    if (raw && raw.length) {
+      return raw
+        .filter(p => p && p.label && Array.isArray(p.fields))
+        .map(p => ({
+          id: String(p.id || slugify(p.label)),
+          label: String(p.label).trim(),
+          fields: p.fields.map(f => String(f || "").trim()).filter(Boolean)
+        }));
+    }
+    return DEFAULT_SPEC_PRESETS.map(p => ({ ...p, fields: [...p.fields] }));
+  }
+
+  function extractSpecRowsFromItem(item) {
+    if (!item) return [{ label: "Luogo", value: "" }, { label: "Strumenti", value: "" }];
+    if (Array.isArray(item.schedaTecnica)) {
+      return item.schedaTecnica.map(r => ({
+        label: String((r && r.label) || "").trim(),
+        value: String((r && r.value) || "").trim()
+      })).filter(r => r.label || r.value);
+    }
+    const tax = resolveTaxonomy(item);
+    const rows = [];
+    const push = (label, val) => {
+      const clean = String(val || "").trim();
+      if (clean) rows.push({ label, value: clean });
+    };
+    if (tax.catKey === "viaggi") {
+      push("Luogo", item.luogo);
+      push("Attrezzatura", item.attrezzatura || item.strumenti);
+      push("Durata / Periodo", item.durata);
+    } else if (tax.catKey === "making") {
+      push("Materiali", item.materiali);
+      push("Macchine / Utensili", item.macchine);
+      push("Software", item.strumenti);
+      push("Luogo", item.luogo);
+    } else if (tax.catKey === "coding") {
+      push("Linguaggi / Stack", item.stack || item.strumenti);
+      push("Piattaforma", item.piattaforma);
+      push("Repository / Risorsa", item.repoUrl);
+    } else {
+      push("Luogo", item.luogo);
+      push("Software / Strumenti", item.strumenti);
+      push("Corso / Committente", item.committente);
+      push("Collaboratori", item.collaboratori);
+    }
+    return rows.length ? rows : [{ label: "Luogo", value: "" }, { label: "Strumenti", value: "" }];
+  }
+
+  function extractModulesFromItem(item) {
+    const validIds = POST_MODULE_DEFS.map(m => m.id);
+    const order = Array.isArray(item && item.ordineModuli) && item.ordineModuli.length
+      ? [
+          ...item.ordineModuli.filter(id => validIds.includes(id)),
+          ...DEFAULT_MODULE_ORDER.filter(id => !item.ordineModuli.includes(id))
+        ]
+      : [...DEFAULT_MODULE_ORDER];
+
+    if (item && Array.isArray(item.moduliAttivi)) {
+      return {
+        activeModules: item.moduliAttivi.filter(id => validIds.includes(id)),
+        moduleOrder: order
+      };
+    }
+
+    const active = [];
+    if (Array.isArray(item?.videos) && item.videos.length) active.push("videos");
+    if (Array.isArray(item?.galleria) && item.galleria.length) active.push("galleria");
+    if (Array.isArray(item?.tavole) && item.tavole.length) active.push("tavole");
+    if (Array.isArray(item?.books) && item.books.length) active.push("books");
+    if (Array.isArray(item?.downloads) && item.downloads.length) active.push("downloads");
+    if ((item?.demoUrl && item.demoUrl.trim()) || (item?.codice && item.codice.trim()) || resolveTaxonomy(item).catKey === "coding") {
+      active.push("codice");
+    }
+    if (!active.length) active.push("galleria");
+    return { activeModules: active, moduleOrder: order };
+  }
+
+  function isItemInAllPhotos(item) {
+    if (!item) return false;
+    if (typeof item.inTutteLeFoto === "boolean") return item.inTutteLeFoto;
+    return resolveTaxonomy(item).catKey === "viaggi";
+  }
+
+  function isItemInMap(item, pins) {
+    if (!item) return false;
+    if (typeof item.inMappa === "boolean") return item.inMappa;
+    const list = Array.isArray(pins) ? pins : (state.viaggiPins || []);
+    return list.some(p => p && (p.postId === item.id || (p.linkArchivio || "").includes(item.id)));
+  }
+
+  function extractPostIdFromPin(p) {
+    if (!p) return "";
+    if (p.postId) return String(p.postId).trim();
+    const raw = String(p.linkArchivio || p.link || "").trim();
+    const m = raw.match(/#item\/([^/?#]+)/i);
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+
+  function getRealMappedPlaces(archList, pinsList) {
+    const posts = (Array.isArray(archList) ? archList : (state.archivio || [])).filter(p => p && !p.bozza);
+    const pins = Array.isArray(pinsList) ? pinsList : (state.viaggiPins || []);
+    const postById = new Map(posts.map(p => [p.id, p]));
+    const pinsByPost = new Map();
+    const manualEntries = [];
+
+    pins.forEach((p, idx) => {
+      if (!p) return;
+      const lat = Number(p.lat ?? p.latitude);
+      const lng = Number(p.lng ?? p.lon ?? p.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+      const pid = extractPostIdFromPin(p);
+      if (pid && !p.manual && postById.has(pid)) {
+        if (!pinsByPost.has(pid)) pinsByPost.set(pid, []);
+        pinsByPost.get(pid).push({ ...p, lat, lng, _rawIdx: idx });
+      } else {
+        manualEntries.push({ ...p, lat, lng, _rawIdx: idx });
+      }
+    });
+
+    const places = [];
+    posts.forEach(post => {
+      if (post.inMappa === false) return;
+      const linked = pinsByPost.get(post.id) || [];
+      const hasPostCoords = Number.isFinite(Number(post.lat)) && Number.isFinite(Number(post.lng));
+      if (!hasPostCoords && !linked.length) return;
+      const lat = hasPostCoords ? Number(post.lat) : linked.reduce((s, x) => s + x.lat, 0) / linked.length;
+      const lng = hasPostCoords ? Number(post.lng) : linked.reduce((s, x) => s + x.lng, 0) / linked.length;
+      const gal = (Array.isArray(post.galleria) ? post.galleria : []).filter(g => g && g.tipo !== "video");
+      const gpsCount = gal.filter(g => Number.isFinite(Number(g.lat)) && Number.isFinite(Number(g.lng))).length;
+      const thumb = (post.copertina && post.copertinaTipo !== "video")
+        ? post.copertina
+        : ((gal[0] && gal[0].url) || (linked[0] && linked[0].img) || "");
+      places.push({
+        kind: "post",
+        postId: post.id,
+        title: post.titolo || post.luogo || "Post",
+        place: post.luogo || post.titolo || "",
+        data: post.data || "",
+        lat,
+        lng,
+        img: thumb,
+        photosCount: gal.length,
+        gpsCount,
+        caption: post.sottotitolo || post.luogo || ""
+      });
+    });
+
+    manualEntries.forEach(mp => {
+      places.push({
+        kind: "manual",
+        rawIdx: mp._rawIdx,
+        title: mp.viaggio || mp.titolo || mp.citta || "Pin manuale",
+        place: mp.citta || mp.viaggio || "",
+        data: mp.data || "",
+        lat: mp.lat,
+        lng: mp.lng,
+        img: mp.img || "",
+        photosCount: mp.img ? 1 : 0,
+        gpsCount: mp.img ? 1 : 0,
+        caption: mp.caption || ""
+      });
+    });
+
+    return places;
+  }
+
   /* ================= LETTURA DATI FORM ================= */
   function collectPostFromForm() {
     const coverObj = state.cover && state.cover.url ? state.cover : null;
@@ -1025,6 +1290,22 @@
     const catKey = normalizeCatKey($("p-categoria")?.value) || fallbackCat.key;
     const categoriaLabel = (cats.find(c => c.key === catKey)?.label) || fallbackCat.label;
     const sottotipoVal = ($("p-sottotipo")?.value || "").trim();
+
+    const cleanSpecRows = (Array.isArray(state.specRows) ? state.specRows : [])
+      .map(r => ({
+        label: String((r && r.label) || "").trim(),
+        value: String((r && r.value) || "").trim()
+      }))
+      .filter(r => r.label && r.value);
+
+    const findSpecVal = (regex) => {
+      const hit = cleanSpecRows.find(r => regex.test(r.label));
+      return hit ? hit.value : "";
+    };
+    const luogoMirror = findSpecVal(/^(luogo|destinazione|citt[aà]|place|location)/i);
+    const activeMods = Array.isArray(state.activeModules) ? [...state.activeModules] : [...DEFAULT_MODULE_ORDER];
+    const modOrder = Array.isArray(state.moduleOrder) && state.moduleOrder.length ? [...state.moduleOrder] : [...DEFAULT_MODULE_ORDER];
+    const hasMod = (id) => activeMods.includes(id);
 
     const post = {
       id: $("p-id").value.trim() || "preview-temp",
@@ -1047,17 +1328,12 @@
         const clamped = Math.max(0, Math.min(10, Math.round(n * 10) / 10));
         return { valutazione: clamped };
       })()),
-      luogo: ($("p-luogo")?.value || "").trim(),
-      strumenti: ($("p-strumenti")?.value || "").trim(),
-      committente: ($("p-committente")?.value || "").trim(),
-      collaboratori: ($("p-collaboratori")?.value || "").trim(),
-      attrezzatura: ($("p-attrezzatura")?.value || "").trim(),
-      durata: ($("p-durata")?.value || "").trim(),
-      materiali: ($("p-materiali")?.value || "").trim(),
-      macchine: ($("p-macchine")?.value || "").trim(),
-      stack: ($("p-stack")?.value || "").trim(),
-      piattaforma: ($("p-piattaforma")?.value || "").trim(),
-      repoUrl: ($("p-repo-url")?.value || "").trim(),
+      schedaTecnica: cleanSpecRows,
+      luogo: luogoMirror,
+      inMappa: Boolean($("p-globe-enabled")?.checked),
+      inTutteLeFoto: Boolean($("p-all-photos-enabled")?.checked),
+      moduliAttivi: activeMods,
+      ordineModuli: modOrder,
 
       layout: state.layout || $("p-layout").value || "hero",
       contrastoFoto: $("p-contrasto").value,
@@ -1082,7 +1358,7 @@
       abstract: $("p-abstract").value.trim(),
       testoHtml: isEmptyHtml ? "" : rawHtml,
 
-      galleria: state.gallery.map(g => {
+      galleria: hasMod("galleria") ? state.gallery.map(g => {
         const entry = { url: g.url, caption: g.caption || "" };
         if (g.tipo === "video" || (global.GiparcMedia && global.GiparcMedia.isVideoUrl(g.url))) {
           entry.tipo = "video";
@@ -1092,29 +1368,29 @@
           entry.lng = Number(g.lng.toFixed(5));
         }
         return entry;
-      }),
-      downloads: state.downloads.map(d => ({
+      }) : [],
+      downloads: hasMod("downloads") ? state.downloads.map(d => ({
         titolo: d.titolo,
         formato: (d.formato || inferDownloadFormat(d)).toUpperCase(),
         url: d.url,
         peso: d.peso,
         data: d.data
-      })),
-      demoUrl: catKey === "coding" || state.mode === "lab" ? ($("p-demo-url")?.value || "").trim() : "",
-      codice: catKey === "coding" || state.mode === "lab" ? ($("p-codice")?.value || "") : ""
+      })) : [],
+      demoUrl: hasMod("codice") ? ($("p-demo-url")?.value || "").trim() : "",
+      codice: hasMod("codice") ? ($("p-codice")?.value || "") : ""
     };
 
     if (coverObj && coverObj.tipo === "video") {
       post.copertinaTipo = "video";
     }
-    if (Array.isArray(state.videos) && state.videos.length) {
+    if (hasMod("videos") && Array.isArray(state.videos) && state.videos.length) {
       post.videos = state.videos.map(v => ({
         url: v.url,
         titolo: v.titolo || "",
         didascalia: v.didascalia || ""
       }));
     }
-    if (Array.isArray(state.tavole) && state.tavole.length) {
+    if (hasMod("tavole") && Array.isArray(state.tavole) && state.tavole.length) {
       post.tavole = state.tavole.map(t => ({
         url: t.url,
         titolo: t.titolo || "",
@@ -1122,7 +1398,7 @@
         didascalia: t.didascalia || ""
       }));
     }
-    if (Array.isArray(state.books) && state.books.length) {
+    if (hasMod("books") && Array.isArray(state.books) && state.books.length) {
       post.books = state.books.map(b => ({
         url: b.url,
         titolo: b.titolo || ""
@@ -1162,7 +1438,6 @@
 
     const pf = getPortfolioConfig();
     const cleanPf = {
-      attivo: pf.attivo,
       titolo: pf.titolo,
       sottotitolo: pf.sottotitolo,
       anno: pf.anno,
@@ -1194,13 +1469,15 @@
       featuredCoverRatio: $("s-feat-ratio")?.value || "",
       featuredHeight: Number($("s-feat-height")?.value) || 390,
       featuredShowAbstract: $("s-feat-abstract") ? $("s-feat-abstract").checked : true,
-      portfolioAttivo: cleanPf.attivo,
       portfolio: cleanPf,
       cvAttivo: Boolean($("s-cv-attivo")?.checked),
       cantiere,
       geko: state.siteConfig.geko
         ? JSON.parse(JSON.stringify(state.siteConfig.geko))
         : (global.GiparcGeko ? global.GiparcGeko.getConfig(state.siteConfig) : undefined),
+      ...(Array.isArray(state.siteConfig.specPresets) && state.siteConfig.specPresets.length
+        ? { specPresets: JSON.parse(JSON.stringify(state.siteConfig.specPresets)) }
+        : {}),
       ...(Array.isArray(state.siteConfig.fontLibrary) && state.siteConfig.fontLibrary.length
         ? { fontLibrary: JSON.parse(JSON.stringify(state.siteConfig.fontLibrary)) }
         : {}),
@@ -1384,6 +1661,9 @@
     getLocalActivityCache,
     extractR2KeyFromUrl,
     extractR2KeysFromObject,
+    HEAVY_UPLOAD_BYTES,
+    confirmHeavyUpload,
+    showBatchPreUploadInfo,
     r2Ping,
     r2GetDashboard,
     verifyLivePublication,
@@ -1398,6 +1678,15 @@
     utf8ToBase64,
     serializeArchivioJS,
     serializeViaggiJS,
+    DEFAULT_SPEC_PRESETS,
+    POST_MODULE_DEFS,
+    DEFAULT_MODULE_ORDER,
+    getSpecPresets,
+    extractSpecRowsFromItem,
+    extractModulesFromItem,
+    isItemInAllPhotos,
+    isItemInMap,
+    getRealMappedPlaces,
     collectPostFromForm,
     collectSiteConfigFromForm
   };

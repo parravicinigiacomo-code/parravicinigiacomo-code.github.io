@@ -1,7 +1,11 @@
 /* ==========================================================================
-   GIP-ARC - GLOBE PINS, CLUSTERING & ANCHORED CARD UI (js/globe/globe-ui.js)
-   Gestisce micro-pin dinamici con ping ancorati alle coordinate reali,
-   card fotografica ancorata (anche senza foto), chip a capsula e ricerca live.
+   GIP-ARC - GLOBE PINS v2: DOPPIA VISTA POST / FOTO, BARICENTRO 25m & CLUSTERING
+   File: js/globe/globe-ui.js
+   - Vista "Post" (default): 1 pin per post con flag Mappa + eventuali pin manuali
+   - Vista "Foto": EXIF GPS reale (con fallback alle coordinate del post),
+     fusione per prossimità (~25m -> baricentro edificio) e clustering dinamico
+     per livello di zoom (area/paese -> città -> quartiere -> edificio)
+   - Card compatta con swipe orizzontale su mobile, frecce su desktop e link al post
    ========================================================================== */
 
 import * as THREE from "three";
@@ -24,6 +28,8 @@ const KANAL_HEX = {
   bianco: "#111111"
 };
 
+const BUILDING_MERGE_METERS = 25;
+
 function esc(str) {
   return String(str || "")
     .replace(/&/g, "&amp;")
@@ -38,149 +44,511 @@ function resolvePinColor(col) {
   return KANAL_HEX[String(col).toLowerCase()] || "#0077b6";
 }
 
+function extractPostIdFromPin(p) {
+  if (!p) return "";
+  if (p.postId) return String(p.postId).trim();
+  const raw = String(p.linkArchivio || p.link || "").trim();
+  const m = raw.match(/#item\/([^/?#]+)/i);
+  return m ? decodeURIComponent(m[1]) : "";
+}
+
 function resolveLink(p) {
-  const raw = p.linkArchivio || p.link || p.postId || "";
-  if (!raw) return "index.html#viaggi";
+  if (p && p.manual && !p.linkArchivio && !p.postId) return "";
+  const raw = (p && (p.linkArchivio || p.link || p.postId)) || "";
+  if (!raw) return "";
   if (raw.startsWith("http") || raw.includes(".html")) return raw;
   if (raw.startsWith("#")) return `index.html${raw}`;
   return `index.html#item/${raw}`;
 }
 
-function normalizeAndCluster(rawPins) {
-  const clean = (Array.isArray(rawPins) ? rawPins : [])
-    .map((p) => ({
-      lat: Number(p.lat ?? p.latitude),
-      lng: Number(p.lng ?? p.lon ?? p.longitude),
-      viaggio: p.viaggio || p.titolo || p.title || p.citta || "Viaggio",
-      citta: p.citta || p.luogo || p.city || p.viaggio || "",
-      caption: p.caption || p.didascalia || p.descrizione || "",
-      data: p.data || p.date || "",
-      coloreHex: resolvePinColor(p.colore || p.color),
-      img: String(p.img || p.foto || p.url || p.copertina || "").trim(),
-      link: resolveLink(p)
-    }))
-    .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
-
-  const clusters = [];
-  const THRESHOLD_DEG = 0.18;
-
-  clean.forEach((p) => {
-    let match = clusters.find(
-      (c) => Math.hypot(c.lat - p.lat, c.lng - p.lng) < THRESHOLD_DEG
-    );
-    if (!match) {
-      match = {
-        id: clusters.length,
-        lat: p.lat,
-        lng: p.lng,
-        viaggio: p.viaggio,
-        citta: p.citta,
-        data: p.data,
-        coloreHex: p.coloreHex,
-        link: p.link,
-        photos: []
-      };
-      clusters.push(match);
-    }
-    match.photos.push(p);
-  });
-
-  clusters.forEach((c) => {
-    c.lat = c.photos.reduce((s, x) => s + x.lat, 0) / c.photos.length;
-    c.lng = c.photos.reduce((s, x) => s + x.lng, 0) / c.photos.length;
-    c.mediaPhotos = c.photos.filter((x) => Boolean(x.img));
-  });
-
-  return clusters;
+function isVideoUrl(url) {
+  return /\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i.test(String(url || ""));
 }
 
-export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
-  const clusters = normalizeAndCluster(rawPins);
+function haversineMeters(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function getZoomTier(effectiveAlt) {
+  if (effectiveAlt > 1.35) return 0; // Paese / Regione (~180 km)
+  if (effectiveAlt > 0.42) return 1; // Città (~18 km)
+  if (effectiveAlt > 0.16) return 2; // Quartiere (~600 m)
+  return 3;                          // Edificio (25 m baricentro)
+}
+
+function getTierRadiusMeters(tier) {
+  if (tier === 0) return 180000;
+  if (tier === 1) return 18000;
+  if (tier === 2) return 600;
+  return 0;
+}
+
+/* ================= COSTRUZIONE DATASET: POST PINS & PHOTO BUILDING SPOTS ================= */
+function buildDatasets(rawPins, archivio) {
+  const safePins = Array.isArray(rawPins) ? rawPins : [];
+  const safePosts = (Array.isArray(archivio) ? archivio : []).filter(p => p && !p.bozza);
+  const postById = new Map(safePosts.map(p => [p.id, p]));
+
+  // Raggruppa i legacy/nuovi VIAGGI_PINS per postId (o manuali)
+  const pinsByPostId = new Map();
+  const manualPins = [];
+  safePins.forEach(p => {
+    const lat = Number(p.lat ?? p.latitude);
+    const lng = Number(p.lng ?? p.lon ?? p.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    const pid = extractPostIdFromPin(p);
+    if (pid && !p.manual && postById.has(pid)) {
+      if (!pinsByPostId.has(pid)) pinsByPostId.set(pid, []);
+      pinsByPostId.get(pid).push({ ...p, lat, lng });
+    } else if (p.manual || !pid || !postById.has(pid)) {
+      // Se era un vecchio pin senza postId nel catalogo, raggruppa solo se stesso titolo/luogo
+      manualPins.push({ ...p, lat, lng, postId: pid });
+    }
+  });
+
+  // 1) POST CLUSTERS (1 pin per ogni post mappato + 1 pin per ogni pin manuale)
+  const postClusters = [];
+  const allRawPhotos = [];
+  let fallbackPhotoCount = 0;
+
+  safePosts.forEach(post => {
+    const linkedPins = pinsByPostId.get(post.id) || [];
+    const explicitlyOff = post.inMappa === false;
+    if (explicitlyOff) return;
+    const postLat = Number(post.lat);
+    const postLng = Number(post.lng);
+    const hasPostCoords = Number.isFinite(postLat) && Number.isFinite(postLng);
+
+    if (!hasPostCoords && !linkedPins.length) return;
+
+    // Coordinate di default del post (esplicite o media dei pin salvati)
+    const defLat = hasPostCoords
+      ? postLat
+      : linkedPins.reduce((s, x) => s + x.lat, 0) / linkedPins.length;
+    const defLng = hasPostCoords
+      ? postLng
+      : linkedPins.reduce((s, x) => s + x.lng, 0) / linkedPins.length;
+
+    const luogo = String(post.luogo || post.titolo || "").trim();
+    const coloreHex = resolvePinColor(post.colore);
+    const link = `index.html#item/${post.id}`;
+
+    // Foto della galleria del post (deduplicate)
+    const seenUrls = new Set();
+    const postMedia = [];
+
+    const addPhoto = (url, caption, lat, lng, usedFallback) => {
+      const cleanUrl = String(url || "").trim();
+      if (!cleanUrl || isVideoUrl(cleanUrl) || seenUrls.has(cleanUrl)) return;
+      seenUrls.add(cleanUrl);
+      const entry = {
+        url: cleanUrl,
+        img: cleanUrl,
+        caption: String(caption || "").trim(),
+        lat,
+        lng,
+        usedFallback: Boolean(usedFallback),
+        postId: post.id,
+        viaggio: post.titolo || luogo,
+        citta: luogo || post.titolo || "",
+        data: post.data || "",
+        coloreHex,
+        link
+      };
+      postMedia.push(entry);
+      allRawPhotos.push(entry);
+      if (usedFallback) fallbackPhotoCount++;
+    };
+
+    const gal = Array.isArray(post.galleria) ? post.galleria : [];
+    // Mappa eventuali vecchie coordinate salvate in VIAGGI_PINS per URL
+    const legacyCoordsByUrl = new Map();
+    linkedPins.forEach(lp => {
+      if (lp.img) legacyCoordsByUrl.set(String(lp.img).trim(), { lat: lp.lat, lng: lp.lng });
+    });
+
+    gal.forEach(g => {
+      if (!g || g.tipo === "video") return;
+      const u = String(g.url || g.src || "").trim();
+      if (!u || isVideoUrl(u)) return;
+      if (Number.isFinite(Number(g.lat)) && Number.isFinite(Number(g.lng))) {
+        addPhoto(u, g.caption, Number(g.lat), Number(g.lng), false);
+      } else if (legacyCoordsByUrl.has(u)) {
+        const lc = legacyCoordsByUrl.get(u);
+        const sameAsDef = Math.hypot(lc.lat - defLat, lc.lng - defLng) < 0.00005;
+        addPhoto(u, g.caption, lc.lat, lc.lng, sameAsDef && linkedPins.length > 1);
+      } else {
+        addPhoto(u, g.caption, defLat, defLng, true);
+      }
+    });
+
+    // Se la galleria è vuota, usa la copertina (se immagine)
+    const coverPhotos = [];
+    if (post.copertina && post.copertinaTipo !== "video" && !isVideoUrl(post.copertina)) {
+      coverPhotos.push({
+        img: post.copertina,
+        caption: post.sottotitolo || post.abstract || "",
+        data: post.data || "",
+        link
+      });
+    }
+
+    const cardMedia = postMedia.length ? postMedia : coverPhotos;
+    postClusters.push({
+      id: `post-${post.id}`,
+      kind: "post",
+      postId: post.id,
+      lat: defLat,
+      lng: defLng,
+      viaggio: post.titolo || luogo || "Luogo",
+      citta: luogo || post.titolo || "",
+      data: post.data || "",
+      caption: post.sottotitolo || post.abstract || "",
+      coloreHex,
+      link,
+      mediaPhotos: cardMedia,
+      photosCount: cardMedia.length,
+      spotCount: 1
+    });
+  });
+
+  // Aggiungi pin manuali liberi (o pin legacy senza post corrispondente)
+  manualPins.forEach((mp, idx) => {
+    const imgUrl = String(mp.img || mp.foto || mp.url || "").trim();
+    const coloreHex = resolvePinColor(mp.colore || mp.color || "grigio");
+    const link = resolveLink(mp);
+    const title = mp.viaggio || mp.titolo || mp.citta || `Luogo ${idx + 1}`;
+    const media = imgUrl && !isVideoUrl(imgUrl)
+      ? [{ img: imgUrl, url: imgUrl, caption: mp.caption || "", data: mp.data || "", link }]
+      : [];
+
+    postClusters.push({
+      id: `manual-${idx}`,
+      kind: "manual",
+      lat: mp.lat,
+      lng: mp.lng,
+      viaggio: title,
+      citta: mp.citta || title,
+      data: mp.data || "",
+      caption: mp.caption || "",
+      coloreHex,
+      link,
+      mediaPhotos: media,
+      photosCount: media.length,
+      spotCount: 1
+    });
+
+    if (imgUrl && !isVideoUrl(imgUrl)) {
+      allRawPhotos.push({
+        url: imgUrl,
+        img: imgUrl,
+        caption: mp.caption || "",
+        lat: mp.lat,
+        lng: mp.lng,
+        usedFallback: false,
+        postId: "",
+        viaggio: title,
+        citta: mp.citta || title,
+        data: mp.data || "",
+        coloreHex,
+        link
+      });
+    }
+  });
+
+  // 2) FUSIONE PROSSIMITÀ (~25m -> BARICENTRO EDIFICIO) PER VISTA FOTO
+  const buildingSpots = [];
+  allRawPhotos.forEach(ph => {
+    let found = null;
+    for (let i = 0; i < buildingSpots.length; i++) {
+      const sp = buildingSpots[i];
+      if (haversineMeters(sp.lat, sp.lng, ph.lat, ph.lng) <= BUILDING_MERGE_METERS) {
+        found = sp;
+        break;
+      }
+    }
+    if (!found) {
+      found = {
+        lat: ph.lat,
+        lng: ph.lng,
+        sumLat: ph.lat,
+        sumLng: ph.lng,
+        photos: [ph],
+        viaggio: ph.viaggio,
+        citta: ph.citta,
+        data: ph.data,
+        coloreHex: ph.coloreHex,
+        link: ph.link
+      };
+      buildingSpots.push(found);
+    } else {
+      found.photos.push(ph);
+      found.sumLat += ph.lat;
+      found.sumLng += ph.lng;
+      found.lat = found.sumLat / found.photos.length;
+      found.lng = found.sumLng / found.photos.length;
+    }
+  });
+
+  return {
+    postClusters,
+    buildingSpots,
+    totalPhotos: allRawPhotos.length,
+    fallbackPhotoCount
+  };
+}
+
+function clusterBuildingSpotsForTier(buildingSpots, tier) {
+  const radius = getTierRadiusMeters(tier);
+  if (radius <= 0) {
+    return buildingSpots.map((sp, i) => ({
+      id: `spot-t3-${i}`,
+      kind: "photo",
+      lat: sp.lat,
+      lng: sp.lng,
+      viaggio: sp.viaggio,
+      citta: sp.citta,
+      data: sp.data,
+      caption: "",
+      coloreHex: sp.coloreHex,
+      link: sp.link,
+      mediaPhotos: sp.photos,
+      photosCount: sp.photos.length,
+      spotCount: 1,
+      canZoomSplit: false
+    }));
+  }
+
+  const groups = [];
+  buildingSpots.forEach(sp => {
+    let target = null;
+    for (let i = 0; i < groups.length; i++) {
+      const g = groups[i];
+      if (haversineMeters(g.lat, g.lng, sp.lat, sp.lng) <= radius) {
+        target = g;
+        break;
+      }
+    }
+    if (!target) {
+      target = {
+        sumLat: sp.lat * sp.photos.length,
+        sumLng: sp.lng * sp.photos.length,
+        weight: sp.photos.length,
+        lat: sp.lat,
+        lng: sp.lng,
+        spots: [sp],
+        photos: [...sp.photos]
+      };
+      groups.push(target);
+    } else {
+      target.spots.push(sp);
+      target.photos.push(...sp.photos);
+      target.sumLat += sp.lat * sp.photos.length;
+      target.sumLng += sp.lng * sp.photos.length;
+      target.weight += sp.photos.length;
+      target.lat = target.sumLat / target.weight;
+      target.lng = target.sumLng / target.weight;
+    }
+  });
+
+  return groups.map((g, idx) => {
+    const first = g.spots[0];
+    const uniqueTitles = [...new Set(g.spots.map(s => s.viaggio).filter(Boolean))];
+    const title = uniqueTitles.length === 1
+      ? uniqueTitles[0]
+      : `${uniqueTitles[0]} +${uniqueTitles.length - 1}`;
+    return {
+      id: `spot-t${tier}-${idx}`,
+      kind: "photo",
+      lat: g.lat,
+      lng: g.lng,
+      viaggio: title,
+      citta: first.citta,
+      data: first.data,
+      caption: "",
+      coloreHex: first.coloreHex,
+      link: first.link,
+      mediaPhotos: g.photos,
+      photosCount: g.photos.length,
+      spotCount: g.spots.length,
+      canZoomSplit: g.spots.length > 1
+    };
+  });
+}
+
+/* ================= CONTROLLER UI GLOBE ================= */
+export function initGlobeUI({ rawPins, archivio, onFlyToCluster, onZoomCluster, onUserInteract }) {
+  const datasets = buildDatasets(rawPins, archivio);
 
   const pinsLayer = document.getElementById("pins-layer");
   const tripChipsEl = document.getElementById("trip-chips");
   const counterEl = document.getElementById("pin-counter");
+  const fallbackPillEl = document.getElementById("photo-fallback-pill");
   const cardEl = document.getElementById("pin-card");
+  const btnModePosts = document.getElementById("btn-pin-mode-posts");
+  const btnModePhotos = document.getElementById("btn-pin-mode-photos");
+  const zoomClusterBtn = document.getElementById("pca-zoom-cluster");
 
-  let filteredClusterIds = clusters.map((c) => c.id);
-  let selectedClusterId = -1;
+  let pinMode = "posts"; // "posts" | "photos"
+  let currentTier = 0;
+  let searchTerm = "";
+  let activeClusters = [];
+  let filteredClusterIds = [];
+  let selectedClusterId = null;
   let selectedPhotoIndex = 0;
+  let pinItems = [];
 
-  const pinItems = clusters.map((cluster, idx) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "map-pin";
-    btn.dataset.clusterId = String(cluster.id);
-    btn.style.setProperty("--pin-color", cluster.coloreHex);
-    btn.setAttribute("aria-label", cluster.citta || cluster.viaggio);
+  function rebuildPinDOM(nextClusters) {
+    activeClusters = nextClusters;
+    pinsLayer.innerHTML = "";
 
-    const phaseOffset = -((idx * 0.45) % 2.4).toFixed(2);
+    pinItems = activeClusters.map((cluster, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `map-pin ${pinMode === "photos" ? "is-photo-pin" : ""}`;
+      btn.dataset.clusterId = String(cluster.id);
+      btn.style.setProperty("--pin-color", cluster.coloreHex);
+      btn.setAttribute("aria-label", cluster.citta || cluster.viaggio);
 
-    btn.innerHTML = `
-      <span class="map-pin-dot">
-        <span class="pin-ping" style="animation-delay:${phaseOffset}s;"></span>
-        <span class="pin-ping is-delay" style="animation-delay:${(Number(phaseOffset) + 0.24).toFixed(2)}s;"></span>
-      </span>
-      <span class="map-pin-label">${esc(cluster.viaggio)}</span>
-    `;
+      const phaseOffset = -((idx * 0.45) % 2.4).toFixed(2);
+      const countBadge = pinMode === "photos" && cluster.photosCount > 1
+        ? `<span class="map-pin-badge notranslate">${cluster.photosCount}</span>`
+        : "";
 
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (onUserInteract) onUserInteract();
-      selectCluster(cluster.id, true);
+      btn.innerHTML = `
+        <span class="map-pin-dot">
+          <span class="pin-ping" style="animation-delay:${phaseOffset}s;"></span>
+          <span class="pin-ping is-delay" style="animation-delay:${(Number(phaseOffset) + 0.24).toFixed(2)}s;"></span>
+          ${countBadge}
+        </span>
+        <span class="map-pin-label">${esc(cluster.viaggio)}${pinMode === "photos" ? ` · ${cluster.photosCount}` : ""}</span>
+      `;
+
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (onUserInteract) onUserInteract();
+        selectCluster(cluster.id, true);
+      });
+
+      pinsLayer.appendChild(btn);
+
+      return {
+        cluster,
+        el: btn,
+        visible: true,
+        rawX: -9999,
+        rawY: -9999,
+        screenX: -9999,
+        screenY: -9999,
+        frontVisible: false
+      };
     });
 
-    pinsLayer.appendChild(btn);
+    applySearch(searchTerm, false);
+  }
 
-    return {
-      cluster,
-      el: btn,
-      visible: true,
-      rawX: -9999,
-      rawY: -9999,
-      screenX: -9999,
-      screenY: -9999,
-      frontVisible: false
-    };
+  function refreshModeClusters(forceRebuild = false) {
+    if (pinMode === "posts") {
+      if (fallbackPillEl) fallbackPillEl.classList.add("is-hidden");
+      if (forceRebuild || !pinItems.length) {
+        rebuildPinDOM(datasets.postClusters);
+      }
+    } else {
+      if (fallbackPillEl) {
+        if (datasets.fallbackPhotoCount > 0) {
+          fallbackPillEl.textContent = `${datasets.fallbackPhotoCount} foto senza GPS sulla città`;
+          fallbackPillEl.classList.remove("is-hidden");
+        } else {
+          fallbackPillEl.classList.add("is-hidden");
+        }
+      }
+      const next = clusterBuildingSpotsForTier(datasets.buildingSpots, currentTier);
+      rebuildPinDOM(next);
+    }
+  }
+
+  function setPinMode(nextMode) {
+    if (nextMode !== "posts" && nextMode !== "photos") return;
+    if (nextMode === pinMode) return;
+    pinMode = nextMode;
+    if (btnModePosts) btnModePosts.classList.toggle("is-active", pinMode === "posts");
+    if (btnModePhotos) btnModePhotos.classList.toggle("is-active", pinMode === "photos");
+    closeCard();
+    refreshModeClusters(true);
+  }
+
+  if (btnModePosts) btnModePosts.addEventListener("click", () => {
+    if (onUserInteract) onUserInteract();
+    setPinMode("posts");
+  });
+  if (btnModePhotos) btnModePhotos.addEventListener("click", () => {
+    if (onUserInteract) onUserInteract();
+    setPinMode("photos");
   });
 
   function renderTripChips() {
-    const visibleClusters = clusters.filter((c) => filteredClusterIds.includes(c.id));
-    counterEl.textContent = `${visibleClusters.length} ${visibleClusters.length === 1 ? "luogo" : "luoghi"}`;
+    const visibleClusters = activeClusters.filter(c => filteredClusterIds.includes(c.id));
+
+    if (pinMode === "posts") {
+      const n = visibleClusters.length;
+      counterEl.textContent = `${n} ${n === 1 ? "luogo" : "luoghi"}`;
+    } else {
+      const totalVisiblePhotos = visibleClusters.reduce((s, c) => s + (c.photosCount || 0), 0);
+      counterEl.textContent = `${visibleClusters.length} punti · ${totalVisiblePhotos} foto`;
+    }
 
     if (!visibleClusters.length) {
       tripChipsEl.innerHTML = `<span class="hud-chip" style="cursor:default;opacity:0.75;">Nessun luogo trovato</span>`;
       return;
     }
 
-    tripChipsEl.innerHTML = visibleClusters.map((c) => {
+    // In modalità Foto, le chip in alto restano sempre i luoghi/post principali per navigazione pulita
+    const chipSource = pinMode === "posts" ? visibleClusters : datasets.postClusters;
+    tripChipsEl.innerHTML = chipSource.map((c) => {
       const active = c.id === selectedClusterId;
       return `
-        <button type="button" class="hud-chip ${active ? "is-active" : ""}" data-cluster-id="${c.id}">
+        <button type="button" class="hud-chip ${active ? "is-active" : ""}" data-chip-id="${esc(c.id)}" data-chip-lat="${c.lat}" data-chip-lng="${c.lng}">
           <span class="hud-chip-dot" style="background:${c.coloreHex};"></span>
           <span>${esc(c.viaggio)}</span>
         </button>
       `;
     }).join("");
 
-    tripChipsEl.querySelectorAll("[data-cluster-id]").forEach((btn) => {
+    tripChipsEl.querySelectorAll("[data-chip-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (onUserInteract) onUserInteract();
-        selectCluster(Number(btn.dataset.clusterId), true);
+        const cid = btn.dataset.chipId;
+        if (pinMode === "posts") {
+          selectCluster(cid, true);
+        } else {
+          const lat = Number(btn.dataset.chipLat);
+          const lng = Number(btn.dataset.chipLng);
+          if (Number.isFinite(lat) && Number.isFinite(lng) && onFlyToCluster) {
+            onFlyToCluster({ lat, lng });
+          }
+        }
       });
     });
   }
 
   function updateCardContent() {
-    const cluster = clusters.find((c) => c.id === selectedClusterId);
+    const cluster = activeClusters.find((c) => c.id === selectedClusterId);
     if (!cluster) return;
 
-    const mediaList = cluster.mediaPhotos;
+    const mediaList = cluster.mediaPhotos || [];
     const hasMedia = mediaList.length > 0;
     const totalMedia = mediaList.length;
     const activeEntry = hasMedia
       ? (mediaList[selectedPhotoIndex] || mediaList[0])
-      : cluster.photos[0];
+      : cluster;
 
     const mediaEl = document.getElementById("pca-media");
     const imgEl = document.getElementById("pca-img");
@@ -190,7 +558,7 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
 
     if (hasMedia) {
       imgEl.onerror = () => cardEl.classList.add("no-media");
-      imgEl.src = activeEntry.img;
+      imgEl.src = activeEntry.img || activeEntry.url;
       imgEl.alt = activeEntry.caption || cluster.viaggio;
     } else {
       imgEl.onerror = null;
@@ -198,7 +566,7 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
       imgEl.alt = "";
     }
 
-    document.getElementById("pca-date").textContent = activeEntry.data || cluster.data || "Viaggio";
+    document.getElementById("pca-date").textContent = activeEntry.data || cluster.data || (cluster.kind === "manual" ? "Pin" : "Post");
 
     const countEl = document.getElementById("pca-count");
     countEl.style.setProperty("--card-accent", cluster.coloreHex);
@@ -217,22 +585,35 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
       photoNav.style.display = "none";
     }
 
-    document.getElementById("pca-title").textContent = cluster.viaggio;
-    document.getElementById("pca-coords").textContent = `${cluster.lat.toFixed(2)}°, ${cluster.lng.toFixed(2)}°`;
-    document.getElementById("pca-caption").textContent =
-      activeEntry.caption && activeEntry.caption.toLowerCase() !== cluster.viaggio.toLowerCase()
-        ? activeEntry.caption
-        : (cluster.citta && cluster.citta.toLowerCase() !== cluster.viaggio.toLowerCase()
-          ? cluster.citta
-          : "Esplora fotografie e note di questo viaggio nell'Archivio.");
-    document.getElementById("pca-link").href = activeEntry.link || cluster.link;
+    const postTitle = activeEntry.viaggio || cluster.viaggio;
+    const cityLabel = activeEntry.citta || cluster.citta;
+    document.getElementById("pca-title").textContent = postTitle;
+    document.getElementById("pca-coords").textContent = `${cluster.lat.toFixed(4)}°, ${cluster.lng.toFixed(4)}°`;
+
+    const captionText = pinMode === "photos"
+      ? (activeEntry.caption || (cityLabel && cityLabel !== postTitle ? cityLabel : (activeEntry.usedFallback ? "Posizione di default del post (senza GPS EXIF)." : "Scorri per sfogliare gli scatti in questo punto.")))
+      : (cluster.caption || (cityLabel && cityLabel.toLowerCase() !== postTitle.toLowerCase() ? cityLabel : "Esplora fotografie e dettagli di questo post nell'Archivio."));
+    document.getElementById("pca-caption").textContent = captionText;
+
+    const linkEl = document.getElementById("pca-link");
+    const targetHref = activeEntry.link || cluster.link || "";
+    if (targetHref) {
+      linkEl.href = targetHref;
+      linkEl.style.display = "";
+    } else {
+      linkEl.style.display = "none";
+    }
+
+    if (zoomClusterBtn) {
+      zoomClusterBtn.classList.toggle("is-hidden", !cluster.canZoomSplit);
+    }
 
     const stepBtns = document.querySelector(".pca-steps");
-    stepBtns.style.visibility = filteredClusterIds.length > 1 ? "visible" : "hidden";
+    stepBtns.style.visibility = (filteredClusterIds.length > 1 || cluster.canZoomSplit) ? "visible" : "hidden";
   }
 
   function selectCluster(clusterId, shouldFly) {
-    const cluster = clusters.find((c) => c.id === clusterId);
+    const cluster = activeClusters.find((c) => c.id === clusterId);
     if (!cluster) return;
     selectedClusterId = clusterId;
     selectedPhotoIndex = 0;
@@ -243,8 +624,7 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
     cardEl.classList.add("is-open");
     renderTripChips();
 
-    // Scorre la chip attiva in vista nella barra superiore
-    const activeChip = tripChipsEl.querySelector(`[data-cluster-id="${clusterId}"]`);
+    const activeChip = tripChipsEl.querySelector(`[data-chip-id="${CSS.escape(String(clusterId))}"]`);
     if (activeChip && activeChip.scrollIntoView) {
       activeChip.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
     }
@@ -255,20 +635,20 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
   }
 
   function closeCard() {
-    selectedClusterId = -1;
+    selectedClusterId = null;
     cardEl.classList.remove("is-open", "is-occluded");
     pinItems.forEach((p) => p.el.classList.remove("is-selected"));
     renderTripChips();
   }
 
   function stepPhoto(delta) {
-    const cluster = clusters.find((c) => c.id === selectedClusterId);
-    if (!cluster || cluster.mediaPhotos.length < 2) return;
+    const cluster = activeClusters.find((c) => c.id === selectedClusterId);
+    if (!cluster || !cluster.mediaPhotos || cluster.mediaPhotos.length < 2) return;
     selectedPhotoIndex = (selectedPhotoIndex + delta + cluster.mediaPhotos.length) % cluster.mediaPhotos.length;
     updateCardContent();
   }
 
-  // Eventi card fotografica
+  // Eventi card fotografica + SWIPE ORIZZONTALE CON IL POLLICE SU MOBILE
   document.getElementById("pca-close").addEventListener("click", (e) => {
     e.stopPropagation();
     closeCard();
@@ -281,7 +661,28 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
     e.stopPropagation();
     stepPhoto(1);
   });
-  document.getElementById("pca-img").addEventListener("click", () => stepPhoto(1));
+
+  const mediaBox = document.getElementById("pca-media");
+  let swStartX = 0, swStartY = 0, swMoved = false;
+  mediaBox.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) return;
+    swStartX = e.touches[0].clientX;
+    swStartY = e.touches[0].clientY;
+    swMoved = false;
+  }, { passive: true });
+  mediaBox.addEventListener("touchend", (e) => {
+    if (!e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - swStartX;
+    const dy = e.changedTouches[0].clientY - swStartY;
+    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      swMoved = true;
+      stepPhoto(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+  document.getElementById("pca-img").addEventListener("click", () => {
+    if (swMoved) { swMoved = false; return; }
+    stepPhoto(1);
+  });
 
   document.getElementById("pca-prev-cluster").addEventListener("click", () => {
     if (filteredClusterIds.length < 2) return;
@@ -295,9 +696,20 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
     const next = filteredClusterIds[(idx + 1) % filteredClusterIds.length];
     selectCluster(next, true);
   });
+  if (zoomClusterBtn) {
+    zoomClusterBtn.addEventListener("click", () => {
+      const cluster = activeClusters.find(c => c.id === selectedClusterId);
+      if (cluster && onZoomCluster) {
+        onZoomCluster(cluster);
+      }
+    });
+  }
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && selectedClusterId >= 0) closeCard();
+    if (!selectedClusterId) return;
+    if (e.key === "Escape") closeCard();
+    else if (e.key === "ArrowLeft") stepPhoto(-1);
+    else if (e.key === "ArrowRight") stepPhoto(1);
   });
 
   // Ricerca nella topbar
@@ -310,38 +722,65 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
   document.getElementById("close-search-btn").addEventListener("click", () => {
     topbar.classList.remove("search-open");
     searchInput.value = "";
-    applySearch("");
+    applySearch("", true);
   });
-  searchInput.addEventListener("input", (e) => applySearch(e.target.value));
+  searchInput.addEventListener("input", (e) => applySearch(e.target.value, true));
 
-  function applySearch(q) {
-    const term = (q || "").trim().toLowerCase();
+  function applySearch(q, allowAutoSelect = true) {
+    searchTerm = (q || "").trim().toLowerCase();
     filteredClusterIds = [];
     pinItems.forEach((p) => {
       const hay = [
         p.cluster.viaggio,
         p.cluster.citta,
         p.cluster.data,
-        ...p.cluster.photos.map((ph) => ph.caption)
+        p.cluster.caption,
+        ...(p.cluster.mediaPhotos || []).map((ph) => ph.caption)
       ].join(" ").toLowerCase();
-      const match = !term || hay.includes(term);
+      const match = !searchTerm || hay.includes(searchTerm);
       p.visible = match;
       if (match) filteredClusterIds.push(p.cluster.id);
     });
-    if (selectedClusterId >= 0 && !filteredClusterIds.includes(selectedClusterId)) {
+    if (selectedClusterId && !filteredClusterIds.includes(selectedClusterId)) {
       closeCard();
     }
     renderTripChips();
-    if (term && filteredClusterIds.length === 1) {
+    if (allowAutoSelect && searchTerm && filteredClusterIds.length === 1) {
       selectCluster(filteredClusterIds[0], true);
     }
   }
 
-  /* ================= PROIEZIONE 2D PIN (COORDINATE ESATTE) & CARD ================= */
+  /* ================= PROIEZIONE 2D PIN (COORDINATE ESATTE) & DYNAMIC TIER ================= */
   const projVec = new THREE.Vector3();
   const viewVec = new THREE.Vector3();
 
   function project(camera, stage, morph, effectiveAlt) {
+    if (pinMode === "photos") {
+      const nextTier = getZoomTier(effectiveAlt);
+      if (nextTier !== currentTier) {
+        currentTier = nextTier;
+        const prevSelectedCoords = selectedClusterId
+          ? (() => {
+              const c = activeClusters.find(x => x.id === selectedClusterId);
+              return c ? { lat: c.lat, lng: c.lng } : null;
+            })()
+          : null;
+        selectedClusterId = null;
+        cardEl.classList.remove("is-open", "is-occluded");
+        refreshModeClusters(true);
+        if (prevSelectedCoords && activeClusters.length) {
+          // Mantieni aperta la card solo se il nuovo cluster è esattamente lo stesso spot
+          const exact = activeClusters.find(c => haversineMeters(c.lat, c.lng, prevSelectedCoords.lat, prevSelectedCoords.lng) < 40);
+          if (exact) {
+            selectedClusterId = exact.id;
+            pinItems.forEach(p => p.el.classList.toggle("is-selected", p.cluster.id === exact.id));
+            updateCardContent();
+            cardEl.classList.add("is-open");
+          }
+        }
+      }
+    }
+
     const w = stage.clientWidth;
     const h = stage.clientHeight;
     const isMobile = window.innerWidth <= 860;
@@ -406,7 +845,6 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
       visiblePins.push(p);
     });
 
-    // Pin ancorati esattamente alle coordinate reali (nessuna repulsione artificiale)
     visiblePins.forEach((p) => {
       p.el.style.display = "flex";
       p.el.style.opacity = p.edgeAlpha.toFixed(3);
@@ -417,7 +855,7 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
       p.el.style.transform = `translate3d(${p.screenX.toFixed(1)}px, ${p.screenY.toFixed(1)}px, 0)`;
     });
 
-    if (selectedClusterId >= 0 && !isMobile) {
+    if (selectedClusterId && !isMobile) {
       const activePin = pinItems.find((p) => p.cluster.id === selectedClusterId);
       const hidden = !activePin || !activePin.frontVisible;
       cardEl.classList.toggle("is-occluded", hidden);
@@ -433,7 +871,6 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
         }
         cx = Math.max(18, Math.min(w - cardW - 18, cx));
 
-        // Margine superiore e inferiore protetti così la card non copre mai chip o HUD
         const topSafe = 68;
         const bottomSafe = 76;
         let cy = activePin.screenY - cardH * 0.44;
@@ -444,14 +881,15 @@ export function initGlobeUI({ rawPins, onFlyToCluster, onUserInteract }) {
     }
   }
 
-  renderTripChips();
+  refreshModeClusters(true);
 
   return {
-    clusters,
+    get clusters() { return activeClusters; },
     project,
     closeCard,
-    isCardOpen: () => selectedClusterId >= 0,
-    getClusterById: (id) => clusters.find((c) => c.id === id) || null,
-    getSelectedCluster: () => clusters.find((c) => c.id === selectedClusterId) || null
+    setPinMode,
+    isCardOpen: () => Boolean(selectedClusterId),
+    getClusterById: (id) => activeClusters.find((c) => String(c.id) === String(id)) || null,
+    getSelectedCluster: () => activeClusters.find((c) => c.id === selectedClusterId) || null
   };
 }

@@ -119,7 +119,7 @@ function findHugeDataUri(node, path = "") {
   return null;
 }
 
-async function computeStorageStats(bucket) {
+async function computeStorageStats(bucket, contentObj = null) {
   let cursor = undefined;
   let mediaBytes = 0;
   let mediaCount = 0;
@@ -127,6 +127,7 @@ async function computeStorageStats(bucket) {
   let backupCount = 0;
   let dataBytes = 0;
   let totalCount = 0;
+  const mediaSizes = contentObj ? new Map() : null;
 
   for (let page = 0; page < 50; page++) {
     const listed = await bucket.list({ cursor, limit: 1000 });
@@ -135,6 +136,7 @@ async function computeStorageStats(bucket) {
       if (obj.key.startsWith("media/")) {
         mediaBytes += obj.size;
         mediaCount++;
+        if (mediaSizes) mediaSizes.set(obj.key, obj.size);
       } else if (obj.key.startsWith("backups/")) {
         backupBytes += obj.size;
         backupCount++;
@@ -147,7 +149,7 @@ async function computeStorageStats(bucket) {
   }
 
   const totalBytes = mediaBytes + backupBytes + dataBytes;
-  return {
+  const result = {
     mediaBytes,
     mediaCount,
     backupBytes,
@@ -157,6 +159,232 @@ async function computeStorageStats(bucket) {
     totalCount,
     limitBytes: FREE_TIER_LIMIT_BYTES
   };
+
+  if (contentObj && mediaSizes) {
+    const byPost = {};
+    const sectionAcc = new Map();
+    const assignedKeys = new Set();
+
+    const addSection = (id, label, bytes, count) => {
+      if (!sectionAcc.has(id)) sectionAcc.set(id, { id, label, bytes: 0, count: 0 });
+      const s = sectionAcc.get(id);
+      s.bytes += bytes;
+      s.count += count;
+    };
+
+    const archivio = Array.isArray(contentObj.archivio) ? contentObj.archivio : [];
+    archivio.forEach(post => {
+      if (!post || !post.id) return;
+      const keys = extractReferencedMediaKeys(post);
+      let pBytes = 0;
+      let pCount = 0;
+      keys.forEach(k => {
+        if (mediaSizes.has(k)) {
+          pBytes += mediaSizes.get(k);
+          pCount++;
+          assignedKeys.add(k);
+        }
+      });
+      const catLabel = String(post.categoria || "Altro").trim() || "Altro";
+      const catId = catLabel.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "altro";
+      byPost[post.id] = {
+        id: post.id,
+        title: post.titolo || post.id,
+        categoria: catLabel,
+        bytes: pBytes,
+        count: pCount
+      };
+      addSection(catId, catLabel, pBytes, pCount);
+    });
+
+    // Portfolio media
+    if (contentObj.siteConfig && contentObj.siteConfig.portfolio) {
+      const pfKeys = extractReferencedMediaKeys(contentObj.siteConfig.portfolio);
+      let pfBytes = 0, pfCount = 0;
+      pfKeys.forEach(k => {
+        if (mediaSizes.has(k) && !assignedKeys.has(k)) {
+          pfBytes += mediaSizes.get(k);
+          pfCount++;
+          assignedKeys.add(k);
+        }
+      });
+      if (pfCount > 0) addSection("portfolio", "Portfolio", pfBytes, pfCount);
+    }
+
+    // Font & altri asset di sito / pin manuali
+    const otherSiteKeys = new Set([
+      ...extractReferencedMediaKeys(contentObj.siteConfig || {}),
+      ...extractReferencedMediaKeys(contentObj.cvData || {}),
+      ...extractReferencedMediaKeys(contentObj.viaggiPins || [])
+    ]);
+    let siteBytes = 0, siteCount = 0;
+    otherSiteKeys.forEach(k => {
+      if (mediaSizes.has(k) && !assignedKeys.has(k)) {
+        siteBytes += mediaSizes.get(k);
+        siteCount++;
+        assignedKeys.add(k);
+      }
+    });
+    if (siteCount > 0) addSection("site-assets", "Font & Asset Sito", siteBytes, siteCount);
+
+    // File orfani (in media/ ma non referenziati da nessun post o asset)
+    let orphanBytes = 0, orphanCount = 0;
+    mediaSizes.forEach((sz, k) => {
+      if (!assignedKeys.has(k)) {
+        orphanBytes += sz;
+        orphanCount++;
+      }
+    });
+    if (orphanCount > 0) addSection("orphans", "File orfani (pulibili)", orphanBytes, orphanCount);
+
+    // Backup automatici
+    if (backupCount > 0) addSection("backups", "Backup automatici", backupBytes, backupCount);
+
+    const bySection = Array.from(sectionAcc.values())
+      .sort((a, b) => b.bytes - a.bytes);
+
+    result.breakdown = {
+      bySection,
+      byPost,
+      orphanBytes,
+      orphanCount
+    };
+  }
+
+  return result;
+}
+
+const R2_CLASS_A_ACTIONS = new Set([
+  "ListBuckets", "PutBucket", "ListObjects", "PutObject", "CopyObject",
+  "CompleteMultipartUpload", "CreateMultipartUpload", "ListMultipartUploads",
+  "UploadPart", "UploadPartCopy", "ListParts", "PutBucketEncryption",
+  "PutBucketCors", "PutBucketLifecycleConfiguration", "PutBucketInventoryConfiguration"
+]);
+const R2_CLASS_B_ACTIONS = new Set([
+  "HeadBucket", "HeadObject", "GetObject", "UsageSummary",
+  "GetBucketEncryption", "GetBucketLocation", "GetBucketCors",
+  "GetBucketLifecycleConfiguration", "GetBucketInventoryConfiguration"
+]);
+
+async function fetchCloudflareLimits(env) {
+  const token = env.CF_API_TOKEN || "";
+  const accountId = env.CF_ACCOUNT_ID || "";
+  const bucketName = env.CF_R2_BUCKET_NAME || "giparc-media";
+  const workerName = env.CF_WORKER_NAME || "giparc-api";
+
+  const limits = {
+    classALimit: 1000000,
+    classBLimit: 10000000,
+    workerDailyLimit: 100000
+  };
+
+  if (!token || !accountId) {
+    return {
+      configured: false,
+      reason: "missing_token",
+      message: 'Permesso "Account Analytics: Read" non ancora collegato al Worker (imposta CF_API_TOKEN e CF_ACCOUNT_ID).',
+      ...limits
+    };
+  }
+
+  const now = new Date();
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0)).toISOString();
+  const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0)).toISOString();
+  const nowIso = now.toISOString();
+
+  const query = `
+    query GiparcLimits($accountTag: string!, $bucketName: string!, $workerName: string!, $monthStart: Time!, $dayStart: Time!, $now: Time!) {
+      viewer {
+        accounts(filter: { accountTag: $accountTag }) {
+          r2OperationsAdaptiveGroups(
+            limit: 1000
+            filter: { datetime_geq: $monthStart, datetime_leq: $now, bucketName: $bucketName }
+          ) {
+            dimensions { actionType }
+            sum { requests }
+          }
+          workersInvocationsAdaptive(
+            limit: 1000
+            filter: { datetime_geq: $dayStart, datetime_leq: $now, scriptName: $workerName }
+          ) {
+            sum { requests }
+          }
+        }
+      }
+    }
+  `;
+
+  try {
+    const res = await fetch("https://api.cloudflare.com/client/v4/graphql", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        query,
+        variables: { accountTag: accountId, bucketName, workerName, monthStart, dayStart, now: nowIso }
+      })
+    });
+
+    if (res.status === 401 || res.status === 403) {
+      return {
+        configured: false,
+        reason: "missing_permission",
+        message: 'Il token Cloudflare attuale non dispone ancora del permesso "Account Analytics: Read".',
+        ...limits
+      };
+    }
+
+    const json = await res.json();
+    if (!res.ok || (Array.isArray(json.errors) && json.errors.length)) {
+      const errMsg = (json.errors && json.errors[0] && json.errors[0].message) || `HTTP ${res.status}`;
+      return {
+        configured: false,
+        reason: "missing_permission",
+        message: `Analytics Cloudflare non ancora autorizzate ("Account Analytics: Read"): ${errMsg}`,
+        ...limits
+      };
+    }
+
+    const acct = json && json.data && json.data.viewer && json.data.viewer.accounts && json.data.viewer.accounts[0];
+    if (!acct) {
+      return {
+        configured: false,
+        reason: "no_account",
+        message: 'Account Cloudflare non accessibile con il token attuale (verifica permesso "Account Analytics: Read").',
+        ...limits
+      };
+    }
+
+    let classAOps = 0;
+    let classBOps = 0;
+    (acct.r2OperationsAdaptiveGroups || []).forEach(g => {
+      const act = g && g.dimensions && g.dimensions.actionType;
+      const reqs = Number(g && g.sum && g.sum.requests) || 0;
+      if (R2_CLASS_A_ACTIONS.has(act)) classAOps += reqs;
+      else if (R2_CLASS_B_ACTIONS.has(act)) classBOps += reqs;
+    });
+
+    const workerDailyReqs = (acct.workersInvocationsAdaptive || [])
+      .reduce((acc, row) => acc + (Number(row && row.sum && row.sum.requests) || 0), 0);
+
+    return {
+      configured: true,
+      updatedAt: nowIso,
+      classAOps,
+      classBOps,
+      workerDailyReqs,
+      ...limits
+    };
+  } catch (err) {
+    return {
+      configured: false,
+      reason: "network_error",
+      message: `Impossibile leggere Analytics Cloudflare: ${err && err.message ? err.message : "errore rete"}`,
+      ...limits
+    };
+  }
 }
 
 function extractReferencedMediaKeys(contentObj) {
@@ -445,27 +673,31 @@ export default {
         return jsonResp(request, { ok: true, storage });
       }
 
-      // GET /api/dashboard -> returns storage + GDPR traffic stats + activity log + contentUpdatedAt
+      // GET /api/dashboard -> returns storage + breakdown + cfLimits + GDPR traffic stats + activity log
       if ((pathname === "/api/dashboard" || pathname === "/api/stats") && request.method === "GET") {
-        const [storage, stats, activity, contentHead] = await Promise.all([
-          computeStorageStats(env.BUCKET),
+        const [stats, activity, contentHead, cfLimits] = await Promise.all([
           readJsonFromBucket(env.BUCKET, STATS_KEY, emptyStatsSummary()),
           readJsonFromBucket(env.BUCKET, ACTIVITY_KEY, []),
-          env.BUCKET.get("data/content.json")
+          env.BUCKET.get("data/content.json"),
+          fetchCloudflareLimits(env)
         ]);
         let contentUpdatedAt = "";
+        let parsedContent = null;
         if (contentHead) {
           try {
-            const parsed = JSON.parse(await contentHead.text());
-            contentUpdatedAt = parsed.updatedAt || "";
+            parsedContent = JSON.parse(await contentHead.text());
+            contentUpdatedAt = parsedContent.updatedAt || "";
           } catch (_) {}
           if (!contentUpdatedAt && contentHead.uploaded) {
             contentUpdatedAt = contentHead.uploaded.toISOString();
           }
         }
+        const storage = await computeStorageStats(env.BUCKET, parsedContent);
         return jsonResp(request, {
           ok: true,
           storage,
+          storageBreakdown: storage.breakdown || null,
+          cfLimits,
           stats: Object.assign(emptyStatsSummary(), stats),
           activity: Array.isArray(activity) ? activity : [],
           contentUpdatedAt

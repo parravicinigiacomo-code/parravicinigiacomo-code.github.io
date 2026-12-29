@@ -937,9 +937,9 @@
     const rawMode = hostEl.dataset.animMode || "auto";
     if (!animId || animId === "none") return null;
 
-    const target = hostEl.matches(".band-title, .compact-title")
+    const target = hostEl.matches(".band-title:not(.title-sizer), .compact-title:not(.title-sizer)")
       ? hostEl
-      : hostEl.querySelector(".band-title, .compact-title");
+      : hostEl.querySelector(".band-title:not(.title-sizer), .compact-title:not(.title-sizer)");
     if (!target) return null;
 
     const isCss = CSS_ANIMS.has(animId);

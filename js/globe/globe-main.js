@@ -377,7 +377,7 @@ function startGlobe() {
 
     if (dy < 0) {
       const pinBtn = e.target.closest(".map-pin");
-      const hoveredCluster = pinBtn ? ui.getClusterById(Number(pinBtn.dataset.clusterId)) : null;
+      const hoveredCluster = pinBtn ? ui.getClusterById(pinBtn.dataset.clusterId) : null;
 
       if (viewMode === "2d") {
         if (hoveredCluster) {
@@ -477,14 +477,26 @@ function startGlobe() {
   }
 
   /* ================= 5. UI PIN, CONTROLLI HUD & CURSORE DRAG ================= */
+  const rawArchivio = (typeof ARCHIVIO !== "undefined" ? ARCHIVIO : window.ARCHIVIO) || [];
   const ui = initGlobeUI({
     rawPins,
+    archivio: rawArchivio,
     onUserInteract: stopAutoRotate,
     onFlyToCluster: (cluster) => {
       if (viewMode === "2d") {
         flyToLatLng(cluster.lat, cluster.lng, 1.65, Math.min(camera.position.z, 0.72));
       } else {
         flyToLatLng(cluster.lat, cluster.lng, Math.min(camera.position.length(), 1.65), 0.72);
+      }
+    },
+    onZoomCluster: (cluster) => {
+      if (viewMode === "2d") {
+        const nextZ = Math.max(MIN_2D_Z + 0.02, camera.position.z * 0.42);
+        flyToLatLng(cluster.lat, cluster.lng, 1.25, nextZ);
+      } else {
+        const curAlt = Math.max(0.08, camera.position.length() - 1.0);
+        const nextDist = 1.0 + Math.max(0.08, curAlt * 0.36);
+        flyToLatLng(cluster.lat, cluster.lng, nextDist, 0.28);
       }
     }
   });
