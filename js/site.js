@@ -625,13 +625,7 @@
 
   function buildTicketScoreHTML(score) {
     if (score === null || score === undefined) return "";
-    let ticks = "";
-    for (let i = 1; i <= 10; i++) {
-      const major = i === 5 || i === 10 ? " is-major" : "";
-      const st = score >= i ? " is-on" : (score >= i - 0.5 ? " is-half" : "");
-      ticks += `<span class="score-tick${major}${st}"></span>`;
-    }
-    return `<span class="ticket-score notranslate" title="Autovalutazione personale (processo, risultato finale e skill maturate)"><span class="ticket-score-val">${score.toFixed(1)}<small>/10</small></span><span class="score-ticks" aria-hidden="true">${ticks}</span></span>`;
+    return `<span class="ticket-score-sep" aria-hidden="true">·</span><span class="ticket-score-inline notranslate" title="Autovalutazione personale complessiva">${score.toFixed(1)}<small>/10</small></span>`;
   }
 
   function buildDetailScoreRulerHTML(score) {
@@ -648,17 +642,18 @@
           <span class="dash-label">Autovalutazione</span>
           <span class="dash-score-readout notranslate">${score.toFixed(1)}<small>/ 10</small></span>
         </div>
-        <div class="dash-ruler-wrap" aria-label="Autovalutazione ${score.toFixed(1)} su 10">
-          <div class="dash-ruler-track">
-            <div class="dash-ruler-fill" style="width:${pct.toFixed(1)}%"></div>
-            <div class="dash-ruler-ticks" aria-hidden="true">${ticks}</div>
-            <div class="dash-ruler-marker" style="left:${pct.toFixed(1)}%"></div>
+        <div class="cad-quota" aria-label="Autovalutazione ${score.toFixed(1)} su 10">
+          <div class="cad-quota-rail">
+            <div class="cad-quota-base" aria-hidden="true"></div>
+            <div class="cad-quota-ticks" aria-hidden="true">${ticks}</div>
+            <div class="cad-quota-active" style="width:${pct.toFixed(2)}%"></div>
+            <div class="cad-quota-dot" style="left:${pct.toFixed(2)}%"></div>
           </div>
-          <div class="dash-ruler-scale notranslate" aria-hidden="true">
+          <div class="cad-quota-scale notranslate" aria-hidden="true">
             <span>0</span><span>5</span><span>10</span>
           </div>
         </div>
-        <span class="dash-score-note">Valutazione personale complessiva: processo, risultato finale e skill maturate.</span>
+        <span class="dash-score-note">Valutazione personale complessiva</span>
       </div>
     `;
   }
@@ -1016,12 +1011,16 @@
     const raw = Array.isArray(item && item.galleria) ? item.galleria : [];
     const luogo = String((item && item.luogo) || (item && item.titolo) || "").trim();
     const data = String((item && item.data) || "").trim();
+    const metaVisibility = (item && item.metaVisibility && typeof item.metaVisibility === "object")
+      ? item.metaVisibility
+      : { gps: true, dateTime: true, camera: true };
     return raw.map(entry => Object.assign({}, entry, {
       luogo: entry.luogo || luogo,
       data: entry.data || data,
       postTitle: item.titolo || "",
       postId: item.id || "",
-      colore: item.colore || "grigio"
+      colore: item.colore || "grigio",
+      metaVisibility
     }));
   }
 
@@ -1404,15 +1403,31 @@
   let scoreDraft = null;
   let scoreCtx = null;
 
-  function closeScoreFilterSheet() {
-    if (scoreBackdropEl) scoreBackdropEl.classList.remove("is-open", "is-popover");
+  let scoreSheetLocked = false;
+
+  function closeScoreFilterSheet(fromPopstate = false) {
+    const wasOpen = Boolean(scorePanelEl && scorePanelEl.classList.contains("is-open"));
+    if (scoreBackdropEl) {
+      scoreBackdropEl.classList.remove("is-open", "is-popover");
+      scoreBackdropEl.style.opacity = "";
+      scoreBackdropEl.style.transition = "";
+    }
     if (scorePanelEl) {
       scorePanelEl.classList.remove("is-open");
       scorePanelEl.style.transform = "";
       scorePanelEl.style.transition = "";
     }
     if (scoreAnchorBtn) scoreAnchorBtn.setAttribute("aria-expanded", "false");
-    document.body.style.overflow = "";
+    if (scoreSheetLocked) {
+      if (window.GiparcSheet) window.GiparcSheet.unlockBody();
+      else document.body.style.overflow = "";
+      scoreSheetLocked = false;
+    } else {
+      document.body.style.overflow = "";
+    }
+    if (wasOpen && window.GiparcSheet) {
+      window.GiparcSheet.popOverlay("score-filter", fromPopstate);
+    }
     scoreAnchorBtn = null;
     scoreCtx = null;
   }
@@ -1432,6 +1447,17 @@
     scoreBackdropEl.addEventListener("click", () => {
       closeScoreFilterSheet();
     });
+
+    if (window.GiparcSheet) {
+      window.GiparcSheet.attachDrag({
+        panel: scorePanelEl,
+        backdrop: scoreBackdropEl,
+        scrollEl: () => scorePanelEl,
+        headerSelector: ".score-sheet-head, .score-sheet-handle",
+        isMobileFn: () => Boolean(window.innerWidth <= 780 && scorePanelEl.classList.contains("is-open")),
+        onClose: () => closeScoreFilterSheet(false)
+      });
+    }
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && scorePanelEl && scorePanelEl.classList.contains("is-open")) {
@@ -1623,32 +1649,6 @@
 
       const applyBtn = scorePanelEl.querySelector("#score-btn-apply");
       if (applyBtn) applyBtn.addEventListener("click", commitAndClose);
-
-      // Swipe-down fluido sul bottom sheet mobile
-      const handleEl = scorePanelEl.querySelector("#score-sheet-handle");
-      if (handleEl && window.innerWidth <= 780) {
-        let startY = 0;
-        let dragY = 0;
-        handleEl.addEventListener("touchstart", (e) => {
-          if (!e.touches.length) return;
-          startY = e.touches[0].clientY;
-          dragY = 0;
-          scorePanelEl.style.transition = "none";
-        }, { passive: true });
-        handleEl.addEventListener("touchmove", (e) => {
-          if (!e.touches.length) return;
-          dragY = Math.max(0, e.touches[0].clientY - startY);
-          scorePanelEl.style.transform = `translateY(${dragY}px)`;
-        }, { passive: true });
-        handleEl.addEventListener("touchend", () => {
-          scorePanelEl.style.transition = "";
-          if (dragY > 70) {
-            closeScoreFilterSheet();
-          } else {
-            scorePanelEl.style.transform = "";
-          }
-        }, { passive: true });
-      }
     };
 
     renderPanel();
@@ -1658,7 +1658,14 @@
       scoreBackdropEl.classList.remove("is-popover");
       scorePanelEl.style.left = "";
       scorePanelEl.style.top = "";
-      document.body.style.overflow = "hidden";
+      if (window.GiparcSheet) {
+        if (!scoreSheetLocked) {
+          window.GiparcSheet.lockBody();
+          scoreSheetLocked = true;
+        }
+      } else {
+        document.body.style.overflow = "hidden";
+      }
     } else {
       scoreBackdropEl.classList.add("is-popover");
       const r = anchorBtn.getBoundingClientRect();
@@ -1667,6 +1674,9 @@
       const top = Math.min(window.innerHeight - 420, r.bottom + 8);
       scorePanelEl.style.left = `${Math.round(left)}px`;
       scorePanelEl.style.top = `${Math.max(64, Math.round(top))}px`;
+    }
+    if (window.GiparcSheet) {
+      window.GiparcSheet.pushOverlay("score-filter", (fromPop) => closeScoreFilterSheet(fromPop));
     }
 
     requestAnimationFrame(() => {
@@ -1767,7 +1777,7 @@
     }
 
     const videoRenderHTML = window.GiparcMedia
-      ? window.GiparcMedia.buildVideoRenderHTML(videosList)
+      ? window.GiparcMedia.buildVideoRenderHTML(videosList, item.metaVisibility || null)
       : "";
 
     const galleryHTML = window.GiparcMedia
@@ -2127,7 +2137,7 @@
 
   function closeLightboxUI() {
     stopLightboxVideo();
-    lb.classList.remove("open", "is-video");
+    lb.classList.remove("open", "is-video", "is-hud-hidden");
     document.body.style.overflow = "";
     lbHistoryPushed = false;
   }
@@ -2149,6 +2159,7 @@
       return;
     }
     currentLbIndex = index;
+    lb.classList.remove("is-hud-hidden");
     updateLightbox();
     if (!lb.classList.contains("open")) {
       lb.classList.add("open");
@@ -2183,6 +2194,9 @@
     const openPostHTML = (currentLbContext.showPostLink && item.postId)
       ? `<a class="lb-open-post-link" href="#item/${escapeHtml(item.postId)}">Apri diario →</a>`
       : "";
+    const techMetaHTML = (window.GiparcMedia && typeof window.GiparcMedia.buildTechMetaHTML === "function")
+      ? window.GiparcMedia.buildTechMetaHTML(item, "lb-tech-meta")
+      : "";
     lbCap.innerHTML = `
       <div class="lb-meta-wrap">
         <div class="lb-meta-pill-row">
@@ -2190,6 +2204,7 @@
           ${openPostHTML}
         </div>
         ${item.caption ? `<div>${escapeHtml(item.caption)}</div>` : ""}
+        ${techMetaHTML}
       </div>
     `;
   }
@@ -2198,6 +2213,12 @@
   lb.addEventListener("click", (e) => {
     if (e.target === lb) requestCloseLightbox();
   });
+  if (lbImg) {
+    lbImg.addEventListener("click", (e) => {
+      e.stopPropagation();
+      lb.classList.toggle("is-hud-hidden");
+    });
+  }
   lbPrevBtn.onclick = (e) => {
     e.stopPropagation();
     if (currentGallery.length <= 1) return;

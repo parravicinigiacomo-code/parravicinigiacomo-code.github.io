@@ -296,11 +296,11 @@
     });
 
     mountEl.querySelectorAll("[data-font-rename]").forEach(btn => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const idx = Number(btn.dataset.fontRename);
         const f = cfg.fontLibrary[idx];
         if (!f) return;
-        const next = prompt("Nuovo nome visualizzato per il font:", f.label);
+        const next = await Core().promptDialog("Nuovo nome visualizzato per il font:", f.label, { title: "Rinomina font" });
         if (next && next.trim()) {
           f.label = next.trim();
           notifyChange();
@@ -329,7 +329,8 @@
         const warn = used > 0
           ? `ATTENZIONE: il font "${f.label}" è attualmente usato in ${used} post!\nSe lo elimini, quei post useranno il font di fallback.\n\nConfermi l'eliminazione?`
           : `Eliminare il font "${f.label}" dalla libreria?`;
-        if (!confirm(warn)) return;
+        const ok = await Core().confirmDialog(warn, { title: "Elimina font", confirmLabel: "Elimina", danger: true });
+        if (!ok) return;
 
         if (!f.builtIn && f.r2Key && Core().r2DeleteKeys) {
           try {
@@ -426,11 +427,11 @@
     });
 
     mountEl.querySelectorAll("[data-anim-rename]").forEach(btn => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const idx = Number(btn.dataset.animRename);
         const a = cfg.animLibrary[idx];
         if (!a) return;
-        const next = prompt("Nuovo nome per l'animazione:", a.label);
+        const next = await Core().promptDialog("Nuovo nome per l'animazione:", a.label, { title: "Rinomina animazione" });
         if (next && next.trim()) {
           a.label = next.trim();
           notifyChange();
@@ -451,7 +452,7 @@
     });
 
     mountEl.querySelectorAll("[data-anim-del]").forEach(btn => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const idx = Number(btn.dataset.animDel);
         const a = cfg.animLibrary[idx];
         if (!a) return;
@@ -459,7 +460,8 @@
         const warn = used > 0
           ? `ATTENZIONE: l'animazione "${a.label}" è usata in ${used} post.\nConfermi l'eliminazione?`
           : `Eliminare l'animazione "${a.label}" dalla libreria?`;
-        if (!confirm(warn)) return;
+        const ok = await Core().confirmDialog(warn, { title: "Elimina animazione", confirmLabel: "Elimina", danger: true });
+        if (!ok) return;
         if (editingAnimId === a.id) editingAnimId = null;
         cfg.animLibrary.splice(idx, 1);
         notifyChange();
@@ -482,7 +484,12 @@
           await navigator.clipboard.writeText(A.ANIM_SPEC_TEMPLATE);
           Core().showToast("Specifiche formato CSS/JS copiate negli appunti!", "ok");
         } catch (_) {
-          prompt("Copia le specifiche formato:", A.ANIM_SPEC_TEMPLATE);
+          await Core().promptDialog("Copia manualmente le specifiche formato:", A.ANIM_SPEC_TEMPLATE, {
+            title: "Specifiche formato animazioni",
+            confirmLabel: "Chiudi",
+            multiline: true,
+            readOnly: true
+          });
         }
       });
     }

@@ -10,14 +10,14 @@
   <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/brand/favicon.png">
 
-  <link rel="stylesheet" href="css/styles.css?v=10">
-  <link rel="stylesheet" href="css/animations.css?v=10">
-  <link rel="stylesheet" href="css/cantiere.css?v=10">
-  <link rel="stylesheet" href="css/geko.css?v=10">
-  <link rel="stylesheet" href="css/media-viewers.css?v=10">
-  <link rel="stylesheet" href="css/portfolio-book.css?v=10">
-  <link rel="stylesheet" href="css/custom-select.css?v=10">
-  <link rel="stylesheet" href="css/admin.css?v=10">
+  <link rel="stylesheet" href="css/styles.css?v=11">
+  <link rel="stylesheet" href="css/animations.css?v=11">
+  <link rel="stylesheet" href="css/cantiere.css?v=11">
+  <link rel="stylesheet" href="css/geko.css?v=11">
+  <link rel="stylesheet" href="css/media-viewers.css?v=11">
+  <link rel="stylesheet" href="css/portfolio-book.css?v=11">
+  <link rel="stylesheet" href="css/custom-select.css?v=11">
+  <link rel="stylesheet" href="css/admin.css?v=11">
 </head>
 <body class="admin-body">
 
@@ -202,8 +202,9 @@
                     <label for="p-lng">Longitudine</label>
                     <input type="text" class="adm-input" id="p-lng" name="giparc_lng_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="4.9041">
                   </div>
-                  <div class="field" style="justify-content:flex-end;">
-                    <button type="button" class="adm-btn" id="btn-geocode">Trova da Luogo</button>
+                  <div class="field" style="justify-content:flex-end;gap:6px;">
+                    <button type="button" class="adm-btn is-sm" id="btn-geocode">Trova da Luogo</button>
+                    <button type="button" class="adm-btn is-sm" id="btn-calc-coords-photos" title="Calcola la posizione mediana dalle foto con GPS">Calcola dalle foto</button>
                   </div>
                 </div>
                 <label class="switch-label" style="font-size:0.8rem;padding-top:4px;border-top:1px solid #e6e6e0;">
@@ -294,10 +295,10 @@
                 <button type="button" class="adm-btn is-sm is-active" data-text-preset="">Auto</button>
                 <button type="button" class="adm-btn is-sm" data-text-preset="#0f0f0f">Nero</button>
                 <button type="button" class="adm-btn is-sm" data-text-preset="#ffffff">Bianco</button>
-                <label class="adm-btn is-sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+                <button type="button" class="adm-btn is-sm gcp-trigger-btn" id="p-text-color-picker" data-value="#0f0f0f" aria-label="Scegli colore testo personalizzato">
                   <span>Libero</span>
-                  <input type="color" id="p-text-color-picker" value="#0f0f0f" style="width:20px;height:20px;border:0;padding:0;background:none;cursor:pointer;">
-                </label>
+                  <span class="gcp-trigger-dot" id="p-text-color-dot" style="background:#0f0f0f;"></span>
+                </button>
                 <input type="hidden" id="p-text-color" value="">
               </div>
 
@@ -459,6 +460,27 @@
             <div style="display:flex;gap:8px;">
               <input type="text" class="adm-input" id="img-url-input" name="giparc_img_url_nf" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" placeholder="Oppure incolla URL immagine o video (es. Cloudflare R2)...">
               <button type="button" class="adm-btn" id="btn-add-img-url">+ Aggiungi</button>
+            </div>
+
+            <div class="media-meta-box" id="media-meta-box">
+              <div class="media-meta-head">
+                <strong>Metadati tecnici &amp; GPS (visibili solo a schermo intero)</strong>
+                <span class="media-meta-summary notranslate" id="media-meta-summary">Nessun media caricato</span>
+              </div>
+              <div class="media-meta-toggles">
+                <label class="switch-label" style="font-size:0.76rem;">
+                  <input type="checkbox" id="p-meta-gps" checked>
+                  <span>Mostra coordinate GPS (link Google Maps)</span>
+                </label>
+                <label class="switch-label" style="font-size:0.76rem;">
+                  <input type="checkbox" id="p-meta-datetime" checked>
+                  <span>Mostra Data e ora di scatto</span>
+                </label>
+                <label class="switch-label" style="font-size:0.76rem;">
+                  <input type="checkbox" id="p-meta-camera" checked>
+                  <span>Mostra Dispositivo / Lente / Parametri</span>
+                </label>
+              </div>
             </div>
 
             <div class="gallery-collapse-wrap" id="gallery-collapse-wrap">
@@ -1385,33 +1407,33 @@
   <div class="admin-toast" id="admin-toast"></div>
 
   <!-- Libreria EXIF Self-Hosted + Database Live da Cloudflare R2 + Moduli Studio Admin -->
-  <script src="assets/vendor/exifr-lite.umd.js?v=10"></script>
+  <script src="assets/vendor/exifr-lite.umd.js?v=11"></script>
   <script src="https://media.giacomoparravicini.com/data/archivio.js"></script>
   <script src="https://media.giacomoparravicini.com/data/viaggi.js"></script>
   <script>
-    if (typeof ARCHIVIO === "undefined") { document.write('<scr' + 'ipt src="data/archivio.js?v=10"><\/scr' + 'ipt>'); }
-    if (typeof VIAGGI_PINS === "undefined") { document.write('<scr' + 'ipt src="data/viaggi.js?v=10"><\/scr' + 'ipt>'); }
+    if (typeof ARCHIVIO === "undefined") { document.write('<scr' + 'ipt src="data/archivio.js?v=11"><\/scr' + 'ipt>'); }
+    if (typeof VIAGGI_PINS === "undefined") { document.write('<scr' + 'ipt src="data/viaggi.js?v=11"><\/scr' + 'ipt>'); }
   </script>
-  <script src="js/brand.js?v=10"></script>
-  <script src="js/geko.js?v=10"></script>
-  <script src="js/cantiere.js?v=10"></script>
-  <script src="js/loader.js?v=10"></script>
-  <script src="js/translate.js?v=10"></script>
-  <script src="js/media-viewers.js?v=10"></script>
-  <script src="js/portfolio-book.js?v=10"></script>
-  <script src="js/custom-select.js?v=10"></script>
-  <script src="js/animations.js?v=10"></script>
-  <script src="js/custom-assets.js?v=10"></script>
-  <script src="js/admin/admin-core.js?v=10"></script>
-  <script src="js/admin/admin-editor.js?v=10"></script>
-  <script src="js/admin/admin-preview.js?v=10"></script>
-  <script src="js/admin/admin-taxonomy.js?v=10"></script>
-  <script src="js/admin/admin-geko.js?v=10"></script>
-  <script src="js/admin/admin-libraries.js?v=10"></script>
-  <script src="js/admin/admin-media.js?v=10"></script>
-  <script src="js/admin/admin-portfolio.js?v=10"></script>
-  <script src="js/admin/admin-notify.js?v=10"></script>
-  <script src="js/admin/admin-dashboard.js?v=10"></script>
-  <script src="js/admin/admin-ui.js?v=10"></script>
+  <script src="js/brand.js?v=11"></script>
+  <script src="js/geko.js?v=11"></script>
+  <script src="js/cantiere.js?v=11"></script>
+  <script src="js/loader.js?v=11"></script>
+  <script src="js/translate.js?v=11"></script>
+  <script src="js/media-viewers.js?v=11"></script>
+  <script src="js/portfolio-book.js?v=11"></script>
+  <script src="js/custom-select.js?v=11"></script>
+  <script src="js/animations.js?v=11"></script>
+  <script src="js/custom-assets.js?v=11"></script>
+  <script src="js/admin/admin-core.js?v=11"></script>
+  <script src="js/admin/admin-editor.js?v=11"></script>
+  <script src="js/admin/admin-preview.js?v=11"></script>
+  <script src="js/admin/admin-taxonomy.js?v=11"></script>
+  <script src="js/admin/admin-geko.js?v=11"></script>
+  <script src="js/admin/admin-libraries.js?v=11"></script>
+  <script src="js/admin/admin-media.js?v=11"></script>
+  <script src="js/admin/admin-portfolio.js?v=11"></script>
+  <script src="js/admin/admin-notify.js?v=11"></script>
+  <script src="js/admin/admin-dashboard.js?v=11"></script>
+  <script src="js/admin/admin-ui.js?v=11"></script>
 </body>
 </html>

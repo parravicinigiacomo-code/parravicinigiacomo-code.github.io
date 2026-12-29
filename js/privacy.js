@@ -198,10 +198,17 @@
   function openPrivacyModal() {
     const m = ensureModal();
     m.classList.add("is-open");
+    if (window.GiparcSheet) {
+      window.GiparcSheet.pushOverlay("privacy-modal", (fromPop) => closePrivacyModal(fromPop));
+    }
   }
 
-  function closePrivacyModal() {
+  function closePrivacyModal(fromPopstate) {
+    const wasOpen = Boolean(modalEl && modalEl.classList.contains("is-open"));
     if (modalEl) modalEl.classList.remove("is-open");
+    if (wasOpen && window.GiparcSheet) {
+      window.GiparcSheet.popOverlay("privacy-modal", Boolean(fromPopstate));
+    }
   }
 
   function mountFooterLink() {

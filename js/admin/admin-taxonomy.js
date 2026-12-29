@@ -78,7 +78,7 @@
     return true;
   }
 
-  function removeCategoryAt(idx) {
+  async function removeCategoryAt(idx) {
     const Core = getCore();
     ensureTaxonomyState();
     const cats = Core.state.siteConfig.categories;
@@ -92,7 +92,12 @@
     const extraMsg = usedCount > 0
       ? `\n\nNota: ci sono ${usedCount} post salvati in "${cat.label}" (resteranno visibili in Archivio generale, ma la voce sparirà dalla barra in alto).`
       : "";
-    if (!confirm(`Rimuovere la voce "${cat.label}" dalla barra di navigazione e dalle categorie?${extraMsg}`)) {
+    const ok = await Core.confirmDialog(`Rimuovere la voce "${cat.label}" dalla barra di navigazione e dalle categorie?${extraMsg}`, {
+      title: "Rimuovi categoria",
+      confirmLabel: "Rimuovi",
+      danger: true
+    });
+    if (!ok) {
       return;
     }
     cats.splice(idx, 1);
@@ -440,8 +445,12 @@
 
     const resetBtn = containerEl.querySelector("#tax-reset-defaults");
     if (resetBtn) {
-      resetBtn.addEventListener("click", () => {
-        if (!confirm("Ripristinare le 4 categorie predefinite (Progetti, Viaggi, Making, Coding), sottotipi e tag?")) return;
+      resetBtn.addEventListener("click", async () => {
+        const ok = await Core.confirmDialog(
+          "Ripristinare le 4 categorie predefinite (Progetti, Viaggi, Making, Coding), sottotipi e tag?",
+          { title: "Ripristina predefiniti", confirmLabel: "Ripristina", danger: true }
+        );
+        if (!ok) return;
         Core.state.siteConfig.categories = JSON.parse(JSON.stringify(Core.DEFAULT_CATEGORIES));
         Core.state.siteConfig.suggestedTags = [...DEFAULT_TAGS];
         renderAll();

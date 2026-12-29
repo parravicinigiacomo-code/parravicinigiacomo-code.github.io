@@ -502,9 +502,13 @@
 
     mountModalGeko(siteCfg);
     modal.classList.add("is-open");
+    if (window.GiparcSheet) {
+      window.GiparcSheet.pushOverlay("translate-consent", function (fromPop) { closeConsentModal(fromPop); });
+    }
   }
 
-  function closeConsentModal() {
+  function closeConsentModal(fromPopstate) {
+    var wasOpen = Boolean(consentModalEl && consentModalEl.classList.contains("is-open"));
     pendingLang = null;
     isPreviewMode = false;
     if (modalGekoActor) {
@@ -512,6 +516,9 @@
       modalGekoActor = null;
     }
     if (consentModalEl) consentModalEl.classList.remove("is-open");
+    if (wasOpen && window.GiparcSheet) {
+      window.GiparcSheet.popOverlay("translate-consent", Boolean(fromPopstate));
+    }
   }
 
   function clearGoogTransCookies() {

@@ -808,7 +808,7 @@ video.hero-thumb {
   align-items: center;
   gap: 14px;
   width: 100%;
-  transform-origin: center top;
+  transform-origin: 0 0;
   will-change: transform;
 }
 
@@ -1354,6 +1354,52 @@ video.hero-thumb {
   color: #222220;
 }
 
+/* ================= METADATI TECNICI DISCRETI (SOLO FULLSCREEN / DETTAGLIO) ================= */
+.tech-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+}
+.tech-meta-sep {
+  opacity: 0.42;
+  user-select: none;
+}
+.tech-meta-maps {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 1px;
+  transition: opacity 0.15s ease;
+}
+.tech-meta-maps:hover {
+  opacity: 0.72;
+}
+
+.ig-tech-meta {
+  padding: 8px 14px 2px;
+  color: #6b6b68;
+}
+.ig-tech-meta .tech-meta-maps {
+  color: #111111;
+  font-weight: 500;
+}
+
+.video-tech-meta {
+  margin-top: 6px;
+  color: #6b6b68;
+}
+.video-tech-meta .tech-meta-maps {
+  color: #111111;
+  font-weight: 500;
+}
+
 /* ================= LIGHTBOX DESKTOP: LUOGO, DATA & LINK DIARIO ================= */
 .lb-meta-wrap {
   display: flex;
@@ -1395,6 +1441,27 @@ video.hero-thumb {
 }
 .lb-open-post-link:hover {
   background: var(--c-giallo, #e6e72a);
+}
+.lb-tech-meta {
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.68);
+  margin-top: 2px;
+}
+.lb-tech-meta .tech-meta-maps {
+  color: #ffffff;
+  font-weight: 500;
+}
+.lightbox.is-hud-hidden .lightbox-cap,
+.lightbox.is-hud-hidden .lightbox-prev,
+.lightbox.is-hud-hidden .lightbox-next {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+.lightbox .lightbox-cap,
+.lightbox .lightbox-prev,
+.lightbox .lightbox-next {
+  transition: opacity 0.18s ease;
 }
 
 /* ================= TRANSIZIONE DI CARICAMENTO RAPIDA CON GEKO ================= */

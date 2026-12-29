@@ -283,6 +283,12 @@
   color: #777772;
 }
 
+html.giparc-sheet-locked,
+body.giparc-sheet-locked {
+  overflow: hidden !important;
+  overscroll-behavior-y: none !important;
+}
+
 /* ================= SMARTPHONE BOTTOM SHEET (<= 780px) ================= */
 @media (max-width: 780px) {
   .gsel-trigger {
@@ -317,13 +323,14 @@
     box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.14), 0 -2px 10px rgba(0, 0, 0, 0.04);
     padding-bottom: env(safe-area-inset-bottom, 12px);
     opacity: 1;
-    transform: translateY(100%);
-    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    transform: translate3d(0, 100%, 0);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     will-change: transform;
+    overscroll-behavior: contain;
   }
 
   .gsel-layer.is-sheet.is-open .gsel-panel {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 
   .gsel-layer.is-sheet.is-dragging .gsel-panel {

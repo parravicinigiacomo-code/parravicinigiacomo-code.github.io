@@ -51,13 +51,13 @@
 <head>
   <meta charset="UTF-8">
   <base href="${baseHref}">
-  <link rel="stylesheet" href="css/styles.css?v=10">
-  <link rel="stylesheet" href="css/animations.css?v=10">
-  <link rel="stylesheet" href="css/cantiere.css?v=10">
-  <link rel="stylesheet" href="css/geko.css?v=10">
-  <link rel="stylesheet" href="css/media-viewers.css?v=10">
-  <link rel="stylesheet" href="css/portfolio-book.css?v=10">
-  <link rel="stylesheet" href="css/custom-select.css?v=10">
+  <link rel="stylesheet" href="css/styles.css?v=11">
+  <link rel="stylesheet" href="css/animations.css?v=11">
+  <link rel="stylesheet" href="css/cantiere.css?v=11">
+  <link rel="stylesheet" href="css/geko.css?v=11">
+  <link rel="stylesheet" href="css/media-viewers.css?v=11">
+  <link rel="stylesheet" href="css/portfolio-book.css?v=11">
+  <link rel="stylesheet" href="css/custom-select.css?v=11">
   <style>
     html, body {
       margin: 0 !important;
@@ -376,15 +376,9 @@
       const n = Number(String(rawScoreVal).replace(",", "."));
       return Number.isFinite(n) ? Math.max(0, Math.min(10, Math.round(n * 10) / 10)) : null;
     })();
-    const scoreTicksHTML = parsedScore !== null ? (() => {
-      let ticks = "";
-      for (let i = 1; i <= 10; i++) {
-        const major = i === 5 || i === 10 ? " is-major" : "";
-        const st = parsedScore >= i ? " is-on" : (parsedScore >= i - 0.5 ? " is-half" : "");
-        ticks += `<span class="score-tick${major}${st}"></span>`;
-      }
-      return `<span class="ticket-score notranslate" title="Autovalutazione personale (processo, risultato finale e skill maturate)"><span class="ticket-score-val">${parsedScore.toFixed(1)}<small>/10</small></span><span class="score-ticks" aria-hidden="true">${ticks}</span></span>`;
-    })() : "";
+    const scoreTicksHTML = parsedScore !== null
+      ? `<span class="ticket-score-sep" aria-hidden="true">·</span><span class="ticket-score-inline notranslate" title="Autovalutazione personale complessiva">${parsedScore.toFixed(1)}<small>/10</small></span>`
+      : "";
 
     const ticket = `
       <div class="ticket">
@@ -549,7 +543,7 @@
 
     const showCover = Boolean(item.copertina) && item.layout !== "compact";
     const galleryFitClass = item.stileGalleria === "contain" ? "fit-contain" : "";
-    const videosHTML = global.GiparcMedia ? global.GiparcMedia.buildVideoRenderHTML(item.videos) : "";
+    const videosHTML = global.GiparcMedia ? global.GiparcMedia.buildVideoRenderHTML(item.videos, item.metaVisibility || null) : "";
     const galleryHTML = global.GiparcMedia
       ? global.GiparcMedia.buildGallerySectionHTML(item.galleria, item.titolo, galleryFitClass, true)
       : "";
@@ -605,15 +599,16 @@
                     <span class="dash-label">Autovalutazione</span>
                     <span class="dash-score-readout notranslate">${sc.toFixed(1)}<small>/ 10</small></span>
                   </div>
-                  <div class="dash-ruler-wrap">
-                    <div class="dash-ruler-track">
-                      <div class="dash-ruler-fill" style="width:${pct.toFixed(1)}%"></div>
-                      <div class="dash-ruler-ticks" aria-hidden="true">${ticks}</div>
-                      <div class="dash-ruler-marker" style="left:${pct.toFixed(1)}%"></div>
+                  <div class="cad-quota">
+                    <div class="cad-quota-rail">
+                      <div class="cad-quota-base" aria-hidden="true"></div>
+                      <div class="cad-quota-ticks" aria-hidden="true">${ticks}</div>
+                      <div class="cad-quota-active" style="width:${pct.toFixed(2)}%"></div>
+                      <div class="cad-quota-dot" style="left:${pct.toFixed(2)}%"></div>
                     </div>
-                    <div class="dash-ruler-scale notranslate" aria-hidden="true"><span>0</span><span>5</span><span>10</span></div>
+                    <div class="cad-quota-scale notranslate" aria-hidden="true"><span>0</span><span>5</span><span>10</span></div>
                   </div>
-                  <span class="dash-score-note">Valutazione personale complessiva: processo, risultato finale e skill maturate.</span>
+                  <span class="dash-score-note">Valutazione personale complessiva</span>
                 </div>
               `;
             })()}

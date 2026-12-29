@@ -147,108 +147,277 @@
     return layerEl;
   }
 
-  function resetSheetDragStyles() {
-    if (!layerEl || !panelEl) return;
-    layerEl.classList.remove("is-dragging");
-    panelEl.style.transform = "";
-    const backdrop = layerEl.querySelector(".gsel-backdrop");
-    if (backdrop) backdrop.style.opacity = "";
+  /* ================= MOTORE CONDIVISO BOTTOM SHEET 60FPS + OVERLAY HISTORY ================= */
+  let bodyLockCount = 0;
+  function lockBody() {
+    bodyLockCount++;
+    if (bodyLockCount === 1) {
+      document.documentElement.classList.add("giparc-sheet-locked");
+      document.body.classList.add("giparc-sheet-locked");
+    }
+  }
+  function unlockBody() {
+    bodyLockCount = Math.max(0, bodyLockCount - 1);
+    if (bodyLockCount === 0) {
+      document.documentElement.classList.remove("giparc-sheet-locked");
+      document.body.classList.remove("giparc-sheet-locked");
+    }
   }
 
-  function bindBottomSheetSwipe() {
-    if (!panelEl || !layerEl) return;
-    const backdropEl = layerEl.querySelector(".gsel-backdrop");
-    const headEl = layerEl.querySelector(".gsel-sheet-head");
+  const overlayStack = [];
+  let ignoringPop = false;
+
+  function pushOverlay(id, closeFn) {
+    if (!id || typeof closeFn !== "function") return;
+    const existingIdx = overlayStack.findIndex(o => o.id === id);
+    if (existingIdx >= 0) overlayStack.splice(existingIdx, 1);
+
+    const entry = { id, closeFn, pushedHistory: false };
+    overlayStack.push(entry);
+
+    if (global.AdminHistory && typeof global.AdminHistory.pushOverlay === "function") {
+      global.AdminHistory.pushOverlay(id, closeFn);
+      return;
+    }
+    try {
+      history.pushState({ ...(history.state || {}), giparcOverlay: id }, "", location.href);
+      entry.pushedHistory = true;
+    } catch (_) {}
+  }
+
+  function popOverlay(id, fromPopstate = false) {
+    const idx = overlayStack.findIndex(o => o.id === id);
+    if (idx < 0) return;
+    const [entry] = overlayStack.splice(idx, 1);
+
+    if (global.AdminHistory && typeof global.AdminHistory.popOverlay === "function") {
+      global.AdminHistory.popOverlay(id, fromPopstate);
+      return;
+    }
+    if (!fromPopstate && entry.pushedHistory && history.state && history.state.giparcOverlay === id) {
+      ignoringPop = true;
+      try { history.back(); } catch (_) { ignoringPop = false; }
+      setTimeout(() => { ignoringPop = false; }, 120);
+    }
+  }
+
+  function closeTopOverlay(fromPopstate = false) {
+    if (!overlayStack.length) return false;
+    const top = overlayStack[overlayStack.length - 1];
+    overlayStack.pop();
+    try { top.closeFn(fromPopstate); } catch (_) {}
+    return true;
+  }
+
+  global.addEventListener("popstate", () => {
+    if (ignoringPop) {
+      ignoringPop = false;
+      return;
+    }
+    if (global.AdminHistory && global.AdminHistory.active) return;
+    if (overlayStack.length) {
+      closeTopOverlay(true);
+    }
+  });
+
+  function attachDrag(opts) {
+    const {
+      panel,
+      backdrop = null,
+      scrollEl = null,
+      headerSelector = "",
+      ignoreSelector = "button, input, textarea, a, [data-no-sheet-drag]",
+      isMobileFn = isMobileSheet,
+      onClose
+    } = opts || {};
+    if (!panel || panel.__giparcDragBound) return;
+    panel.__giparcDragBound = true;
 
     let tracking = false;
     let dragging = false;
     let startY = 0;
     let startX = 0;
-    let lastY = 0;
-    let startTime = 0;
+    let curY = 0;
+    let prevY = 0;
+    let prevTs = 0;
+    let velocityY = 0; // px/ms istantanea sugli ultimi frame
     let startedOnHead = false;
+    let dragOffset = 0;
 
-    panelEl.addEventListener("touchstart", (e) => {
-      if (!activeInstance || !isMobileSheet() || e.touches.length !== 1) return;
-      if (e.target.closest(".gsel-sheet-close")) return;
-      const t = e.touches[0];
-      startedOnHead = Boolean(headEl && headEl.contains(e.target));
-      // Avvia swipe dall'header oppure dalla lista opzioni solo se siamo gia in cima allo scroll
-      if (!startedOnHead && optionsEl && optionsEl.contains(e.target) && optionsEl.scrollTop > 2) {
+    const getScrollable = () => {
+      if (typeof scrollEl === "function") return scrollEl();
+      if (scrollEl) return scrollEl;
+      return null;
+    };
+
+    const setDraggingStyles = (y) => {
+      panel.style.transition = "none";
+      panel.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+      if (backdrop) {
+        const h = Math.max(240, panel.offsetHeight || 340);
+        const fade = Math.max(0.12, 1 - y / (h * 0.92));
+        backdrop.style.transition = "none";
+        backdrop.style.opacity = fade.toFixed(3);
+      }
+    };
+
+    const clearInlineStyles = () => {
+      panel.style.transition = "";
+      panel.style.transform = "";
+      if (backdrop) {
+        backdrop.style.transition = "";
+        backdrop.style.opacity = "";
+      }
+    };
+
+    panel.addEventListener("touchstart", (e) => {
+      if (!isMobileFn() || e.touches.length !== 1) return;
+      const target = e.target;
+      const headEl = headerSelector ? panel.querySelector(headerSelector) : null;
+      startedOnHead = Boolean(headEl && (headEl === target || headEl.contains(target)));
+
+      if (target && target.closest && target.closest(ignoreSelector)) {
+        // Consenti comunque il drag se si tocca l'intestazione fuori da un bottone/input
+        if (!startedOnHead || target.closest("button, input, textarea, a")) {
+          tracking = false;
+          return;
+        }
+      }
+
+      const sc = getScrollable();
+      if (!startedOnHead && sc && sc.contains(target) && sc.scrollTop > 1) {
         tracking = false;
         return;
       }
+
+      const t = e.touches[0];
       tracking = true;
       dragging = false;
       startY = t.clientY;
       startX = t.clientX;
-      lastY = t.clientY;
-      startTime = performance.now();
+      curY = t.clientY;
+      prevY = t.clientY;
+      prevTs = performance.now();
+      velocityY = 0;
+      dragOffset = 0;
     }, { passive: true });
 
-    panelEl.addEventListener("touchmove", (e) => {
-      if (!tracking || !activeInstance || !isMobileSheet() || e.touches.length !== 1) return;
+    panel.addEventListener("touchmove", (e) => {
+      if (!tracking || !isMobileFn() || e.touches.length !== 1) return;
       const t = e.touches[0];
       const dy = t.clientY - startY;
       const dx = t.clientX - startX;
 
       if (!dragging) {
-        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) {
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) {
           tracking = false;
           return;
         }
-        if (dy <= 6) {
-          if (dy < -6 && !startedOnHead) tracking = false;
+        if (dy <= 5) {
+          if (dy < -5 && !startedOnHead) tracking = false;
           return;
         }
-        if (!startedOnHead && optionsEl && optionsEl.scrollTop > 2) {
+        const sc = getScrollable();
+        if (!startedOnHead && sc && sc.scrollTop > 1) {
           tracking = false;
           return;
         }
         dragging = true;
-        layerEl.classList.add("is-dragging");
+        dragOffset = dy;
+        if (panel.parentElement) panel.parentElement.classList.add("is-dragging");
       }
 
       if (e.cancelable) e.preventDefault();
-      lastY = t.clientY;
-      const clampedY = Math.max(0, dy);
-      panelEl.style.transform = `translateY(${clampedY.toFixed(1)}px)`;
-      if (backdropEl) {
-        const panelH = Math.max(220, panelEl.offsetHeight || 320);
-        const fade = Math.max(0.15, 1 - clampedY / (panelH * 0.95));
-        backdropEl.style.opacity = fade.toFixed(3);
-      }
+      const now = performance.now();
+      const dt = Math.max(4, now - prevTs);
+      const instVy = (t.clientY - prevY) / dt;
+      velocityY = velocityY * 0.35 + instVy * 0.65;
+      prevY = t.clientY;
+      prevTs = now;
+      curY = t.clientY;
+
+      const visualY = Math.max(0, curY - startY - dragOffset * 0.35);
+      setDraggingStyles(visualY);
     }, { passive: false });
 
-    const finishSwipe = () => {
+    const finish = () => {
       if (!tracking) return;
       const wasDragging = dragging;
       tracking = false;
       dragging = false;
+      if (panel.parentElement) panel.parentElement.classList.remove("is-dragging");
       if (!wasDragging) return;
 
-      const dy = Math.max(0, lastY - startY);
-      const elapsed = Math.max(16, performance.now() - startTime);
-      const velocity = dy / elapsed; // px/ms
-      const threshold = Math.min(96, Math.max(64, (panelEl.offsetHeight || 300) * 0.22));
+      const movedY = Math.max(0, curY - startY);
+      const panelH = Math.max(240, panel.offsetHeight || 340);
+      const distThreshold = Math.min(130, Math.max(70, panelH * 0.27));
+      const isQuickFlick = movedY > 22 && velocityY > 0.45;
 
-      layerEl.classList.remove("is-dragging");
-      if (backdropEl) backdropEl.style.opacity = "";
-
-      if (dy >= threshold || (dy > 28 && velocity > 0.55)) {
-        panelEl.style.transform = "";
-        closeMenu(true);
+      if (movedY >= distThreshold || isQuickFlick) {
+        panel.style.transition = "transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)";
+        panel.style.transform = `translate3d(0, ${Math.round(panelH + 36)}px, 0)`;
+        if (backdrop) {
+          backdrop.style.transition = "opacity 0.18s ease";
+          backdrop.style.opacity = "0";
+        }
+        setTimeout(() => {
+          clearInlineStyles();
+          if (typeof onClose === "function") onClose();
+        }, 185);
       } else {
-        panelEl.style.transform = "";
+        panel.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+        panel.style.transform = "translate3d(0, 0, 0)";
+        if (backdrop) {
+          backdrop.style.transition = "opacity 0.2s ease";
+          backdrop.style.opacity = "";
+        }
+        setTimeout(() => {
+          clearInlineStyles();
+        }, 250);
       }
     };
 
-    panelEl.addEventListener("touchend", finishSwipe, { passive: true });
-    panelEl.addEventListener("touchcancel", () => {
+    panel.addEventListener("touchend", finish, { passive: true });
+    panel.addEventListener("touchcancel", () => {
       tracking = false;
       dragging = false;
-      resetSheetDragStyles();
+      if (panel.parentElement) panel.parentElement.classList.remove("is-dragging");
+      clearInlineStyles();
     }, { passive: true });
+  }
+
+  global.GiparcSheet = {
+    lockBody,
+    unlockBody,
+    attachDrag,
+    pushOverlay,
+    popOverlay,
+    closeTopOverlay,
+    hasOverlay: () => overlayStack.length > 0
+  };
+
+  function resetSheetDragStyles() {
+    if (!layerEl || !panelEl) return;
+    layerEl.classList.remove("is-dragging");
+    panelEl.style.transition = "";
+    panelEl.style.transform = "";
+    const backdrop = layerEl.querySelector(".gsel-backdrop");
+    if (backdrop) {
+      backdrop.style.transition = "";
+      backdrop.style.opacity = "";
+    }
+  }
+
+  function bindBottomSheetSwipe() {
+    if (!panelEl || !layerEl) return;
+    attachDrag({
+      panel: panelEl,
+      backdrop: layerEl.querySelector(".gsel-backdrop"),
+      scrollEl: () => optionsEl,
+      headerSelector: ".gsel-sheet-head",
+      isMobileFn: () => Boolean(activeInstance && isMobileSheet()),
+      onClose: () => closeMenu(true)
+    });
   }
 
   function focusFirstOption() {
@@ -396,6 +565,8 @@
     }
   }
 
+  let menuLockedBody = false;
+
   function openMenu(inst) {
     if (inst.selectEl.disabled) return;
     if (activeInstance === inst) {
@@ -418,8 +589,15 @@
     searchInputEl.value = "";
 
     renderOptionsList(inst, "");
-    layerEl.classList.toggle("is-sheet", isMobileSheet());
+    const mobile = isMobileSheet();
+    layerEl.classList.toggle("is-sheet", mobile);
     positionPanel(inst);
+
+    if (mobile && !menuLockedBody) {
+      lockBody();
+      menuLockedBody = true;
+    }
+    pushOverlay("custom-select", (fromPop) => closeMenu(false, fromPop));
 
     requestAnimationFrame(() => {
       if (!layerEl) return;
@@ -438,7 +616,7 @@
     });
   }
 
-  function closeMenu(restoreFocus = false) {
+  function closeMenu(restoreFocus = false, fromPopstate = false) {
     resetSheetDragStyles();
     if (!activeInstance) return;
     const prev = activeInstance;
@@ -448,6 +626,11 @@
     if (layerEl) {
       layerEl.classList.remove("is-open");
     }
+    if (menuLockedBody) {
+      unlockBody();
+      menuLockedBody = false;
+    }
+    popOverlay("custom-select", fromPopstate);
     if (restoreFocus && prev.triggerEl && document.body.contains(prev.triggerEl)) {
       try { prev.triggerEl.focus({ preventScroll: true }); } catch (_) {}
     }

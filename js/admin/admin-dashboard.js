@@ -797,10 +797,23 @@
       </div>
     `;
     document.body.appendChild(wrap);
+    if (global.GiparcSheet) global.GiparcSheet.lockBody();
 
-    const close = () => wrap.remove();
-    wrap.querySelector("#sa-close")?.addEventListener("click", close);
-    wrap.addEventListener("click", (e) => { if (e.target === wrap) close(); });
+    let closed = false;
+    const close = (fromPop = false) => {
+      if (closed) return;
+      closed = true;
+      wrap.remove();
+      if (global.GiparcSheet) {
+        global.GiparcSheet.unlockBody();
+        global.GiparcSheet.popOverlay("startup-alert-modal", fromPop);
+      }
+    };
+    wrap.querySelector("#sa-close")?.addEventListener("click", () => close(false));
+    wrap.addEventListener("click", (e) => { if (e.target === wrap) close(false); });
+    if (global.GiparcSheet) {
+      global.GiparcSheet.pushOverlay("startup-alert-modal", (fromPop) => close(fromPop));
+    }
     wrap.querySelector("#sa-go-orphans")?.addEventListener("click", () => {
       close();
       if (global.AdminUI && global.AdminUI.switchTab) global.AdminUI.switchTab("dashboard");

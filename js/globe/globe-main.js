@@ -12,9 +12,9 @@ import {
   latLngToSphereDir,
   flatXYToLatLng,
   loadAtlasTexture
-} from "./globe-atlas.js";
-import { createMorphGlobe } from "./globe-shader.js";
-import { initGlobeUI } from "./globe-ui.js";
+} from "./globe-atlas.js?v=11";
+import { createMorphGlobe } from "./globe-shader.js?v=11";
+import { initGlobeUI } from "./globe-ui.js?v=11";
 
 /* ================= 0. BRAND, NAVBAR DINAMICA, CANTIERE & TRADUTTORE ================= */
 const siteCfg = window.SITE_CONFIG || {};
@@ -488,16 +488,6 @@ function startGlobe() {
       } else {
         flyToLatLng(cluster.lat, cluster.lng, Math.min(camera.position.length(), 1.65), 0.72);
       }
-    },
-    onZoomCluster: (cluster) => {
-      if (viewMode === "2d") {
-        const nextZ = Math.max(MIN_2D_Z + 0.02, camera.position.z * 0.42);
-        flyToLatLng(cluster.lat, cluster.lng, 1.25, nextZ);
-      } else {
-        const curAlt = Math.max(0.08, camera.position.length() - 1.0);
-        const nextDist = 1.0 + Math.max(0.08, curAlt * 0.36);
-        flyToLatLng(cluster.lat, cluster.lng, nextDist, 0.28);
-      }
     }
   });
 
@@ -581,12 +571,18 @@ function startGlobe() {
     if (!morphAnim) {
       if (viewMode === "3d") {
         const dist3D = camera.position.length();
-        const zoomNorm = THREE.MathUtils.clamp((dist3D - MIN_3D_DIST) / (MAX_3D_DIST - MIN_3D_DIST), 0, 1);
-        controls.rotateSpeed = 0.025 + Math.pow(zoomNorm, 1.55) * 0.58;
+        const alt = Math.max(0.05, dist3D - 1.0);
+        // Tracciamento 1:1 sulla superficie sferica rispetto all'altitudine della camera
+        const surfaceArcSpeed = (Math.atan(alt * tanHalfFov) / Math.PI) * 1.15;
+        controls.rotateSpeed = THREE.MathUtils.clamp(surfaceArcSpeed, 0.0055, 0.44);
+        // Smorzamento più pronto a zoom ravvicinato per fermare il globo sul punto esatto
+        const closeFactor = 1 - THREE.MathUtils.clamp((alt - 0.07) / 1.4, 0, 1);
+        controls.dampingFactor = 0.08 + closeFactor * 0.16;
         controls.update();
       } else {
-        const zNorm = THREE.MathUtils.clamp((camera.position.z - MIN_2D_Z) / (MAX_2D_Z - MIN_2D_Z), 0, 1);
-        controls.panSpeed = 0.45 + zNorm * 0.75;
+        // In 2D screenSpacePanning con panSpeed = 1.0 mantiene il punto esattamente 1:1 sotto il dito/cursore
+        controls.panSpeed = 1.0;
+        controls.dampingFactor = 0.20;
         controls.update();
         clampFlatBounds();
       }

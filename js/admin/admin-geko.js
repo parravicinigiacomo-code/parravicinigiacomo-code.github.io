@@ -35,14 +35,30 @@
     activePreviewStop = null;
   }
 
-  function closeSvgPicker() {
-    if (pickerBackdropEl) pickerBackdropEl.classList.remove("is-open");
+  let pickerLockedBody = false;
+
+  function closeSvgPicker(fromPopstate = false) {
+    const wasOpen = Boolean(pickerModalEl && pickerModalEl.classList.contains("is-open"));
+    if (pickerBackdropEl) {
+      pickerBackdropEl.classList.remove("is-open");
+      pickerBackdropEl.style.opacity = "";
+      pickerBackdropEl.style.transition = "";
+    }
     if (pickerModalEl) {
       pickerModalEl.classList.remove("is-open");
       pickerModalEl.style.transform = "";
       pickerModalEl.style.transition = "";
     }
-    document.body.style.overflow = "";
+    if (pickerLockedBody) {
+      if (global.GiparcSheet) global.GiparcSheet.unlockBody();
+      else document.body.style.overflow = "";
+      pickerLockedBody = false;
+    } else {
+      document.body.style.overflow = "";
+    }
+    if (wasOpen && global.GiparcSheet) {
+      global.GiparcSheet.popOverlay("geko-svg-picker", fromPopstate);
+    }
   }
 
   function cloneThoughts(arr) {
@@ -200,11 +216,24 @@
     document.body.appendChild(pickerBackdropEl);
     document.body.appendChild(pickerModalEl);
 
-    pickerBackdropEl.addEventListener("click", closeSvgPicker);
+    pickerBackdropEl.addEventListener("click", () => closeSvgPicker(false));
+    if (global.GiparcSheet) {
+      global.GiparcSheet.attachDrag({
+        panel: pickerModalEl,
+        backdrop: pickerBackdropEl,
+        scrollEl: () => pickerModalEl.querySelector(".geko-picker-grid"),
+        headerSelector: ".geko-picker-head, .geko-picker-handle",
+        isMobileFn: () => Boolean(global.innerWidth <= 760 && pickerModalEl.classList.contains("is-open")),
+        onClose: () => {
+          closeSvgPicker(false);
+          render();
+        }
+      });
+    }
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && pickerModalEl && pickerModalEl.classList.contains("is-open")) {
         e.preventDefault();
-        closeSvgPicker();
+        closeSvgPicker(false);
       }
     });
   }
@@ -251,7 +280,7 @@
       `;
 
       pickerModalEl.querySelector("#geko-picker-done").addEventListener("click", () => {
-        closeSvgPicker();
+        closeSvgPicker(false);
         render();
       });
 
@@ -261,7 +290,7 @@
           if (singleMode) {
             gCfg.cookie.vectorId = vecId;
             notify();
-            closeSvgPicker();
+            closeSvgPicker(false);
             render();
             return;
           }
@@ -278,36 +307,21 @@
           renderActiveSvgStripOnly(gCfg, listKey);
         });
       });
-
-      // Swipe-down fluido su mobile
-      const handle = pickerModalEl.querySelector("#geko-picker-handle");
-      if (handle && window.innerWidth <= 760) {
-        let sY = 0, dY = 0;
-        handle.addEventListener("touchstart", (e) => {
-          if (!e.touches.length) return;
-          sY = e.touches[0].clientY;
-          dY = 0;
-          pickerModalEl.style.transition = "none";
-        }, { passive: true });
-        handle.addEventListener("touchmove", (e) => {
-          if (!e.touches.length) return;
-          dY = Math.max(0, e.touches[0].clientY - sY);
-          pickerModalEl.style.transform = `translateY(${dY}px)`;
-        }, { passive: true });
-        handle.addEventListener("touchend", () => {
-          pickerModalEl.style.transition = "";
-          if (dY > 75) {
-            closeSvgPicker();
-            render();
-          } else {
-            pickerModalEl.style.transform = "";
-          }
-        }, { passive: true });
-      }
     };
 
     renderPickerBody();
-    document.body.style.overflow = "hidden";
+    if (global.GiparcSheet) {
+      if (!pickerLockedBody) {
+        global.GiparcSheet.lockBody();
+        pickerLockedBody = true;
+      }
+      global.GiparcSheet.pushOverlay("geko-svg-picker", (fromPop) => {
+        closeSvgPicker(fromPop);
+        render();
+      });
+    } else {
+      document.body.style.overflow = "hidden";
+    }
     requestAnimationFrame(() => {
       pickerBackdropEl.classList.add("is-open");
       pickerModalEl.classList.add("is-open");
@@ -884,6 +898,17 @@
       btn.addEventListener("click", () => {
         const next = btn.dataset.gekoView;
         if (!next || next === activeView) return;
+        const prev = activeView;
+        if (next === "library" && global.AdminHistory) {
+          const retCtx = prev === "library" ? "archivio" : prev;
+          global.AdminHistory.pushSubView("geko-library", () => {
+            activeView = retCtx;
+            previewIdx = 0;
+            render();
+          });
+        } else if (prev === "library" && global.AdminHistory) {
+          global.AdminHistory.popSubView("geko-library");
+        }
         activeView = next;
         previewIdx = 0;
         render();
@@ -1152,7 +1177,7 @@
     });
 
     containerEl.querySelectorAll("[data-lib-del]").forEach(btn => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const id = btn.dataset.libDel;
         const usedIn = findContextsUsingVector(gCfg, id);
         const allVecs = Geko ? Geko.getAllVectors(gCfg, true) : [];
@@ -1161,7 +1186,8 @@
         const warn = usedIn.length
           ? `L'SVG "${name}" è attualmente attivo in: ${usedIn.join(", ")}.\n\nVuoi eliminarlo comunque e rimuoverlo da questi contesti?`
           : `Eliminare l'SVG "${name}" dalla libreria?`;
-        if (!window.confirm(warn)) return;
+        const ok = await Core.confirmDialog(warn, { title: "Elimina SVG", confirmLabel: "Elimina", danger: true });
+        if (!ok) return;
 
         const isCustom = (gCfg.customVectors || []).some(x => x.id === id);
         if (isCustom) {

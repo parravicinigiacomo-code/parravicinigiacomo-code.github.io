@@ -192,8 +192,48 @@
     });
   }
 
+  /* ================= 2B. METADATI TECNICI DISCRETI (SOLO FULLSCREEN / DETTAGLIO) ================= */
+  function buildTechMetaHTML(entry, extraClass = "") {
+    if (!entry || typeof entry !== "object") return "";
+    const mv = entry.metaVisibility && typeof entry.metaVisibility === "object"
+      ? entry.metaVisibility
+      : {};
+    const showGps = mv.gps !== false && !entry.hideGps;
+    const showDate = mv.dateTime !== false;
+    const showCam = mv.camera !== false;
+    const meta = entry.meta && typeof entry.meta === "object" ? entry.meta : {};
+
+    const parts = [];
+    if (showDate && meta.dateTime) {
+      parts.push(`<span class="tech-meta-item">${esc(String(meta.dateTime))}</span>`);
+    }
+    if (showCam) {
+      const gear = [meta.camera, meta.lens].filter(Boolean).join(" · ");
+      const params = [meta.focal, meta.aperture, meta.shutter, meta.iso].filter(Boolean).join(" ");
+      const camStr = [gear, params].filter(Boolean).join(" · ");
+      if (camStr) {
+        parts.push(`<span class="tech-meta-item">${esc(camStr)}</span>`);
+      }
+    }
+    if (showGps && entry.lat != null && entry.lng != null) {
+      const lat = Number(entry.lat);
+      const lng = Number(entry.lng);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        const latStr = `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? "N" : "S"}`;
+        const lngStr = `${Math.abs(lng).toFixed(4)}° ${lng >= 0 ? "E" : "W"}`;
+        const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lng.toFixed(6)}`;
+        parts.push(
+          `<a class="tech-meta-maps" href="${mapsUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Apri coordinate su Google Maps">${latStr}, ${lngStr} · Google Maps ↗</a>`
+        );
+      }
+    }
+    if (!parts.length) return "";
+    const cls = ["tech-meta-bar", extraClass, "notranslate"].filter(Boolean).join(" ");
+    return `<div class="${cls}">${parts.join('<span class="tech-meta-sep" aria-hidden="true">·</span>')}</div>`;
+  }
+
   /* ================= 3. SEZIONE VIDEO RENDER / ANIMAZIONI ================= */
-  function buildVideoRenderHTML(videos) {
+  function buildVideoRenderHTML(videos, postMetaVisibility = null) {
     if (!Array.isArray(videos) || !videos.length) return "";
     return `
       <section class="section-divider">
@@ -205,15 +245,20 @@
             const src = v.url || v.src || "";
             if (!src) return "";
             const title = v.titolo || `Video ${idx + 1}`;
+            const techHTML = buildTechMetaHTML(
+              Object.assign({}, v, { metaVisibility: v.metaVisibility || postMetaVisibility }),
+              "video-tech-meta"
+            );
             return `
               <figure class="video-render-card">
                 <div class="video-render-stage">
                   <video src="${esc(src)}" controls playsinline preload="metadata"${v.poster ? ` poster="${esc(v.poster)}"` : ""}></video>
                 </div>
-                ${(title || v.didascalia) ? `
+                ${(title || v.didascalia || techHTML) ? `
                   <figcaption class="video-render-meta">
                     <span class="video-render-title">${esc(title)}</span>
                     ${v.didascalia ? `<span class="video-render-cap">${esc(v.didascalia)}</span>` : ""}
+                    ${techHTML}
                   </figcaption>
                 ` : ""}
               </figure>
@@ -620,9 +665,48 @@
     return p;
   }
 
+  function getPdfPanBounds(z = pdfZoom) {
+    if (!pdfScrollEl || !pdfContentEl || z <= 1.02) {
+      return { minX: 0, maxX: 0, minY: 0, maxY: 0 };
+    }
+    const vw = pdfScrollEl.clientWidth || window.innerWidth;
+    const vh = pdfScrollEl.clientHeight || window.innerHeight;
+    const scrollTop = pdfScrollEl.scrollTop || 0;
+    const cw = pdfContentEl.offsetWidth || vw;
+    const ch = pdfContentEl.scrollHeight || vh;
+
+    const scaledW = cw * z;
+    const scaledH = ch * z;
+
+    let minX, maxX;
+    if (scaledW <= vw) {
+      const center = (vw - scaledW) / 2;
+      minX = center;
+      maxX = center;
+    } else {
+      minX = vw - scaledW;
+      maxX = 0;
+    }
+
+    const maxY = scrollTop;
+    const minY = scaledH <= vh ? scrollTop : (scrollTop + vh - scaledH);
+    return { minX, maxX, minY: Math.min(minY, maxY), maxY };
+  }
+
+  function clampPdfPan(z = pdfZoom) {
+    if (!pdfScrollEl || !pdfContentEl || z <= 1.02) {
+      pdfPanX = 0;
+      pdfPanY = 0;
+      return;
+    }
+    const b = getPdfPanBounds(z);
+    pdfPanX = Math.max(b.minX, Math.min(b.maxX, pdfPanX));
+    pdfPanY = Math.max(b.minY, Math.min(b.maxY, pdfPanY));
+  }
+
   function applyPdfTransform(animate) {
     if (!pdfContentEl) return;
-    pdfContentEl.style.transition = animate ? "transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)" : "none";
+    pdfContentEl.style.transition = animate ? "transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)" : "none";
     if (pdfZoom <= 1.02) {
       pdfZoom = 1;
       pdfPanX = 0;
@@ -630,24 +714,40 @@
       pdfContentEl.style.transform = "";
       if (pdfScrollEl) pdfScrollEl.classList.remove("is-zoomed");
     } else {
-      pdfContentEl.style.transform = `translate3d(${pdfPanX.toFixed(1)}px, ${pdfPanY.toFixed(1)}px, 0) scale(${pdfZoom.toFixed(3)})`;
+      pdfContentEl.style.transform = `translate3d(${pdfPanX.toFixed(1)}px, ${pdfPanY.toFixed(1)}px, 0) scale(${pdfZoom.toFixed(4)})`;
       if (pdfScrollEl) pdfScrollEl.classList.add("is-zoomed");
     }
     if (pdfZoomReadoutEl) pdfZoomReadoutEl.textContent = `${Math.round(pdfZoom * 100)}%`;
   }
 
-  function clampPdfPan() {
-    if (!pdfScrollEl || !pdfContentEl || pdfZoom <= 1.02) {
+  function zoomPdfAtPoint(targetZoom, clientX, clientY, animate = true) {
+    if (!pdfScrollEl || !pdfContentEl) return;
+    const rect = pdfScrollEl.getBoundingClientRect();
+    const vx = clientX - rect.left;
+    const vy = clientY - rect.top;
+    const scrollTop = pdfScrollEl.scrollTop || 0;
+    const z0 = pdfZoom;
+    const cx = (vx - pdfPanX) / z0;
+    const cy = (vy + scrollTop - pdfPanY) / z0;
+
+    const z1 = Math.max(1, Math.min(3.5, targetZoom));
+    if (z1 <= 1.02) {
+      // Ripristina 1x mantenendo centrata verticalmente la stessa zona di pagina
+      pdfZoom = 1;
       pdfPanX = 0;
       pdfPanY = 0;
+      applyPdfTransform(animate);
+      const maxScroll = Math.max(0, pdfScrollEl.scrollHeight - pdfScrollEl.clientHeight);
+      const targetScroll = Math.max(0, Math.min(maxScroll, cy - vy));
+      pdfScrollEl.scrollTop = targetScroll;
       return;
     }
-    const vw = pdfScrollEl.clientWidth || window.innerWidth;
-    const vh = pdfScrollEl.clientHeight || window.innerHeight;
-    const maxX = Math.max(0, (vw * (pdfZoom - 1)) / 2 + 24);
-    const maxY = Math.max(0, (pdfContentEl.scrollHeight * (pdfZoom - 1)) / 2 + vh * 0.35);
-    pdfPanX = Math.max(-maxX, Math.min(maxX, pdfPanX));
-    pdfPanY = Math.max(-maxY, Math.min(maxY, pdfPanY));
+
+    pdfZoom = z1;
+    pdfPanX = vx - cx * z1;
+    pdfPanY = vy + scrollTop - cy * z1;
+    clampPdfPan(z1);
+    applyPdfTransform(animate);
   }
 
   function closePdfReaderUI() {
@@ -713,22 +813,24 @@
     pdfZoomReadoutEl = pdfModalEl.querySelector("#pdf-fs-zval");
     pdfHintEl = pdfModalEl.querySelector("#pdf-fs-hint");
 
+    const zoomFromCenter = (nextZ) => {
+      if (!pdfScrollEl) return;
+      const r = pdfScrollEl.getBoundingClientRect();
+      zoomPdfAtPoint(nextZ, r.left + r.width / 2, r.top + r.height / 2, true);
+    };
+
     pdfModalEl.querySelector("#pdf-fs-close").addEventListener("click", requestClosePdfReader);
     pdfModalEl.querySelector("#pdf-fs-zin").addEventListener("click", () => {
-      pdfZoom = Math.min(3.0, Math.round((pdfZoom + 0.25) * 100) / 100);
-      clampPdfPan();
-      applyPdfTransform(true);
+      zoomFromCenter(Math.min(3.2, Math.round((pdfZoom + 0.3) * 100) / 100));
     });
     pdfModalEl.querySelector("#pdf-fs-zout").addEventListener("click", () => {
-      pdfZoom = Math.max(1, Math.round((pdfZoom - 0.25) * 100) / 100);
-      clampPdfPan();
-      applyPdfTransform(true);
+      zoomFromCenter(Math.max(1, Math.round((pdfZoom - 0.3) * 100) / 100));
     });
 
     let mode = "none";
     let startX = 0, startY = 0, startPanX = 0, startPanY = 0;
     let movedDist = 0;
-    let pinchDist0 = 1, pinchZoom0 = 1;
+    let pinchDist0 = 1, pinchZoom0 = 1, pinchAnchorCx = 0, pinchAnchorCy = 0;
     let lastTapTs = 0, lastTapX = 0, lastTapY = 0;
     let singleTapTimer = 0;
 
@@ -737,8 +839,14 @@
         clearTimeout(singleTapTimer);
         mode = "pinch";
         const a = e.touches[0], b = e.touches[1];
+        const rect = pdfScrollEl.getBoundingClientRect();
+        const midX = (a.clientX + b.clientX) / 2 - rect.left;
+        const midY = (a.clientY + b.clientY) / 2 - rect.top;
         pinchDist0 = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY) || 1;
         pinchZoom0 = pdfZoom;
+        const scrollTop = pdfScrollEl.scrollTop || 0;
+        pinchAnchorCx = (midX - pdfPanX) / pdfZoom;
+        pinchAnchorCy = (midY + scrollTop - pdfPanY) / pdfZoom;
         e.preventDefault();
         return;
       }
@@ -757,9 +865,21 @@
       if (mode === "pinch" && e.touches.length === 2) {
         e.preventDefault();
         const a = e.touches[0], b = e.touches[1];
+        const rect = pdfScrollEl.getBoundingClientRect();
+        const midX = (a.clientX + b.clientX) / 2 - rect.left;
+        const midY = (a.clientY + b.clientY) / 2 - rect.top;
         const dist = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY) || 1;
-        pdfZoom = Math.max(1, Math.min(3.4, pinchZoom0 * (dist / pinchDist0)));
-        clampPdfPan();
+        const nextZ = Math.max(1, Math.min(3.5, pinchZoom0 * (dist / pinchDist0)));
+        const scrollTop = pdfScrollEl.scrollTop || 0;
+        pdfZoom = nextZ;
+        if (nextZ <= 1.02) {
+          pdfPanX = 0;
+          pdfPanY = 0;
+        } else {
+          pdfPanX = midX - pinchAnchorCx * nextZ;
+          pdfPanY = midY + scrollTop - pinchAnchorCy * nextZ;
+          clampPdfPan(nextZ);
+        }
         applyPdfTransform(false);
         return;
       }
@@ -772,19 +892,30 @@
           e.preventDefault();
           pdfPanX = startPanX + dx;
           pdfPanY = startPanY + dy;
-          clampPdfPan();
+          clampPdfPan(pdfZoom);
           applyPdfTransform(false);
         }
       }
     }, { passive: false });
 
     pdfScrollEl.addEventListener("touchend", (e) => {
+      // Transizione fluida da 2 dita -> 1 dito senza scatto
+      if (e.touches.length === 1 && mode === "pinch") {
+        const rem = e.touches[0];
+        startX = rem.clientX;
+        startY = rem.clientY;
+        startPanX = pdfPanX;
+        startPanY = pdfPanY;
+        movedDist = 12; // evita falsi tap al rilascio del pinch
+        mode = pdfZoom > 1.03 ? "pan" : "none";
+        return;
+      }
       if (e.touches.length === 0) {
         const wasMode = mode;
         mode = "none";
         if (pdfZoom <= 1.05 && wasMode === "pinch") {
-          pdfZoom = 1;
-          applyPdfTransform(true);
+          const r = pdfScrollEl.getBoundingClientRect();
+          zoomPdfAtPoint(1, r.left + r.width / 2, r.top + r.height / 2, true);
           return;
         }
         if (movedDist < 10 && e.changedTouches.length === 1) {
@@ -792,21 +923,14 @@
           const now = Date.now();
           const dt = now - lastTapTs;
           const dTap = Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY);
-          if (dt > 40 && dt < 300 && dTap < 34) {
+          if (dt > 40 && dt < 310 && dTap < 36) {
             clearTimeout(singleTapTimer);
             lastTapTs = 0;
             if (pdfZoom > 1.05) {
-              pdfZoom = 1;
-              pdfPanX = 0;
-              pdfPanY = 0;
+              zoomPdfAtPoint(1, t.clientX, t.clientY, true);
             } else {
-              pdfZoom = 2.1;
-              const rect = pdfScrollEl.getBoundingClientRect();
-              pdfPanX = ((rect.left + rect.width / 2) - t.clientX) * 0.75;
-              pdfPanY = 0;
-              clampPdfPan();
+              zoomPdfAtPoint(2.2, t.clientX, t.clientY, true);
             }
-            applyPdfTransform(true);
             return;
           }
           lastTapTs = now;
@@ -817,10 +941,17 @@
             if (pdfModalEl && pdfModalEl.classList.contains("is-open")) {
               pdfModalEl.classList.toggle("is-hud-hidden");
             }
-          }, 260);
+          }, 270);
         }
       }
     }, { passive: true });
+
+    pdfScrollEl.addEventListener("dblclick", (e) => {
+      if ("ontouchstart" in window && window.innerWidth <= 820) return;
+      if (e.target && e.target.closest("button")) return;
+      if (pdfZoom > 1.05) zoomPdfAtPoint(1, e.clientX, e.clientY, true);
+      else zoomPdfAtPoint(2.1, e.clientX, e.clientY, true);
+    });
 
     pdfScrollEl.addEventListener("click", (e) => {
       if ("ontouchstart" in window && window.innerWidth <= 820) return;
@@ -832,16 +963,11 @@
       if (!pdfModalEl || !pdfModalEl.classList.contains("is-open")) return;
       if (e.key === "Escape") { e.preventDefault(); requestClosePdfReader(); }
       else if (e.key === "+" || e.key === "=") {
-        pdfZoom = Math.min(3.0, Math.round((pdfZoom + 0.25) * 100) / 100);
-        clampPdfPan();
-        applyPdfTransform(true);
+        zoomFromCenter(Math.min(3.2, Math.round((pdfZoom + 0.3) * 100) / 100));
       } else if (e.key === "-") {
-        pdfZoom = Math.max(1, Math.round((pdfZoom - 0.25) * 100) / 100);
-        clampPdfPan();
-        applyPdfTransform(true);
+        zoomFromCenter(Math.max(1, Math.round((pdfZoom - 0.3) * 100) / 100));
       } else if (e.key === "0") {
-        pdfZoom = 1;
-        applyPdfTransform(true);
+        zoomFromCenter(1);
       }
     });
 
@@ -1191,6 +1317,7 @@
       const nearTarget = Math.abs(idx - safeIdx) <= 3;
       const loadAttr = nearTarget ? `loading="eager" fetchpriority="high"` : `loading="lazy" decoding="async"`;
 
+      const techMetaHTML = buildTechMetaHTML(entry, "ig-tech-meta");
       return `
         <article class="ig-card" data-ig-idx="${idx}">
           <div class="ig-card-head">
@@ -1213,6 +1340,7 @@
               : `<img src="${esc(src)}" alt="${esc(entry.caption || place)}" ${loadAttr}>`}
           </div>
           ${entry.caption ? `<div class="ig-card-caption">${esc(entry.caption)}</div>` : ""}
+          ${techMetaHTML}
         </article>
       `;
     }).join("");
@@ -1439,6 +1567,7 @@
     buildCoverMediaHTML,
     buildGallerySectionHTML,
     bindGalleryControls,
+    buildTechMetaHTML,
     buildVideoRenderHTML,
     buildTavoleHTML,
     setActiveTavole,

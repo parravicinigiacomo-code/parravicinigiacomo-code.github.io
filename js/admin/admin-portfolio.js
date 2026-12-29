@@ -481,9 +481,13 @@
       notify(true);
     });
 
-    $("btn-pf-clear-all")?.addEventListener("click", () => {
+    $("btn-pf-clear-all")?.addEventListener("click", async () => {
       const pf = ensurePf();
-      if (!confirm("Svuotare tutte le pagine e il PDF del Portfolio? (Premi poi 'Pubblica Portfolio' per eliminare i file da Cloudflare R2.)")) return;
+      const ok = await getCore().confirmDialog(
+        "Svuotare tutte le pagine e il PDF del Portfolio? (Premi poi 'Pubblica Portfolio' per eliminare i file da Cloudflare R2.)",
+        { title: "Svuota Portfolio", confirmLabel: "Svuota tutto", danger: true }
+      );
+      if (!ok) return;
       revokePendingPdfPreview();
       pendingPdfUpload = null;
       pf.pdfUrl = "";

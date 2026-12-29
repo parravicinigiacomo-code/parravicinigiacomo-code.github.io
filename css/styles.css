@@ -741,11 +741,11 @@ svg:focus:not(:focus-visible) {
 }
 
 .ticket-head-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 6px;
 }
 
 .ticket-date {
@@ -753,141 +753,134 @@ svg:focus:not(:focus-visible) {
   font-size: 0.78rem;
   font-weight: 500;
   letter-spacing: 0.01em;
-}
-
-.ticket-score {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.67rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: #f5f5f2;
-  color: #141414;
-  border: 1px solid rgba(15, 15, 15, 0.14);
-  cursor: help;
   white-space: nowrap;
 }
-.ticket-score-val {
-  letter-spacing: -0.01em;
-}
-.ticket-score-val small {
-  font-size: 0.6rem;
-  opacity: 0.56;
-  font-weight: 500;
-}
-.score-ticks {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 1.5px;
-  height: 9px;
-}
-.score-tick {
-  width: 2px;
-  height: 7px;
-  border-radius: 1px;
-  background: rgba(15, 15, 15, 0.16);
-}
-.score-tick.is-major {
-  height: 9px;
-}
-.score-tick.is-on {
-  background: #0f0f0f;
-}
-.score-tick.is-half {
-  background: linear-gradient(to top, #0f0f0f 55%, rgba(15, 15, 15, 0.16) 55%);
+
+.ticket-score-sep {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.74rem;
+  color: rgba(15, 15, 15, 0.38);
+  user-select: none;
 }
 
-/* ---- Blocco Autovalutazione in pagina dettaglio (righello svizzero 0-10) ---- */
-.dash-row.is-score-row {
+.ticket-score-inline {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #0f0f0f;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: help;
+}
+.ticket-score-inline small {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: rgba(15, 15, 15, 0.48);
+  margin-left: 1px;
+}
+
+/* ---- Blocco Autovalutazione in pagina dettaglio (Linea di quota architettonica CAD) ---- */
+.dashboard .dash-row.is-score-row {
+  display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 10px;
+  gap: 12px;
 }
 .dash-score-head {
-  display: flex;
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 16px;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
 }
 .dash-score-readout {
   font-family: "IBM Plex Mono", monospace;
-  font-size: 1.05rem;
+  font-size: 0.94rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: #0f0f0f;
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 .dash-score-readout small {
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 500;
-  color: #777770;
-  margin-left: 2px;
+  color: #7c7c75;
+  margin-left: 3px;
 }
-.dash-ruler-wrap {
+.cad-quota {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 7px;
+  width: 100%;
+  padding-top: 4px;
 }
-.dash-ruler-track {
+.cad-quota-rail {
   position: relative;
-  height: 18px;
-  background: #f5f5f2;
-  border: 1px solid #dfdfd9;
-  border-radius: 6px;
-  overflow: visible;
+  height: 16px;
+  width: 100%;
+  display: flex;
+  align-items: center;
 }
-.dash-ruler-fill {
+.cad-quota-base {
   position: absolute;
   left: 0;
-  top: 0;
-  bottom: 0;
-  background: rgba(15, 15, 15, 0.12);
-  border-radius: 5px 0 0 5px;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: #c8c8c2;
+  transform: translateY(-50%);
 }
-.dash-ruler-ticks {
+.cad-quota-ticks {
   position: absolute;
   inset: 0;
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
-  padding: 0 2px;
+  align-items: center;
   pointer-events: none;
 }
-.dash-ruler-ticks span {
+.cad-quota-ticks span {
   width: 1px;
-  height: 5px;
-  background: rgba(15, 15, 15, 0.24);
+  height: 6px;
+  background: #c2c2bc;
 }
-.dash-ruler-ticks span.is-major {
-  height: 10px;
-  background: rgba(15, 15, 15, 0.5);
+.cad-quota-ticks span.is-major {
+  height: 12px;
+  background: #767670;
 }
-.dash-ruler-marker {
+.cad-quota-active {
   position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 3px;
-  transform: translateX(-50%);
+  left: 0;
+  top: 50%;
+  height: 2.5px;
   background: #0f0f0f;
+  transform: translateY(-50%);
   border-radius: 2px;
+}
+.cad-quota-dot {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #0f0f0f;
+  transform: translate(-50%, -50%);
   box-shadow: 0 0 0 2px #ffffff;
 }
-.dash-ruler-scale {
+.cad-quota-scale {
   display: flex;
   justify-content: space-between;
   font-family: "IBM Plex Mono", monospace;
-  font-size: 0.64rem;
+  font-size: 0.66rem;
   color: #7c7c75;
   font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 .dash-score-note {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--muted);
-  line-height: 1.38;
+  line-height: 1.4;
+  width: 100%;
 }
 
 /* ---- Pulsante & Pannello Filtro Autovalutazione (Popover Desktop / Bottom Sheet Mobile) ---- */
@@ -1292,6 +1285,7 @@ svg:focus:not(:focus-visible) {
   position: relative;
   z-index: 3;
   text-align: center;
+  width: 100%;
   margin: 26px auto 40px;
   max-width: 1080px;
   display: flex;
@@ -1306,7 +1300,7 @@ svg:focus:not(:focus-visible) {
   height: auto;
   padding: 22px 28px;
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(min-content, 2fr) minmax(0, 1fr);
   align-items: center;
   gap: 20px;
 }
@@ -1315,6 +1309,8 @@ svg:focus:not(:focus-visible) {
   position: relative;
   z-index: 3;
   grid-column: 2;
+  width: 100%;
+  min-width: 0;
   text-align: center;
 }
 
@@ -1326,6 +1322,9 @@ svg:focus:not(:focus-visible) {
   font-size: calc(clamp(1.15rem, 2.2vw, 1.65rem) * var(--title-scale, 1));
   line-height: 1.12;
   letter-spacing: -0.02em;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
   padding: 4px 0;
 }
 
@@ -1392,9 +1391,12 @@ svg:focus:not(:focus-visible) {
 
 /* ================= 16 STILI TIPOGRAFICI (LIBRERIA EDITORIALE / ARCHITETTURA) ================= */
 .band-title {
+  width: 100%;
   line-height: 1.1;
   letter-spacing: -0.03em;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
   padding: 0.14em 0.05em 0.08em;
   overflow: visible;
   transition: transform 0.2s ease;
@@ -1428,6 +1430,8 @@ svg:focus:not(:focus-visible) {
 }
 .title-lock-slot > .title-sizer {
   grid-area: 1 / 1;
+  display: block;
+  width: 100%;
   visibility: hidden !important;
   pointer-events: none !important;
   user-select: none !important;
@@ -1435,6 +1439,9 @@ svg:focus:not(:focus-visible) {
   transition: none !important;
   transform: none !important;
   margin: 0 !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+  hyphens: none !important;
 }
 .title-lock-slot > .title-live-layer {
   position: absolute;
@@ -1445,18 +1452,13 @@ svg:focus:not(:focus-visible) {
   overflow: visible;
   pointer-events: auto;
 }
-.band-compact .title-lock-slot > .title-live-layer {
-  justify-content: flex-start;
-}
-@media (max-width: 860px) {
-  .band-compact .title-lock-slot > .title-live-layer {
-    justify-content: center;
-  }
-}
 .title-lock-slot > .title-live-layer > .band-title,
 .title-lock-slot > .title-live-layer > .compact-title {
   width: 100%;
   margin: 0;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
 }
 
 .band-compact .compact-title.t-italic-light    { font-family: "DM Sans", sans-serif; font-weight: 300; font-style: italic; }

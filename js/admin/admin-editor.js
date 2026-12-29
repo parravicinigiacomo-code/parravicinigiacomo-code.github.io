@@ -421,11 +421,14 @@
     });
 
     // Link, Immagine, Divisore, Pulisci stile
-    document.getElementById("rte-link-btn").addEventListener("mousedown", (e) => {
+    document.getElementById("rte-link-btn").addEventListener("mousedown", async (e) => {
       e.preventDefault();
       closeAllMenus();
       saveSelection();
-      const url = prompt("Incolla l'URL del link (es. https://...):");
+      const url = await global.AdminCore.promptDialog("Incolla l'URL del link da inserire:", "", {
+        title: "Inserisci link",
+        placeholder: "https://..."
+      });
       if (url && url.trim()) {
         restoreSelection();
         document.execCommand("createLink", false, url.trim());
@@ -434,11 +437,14 @@
       }
     });
 
-    document.getElementById("rte-img-btn").addEventListener("mousedown", (e) => {
+    document.getElementById("rte-img-btn").addEventListener("mousedown", async (e) => {
       e.preventDefault();
       closeAllMenus();
       saveSelection();
-      const url = prompt("Incolla l'URL dell'immagine da inserire nel testo:");
+      const url = await global.AdminCore.promptDialog("Incolla l'URL dell'immagine da inserire nel testo:", "", {
+        title: "Inserisci immagine",
+        placeholder: "https://..."
+      });
       if (url && url.trim()) {
         restoreSelection();
         document.execCommand("insertHTML", false, `<p><img src="${global.AdminCore.esc(url.trim())}" alt=""></p><p><br></p>`);

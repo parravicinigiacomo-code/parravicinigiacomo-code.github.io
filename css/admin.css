@@ -3139,6 +3139,15 @@ details.adm-fold[open] .adm-fold-chev { transform: rotate(90deg); color: var(--i
   .geko-nav-split {
     flex-direction: column;
     align-items: stretch;
+    gap: 16px;
+  }
+  .geko-nav-group {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+  .geko-nav-lib-wrap {
+    flex: 0 0 auto;
+    width: 100%;
   }
   .geko-ctx-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3483,6 +3492,284 @@ details.adm-fold[open] .adm-fold-chev { transform: rotate(90deg); color: var(--i
   font-size: 0.78rem;
   line-height: 1.48;
   color: #242420;
+}
+
+/* ================= GIP-ARC CUSTOM COLOR PICKER (MONOCROMATICO / BOTTOM SHEET MOBILE) ================= */
+.gcp-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.gcp-trigger-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 15, 15, 0.28);
+  display: inline-block;
+  flex-shrink: 0;
+}
+.gcp-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  pointer-events: none;
+}
+.gcp-layer.is-open {
+  pointer-events: auto;
+}
+.gcp-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 15, 15, 0.42);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.gcp-layer.is-open .gcp-backdrop {
+  opacity: 1;
+}
+.gcp-panel {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 360px;
+  background: #ffffff;
+  color: #0f0f0f;
+  border: 1px solid rgba(15, 15, 15, 0.12);
+  border-radius: 18px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+  opacity: 0;
+  transform: translate3d(0, 12px, 0) scale(0.98);
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.gcp-layer.is-open .gcp-panel {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+.gcp-head {
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid #ecece6;
+  background: #ffffff;
+  touch-action: none;
+}
+.gcp-handle {
+  display: none;
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: #d5d5cf;
+  margin: 0 auto 10px;
+}
+.gcp-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.gcp-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0f0f0f;
+}
+.gcp-sub {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  color: #6b6b64;
+  margin-top: 2px;
+}
+.gcp-body {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 70dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.gcp-sv-box {
+  position: relative;
+  width: 100%;
+  height: 156px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(15, 15, 15, 0.12);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.gcp-sv-white {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, #ffffff, rgba(255, 255, 255, 0));
+}
+.gcp-sv-black {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, #000000, rgba(0, 0, 0, 0));
+}
+.gcp-sv-thumb {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 0 0 1.5px rgba(15, 15, 15, 0.6), 0 2px 6px rgba(0, 0, 0, 0.25);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.gcp-hue-wrap {
+  display: flex;
+  align-items: center;
+}
+.gcp-hue-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+  border: 1px solid rgba(15, 15, 15, 0.12);
+  outline: none;
+  cursor: pointer;
+}
+.gcp-hue-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #0f0f0f;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+}
+.gcp-hue-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #0f0f0f;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+}
+.gcp-hex-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gcp-preview-chip {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid rgba(15, 15, 15, 0.18);
+  flex-shrink: 0;
+}
+.gcp-swatch-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gcp-swatch-kicker {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b6b64;
+}
+.gcp-swatch-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.gcp-swatch-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(15, 15, 15, 0.18);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.gcp-swatch-btn:hover {
+  transform: scale(1.08);
+  border-color: #0f0f0f;
+}
+
+@media (max-width: 780px) {
+  .gcp-layer {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .gcp-panel {
+    max-width: 100%;
+    border-radius: 22px 22px 0 0;
+    border: none;
+    border-top: 1px solid rgba(15, 15, 15, 0.08);
+    padding-bottom: env(safe-area-inset-bottom, 12px);
+    transform: translate3d(0, 100%, 0);
+    opacity: 1;
+  }
+  .gcp-layer.is-open .gcp-panel {
+    transform: translate3d(0, 0, 0);
+  }
+  .gcp-handle {
+    display: block;
+  }
+}
+
+/* ================= METADATI EXIF & GPS MEDIA BOX ================= */
+.media-meta-box {
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: #fafaf8;
+  border: 1px solid #e6e6e0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.media-meta-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+}
+.media-meta-summary {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.69rem;
+  color: #555550;
+}
+.media-meta-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.photo-badge-gps.is-muted {
+  background: rgba(15, 15, 15, 0.55);
+  opacity: 0.8;
+}
+.photo-badge-meta {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(15, 15, 15, 0.74);
+  color: #ffffff;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 

@@ -853,9 +853,17 @@
         </div>
       `;
       document.body.appendChild(wrap);
+      if (global.GiparcSheet) global.GiparcSheet.lockBody();
 
-      const finish = (ok) => {
+      let closed = false;
+      const finish = (ok, fromPop = false) => {
+        if (closed) return;
+        closed = true;
         wrap.remove();
+        if (global.GiparcSheet) {
+          global.GiparcSheet.unlockBody();
+          global.GiparcSheet.popOverlay("heavy-upload-modal", fromPop);
+        }
         resolve(ok);
       };
       wrap.querySelector("#hu-cancel").addEventListener("click", () => finish(false));
@@ -863,6 +871,9 @@
       wrap.addEventListener("click", (e) => {
         if (e.target === wrap) finish(false);
       });
+      if (global.GiparcSheet) {
+        global.GiparcSheet.pushOverlay("heavy-upload-modal", (fromPop) => finish(false, fromPop));
+      }
     });
   }
 
@@ -1367,8 +1378,22 @@
           entry.lat = Number(g.lat.toFixed(5));
           entry.lng = Number(g.lng.toFixed(5));
         }
+        if (g.hideGps) entry.hideGps = true;
+        if (g.meta && typeof g.meta === "object") {
+          const cleanMeta = {};
+          ["dateTime", "camera", "lens", "focal", "aperture", "shutter", "iso"].forEach(k => {
+            const v = String(g.meta[k] || "").trim();
+            if (v) cleanMeta[k] = v;
+          });
+          if (Object.keys(cleanMeta).length) entry.meta = cleanMeta;
+        }
         return entry;
       }) : [],
+      metaVisibility: {
+        gps: $("p-meta-gps") ? Boolean($("p-meta-gps").checked) : true,
+        dateTime: $("p-meta-datetime") ? Boolean($("p-meta-datetime").checked) : true,
+        camera: $("p-meta-camera") ? Boolean($("p-meta-camera").checked) : true
+      },
       downloads: hasMod("downloads") ? state.downloads.map(d => ({
         titolo: d.titolo,
         formato: (d.formato || inferDownloadFormat(d)).toUpperCase(),
@@ -1384,11 +1409,27 @@
       post.copertinaTipo = "video";
     }
     if (hasMod("videos") && Array.isArray(state.videos) && state.videos.length) {
-      post.videos = state.videos.map(v => ({
-        url: v.url,
-        titolo: v.titolo || "",
-        didascalia: v.didascalia || ""
-      }));
+      post.videos = state.videos.map(v => {
+        const out = {
+          url: v.url,
+          titolo: v.titolo || "",
+          didascalia: v.didascalia || ""
+        };
+        if (Number.isFinite(v.lat) && Number.isFinite(v.lng)) {
+          out.lat = Number(v.lat.toFixed(5));
+          out.lng = Number(v.lng.toFixed(5));
+        }
+        if (v.hideGps) out.hideGps = true;
+        if (v.meta && typeof v.meta === "object") {
+          const cleanMeta = {};
+          ["dateTime", "camera", "lens"].forEach(k => {
+            const val = String(v.meta[k] || "").trim();
+            if (val) cleanMeta[k] = val;
+          });
+          if (Object.keys(cleanMeta).length) out.meta = cleanMeta;
+        }
+        return out;
+      });
     }
     if (hasMod("tavole") && Array.isArray(state.tavole) && state.tavole.length) {
       post.tavole = state.tavole.map(t => ({
@@ -1611,6 +1652,657 @@
     }));
   }
 
+  /* ================= MODALI CUSTOM MONOCROMATICI (ZERO ALERT/CONFIRM/PROMPT NATIVI) ================= */
+  function confirmDialog(message, opts = {}) {
+    const title = opts.title || "Conferma azione";
+    const kicker = opts.kicker || "GIP-ARC Studio";
+    const confirmLabel = opts.confirmLabel || "Conferma";
+    const cancelLabel = opts.cancelLabel || "Annulla";
+    const danger = Boolean(opts.danger);
+
+    return new Promise((resolve) => {
+      const id = `dlg-confirm-${Date.now().toString(36)}`;
+      const wrap = document.createElement("div");
+      wrap.className = "adm-modal-backdrop is-open";
+      wrap.id = id;
+      wrap.innerHTML = `
+        <div class="adm-modal-box" role="dialog" aria-modal="true" aria-labelledby="${id}-title">
+          <div class="adm-modal-kicker">${esc(kicker)}</div>
+          <h3 id="${id}-title" style="margin:4px 0 8px;font-size:1.02rem;">${esc(title)}</h3>
+          <div style="font-size:0.84rem;color:#3d3d39;line-height:1.5;white-space:pre-line;">${esc(message)}</div>
+          <div class="adm-modal-actions">
+            <button type="button" class="adm-btn" data-dlg-cancel>${esc(cancelLabel)}</button>
+            <button type="button" class="adm-btn ${danger ? "is-danger" : "is-primary"}" data-dlg-ok>${esc(confirmLabel)}</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(wrap);
+      if (global.GiparcSheet) global.GiparcSheet.lockBody();
+
+      let closed = false;
+      const finish = (ok, fromPop = false) => {
+        if (closed) return;
+        closed = true;
+        document.removeEventListener("keydown", onKey);
+        wrap.remove();
+        if (global.GiparcSheet) {
+          global.GiparcSheet.unlockBody();
+          global.GiparcSheet.popOverlay(id, fromPop);
+        }
+        resolve(Boolean(ok));
+      };
+      const onKey = (e) => {
+        if (e.key === "Escape") { e.preventDefault(); finish(false); }
+        else if (e.key === "Enter") { e.preventDefault(); finish(true); }
+      };
+      document.addEventListener("keydown", onKey);
+      wrap.addEventListener("click", (e) => { if (e.target === wrap) finish(false); });
+      wrap.querySelector("[data-dlg-cancel]")?.addEventListener("click", () => finish(false));
+      wrap.querySelector("[data-dlg-ok]")?.addEventListener("click", () => finish(true));
+      if (global.GiparcSheet) {
+        global.GiparcSheet.pushOverlay(id, (fromPop) => finish(false, fromPop));
+      }
+      setTimeout(() => wrap.querySelector("[data-dlg-ok]")?.focus(), 30);
+    });
+  }
+
+  function promptDialog(message, defaultVal = "", opts = {}) {
+    const title = opts.title || "Inserisci testo";
+    const kicker = opts.kicker || "GIP-ARC Studio";
+    const confirmLabel = opts.confirmLabel || "Conferma";
+    const cancelLabel = opts.cancelLabel || "Annulla";
+    const placeholder = opts.placeholder || "";
+    const multiline = Boolean(opts.multiline);
+    const readOnly = Boolean(opts.readOnly);
+
+    return new Promise((resolve) => {
+      const id = `dlg-prompt-${Date.now().toString(36)}`;
+      const wrap = document.createElement("div");
+      wrap.className = "adm-modal-backdrop is-open";
+      wrap.id = id;
+      const fieldHtml = multiline
+        ? `<textarea class="adm-textarea is-mono" data-dlg-input rows="6" placeholder="${esc(placeholder)}" ${readOnly ? "readonly" : ""} style="margin-top:10px;font-size:0.76rem;">${esc(defaultVal)}</textarea>`
+        : `<input type="text" class="adm-input" data-dlg-input value="${esc(defaultVal)}" placeholder="${esc(placeholder)}" ${readOnly ? "readonly" : ""} autocomplete="off" style="margin-top:10px;">`;
+      wrap.innerHTML = `
+        <div class="adm-modal-box" role="dialog" aria-modal="true" aria-labelledby="${id}-title">
+          <div class="adm-modal-kicker">${esc(kicker)}</div>
+          <h3 id="${id}-title" style="margin:4px 0 6px;font-size:1.02rem;">${esc(title)}</h3>
+          <div style="font-size:0.82rem;color:#4a4a45;line-height:1.45;">${esc(message)}</div>
+          ${fieldHtml}
+          <div class="adm-modal-actions">
+            <button type="button" class="adm-btn" data-dlg-cancel>${esc(cancelLabel)}</button>
+            <button type="button" class="adm-btn is-primary" data-dlg-ok>${esc(confirmLabel)}</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(wrap);
+      if (global.GiparcSheet) global.GiparcSheet.lockBody();
+
+      const inp = wrap.querySelector("[data-dlg-input]");
+      let closed = false;
+      const finish = (val, fromPop = false) => {
+        if (closed) return;
+        closed = true;
+        document.removeEventListener("keydown", onKey);
+        wrap.remove();
+        if (global.GiparcSheet) {
+          global.GiparcSheet.unlockBody();
+          global.GiparcSheet.popOverlay(id, fromPop);
+        }
+        resolve(val);
+      };
+      const onKey = (e) => {
+        if (e.key === "Escape") { e.preventDefault(); finish(null); }
+        else if (e.key === "Enter" && !multiline) { e.preventDefault(); finish(inp ? inp.value : ""); }
+      };
+      document.addEventListener("keydown", onKey);
+      wrap.addEventListener("click", (e) => { if (e.target === wrap) finish(null); });
+      wrap.querySelector("[data-dlg-cancel]")?.addEventListener("click", () => finish(null));
+      wrap.querySelector("[data-dlg-ok]")?.addEventListener("click", () => finish(inp ? inp.value : ""));
+      if (global.GiparcSheet) {
+        global.GiparcSheet.pushOverlay(id, (fromPop) => finish(null, fromPop));
+      }
+      setTimeout(() => {
+        if (inp) {
+          inp.focus();
+          if (inp.select) inp.select();
+        }
+      }, 30);
+    });
+  }
+
+  /* ================= COLOR PICKER CUSTOM GIP-ARC (ZERO INPUT TYPE=COLOR NATIVO) ================= */
+  const RECENT_COLORS_KEY = "giparc_recent_colors";
+
+  function loadRecentColors() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(RECENT_COLORS_KEY) || "[]");
+      if (Array.isArray(parsed)) {
+        return parsed.filter(c => /^#[0-9a-fA-F]{6}$/.test(c)).slice(0, 6);
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  function saveRecentColor(hex) {
+    const clean = String(hex || "").trim().toLowerCase();
+    if (!/^#[0-9a-f]{6}$/.test(clean)) return;
+    const prev = loadRecentColors().filter(c => c.toLowerCase() !== clean);
+    prev.unshift(clean);
+    try {
+      localStorage.setItem(RECENT_COLORS_KEY, JSON.stringify(prev.slice(0, 6)));
+    } catch (_) {}
+  }
+
+  function rgbToHsv(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const d = max - min;
+    let h = 0;
+    const s = max === 0 ? 0 : d / max;
+    const v = max;
+    if (d !== 0) {
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+      else if (max === g) h = ((b - r) / d + 2) * 60;
+      else h = ((r - g) / d + 4) * 60;
+    }
+    return { h, s, v };
+  }
+
+  function hsvToHex(h, s, v) {
+    const hn = ((h % 360) + 360) % 360;
+    const c = v * s;
+    const x = c * (1 - Math.abs(((hn / 60) % 2) - 1));
+    const m = v - c;
+    let r = 0, g = 0, b = 0;
+    if (hn < 60) { r = c; g = x; }
+    else if (hn < 120) { r = x; g = c; }
+    else if (hn < 180) { g = c; b = x; }
+    else if (hn < 240) { g = x; b = c; }
+    else if (hn < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    return rgbToHex((r + m) * 255, (g + m) * 255, (b + m) * 255);
+  }
+
+  function openColorPicker(opts = {}) {
+    const initialHex = /^#[0-9a-fA-F]{6}$/.test(String(opts.value || "").trim())
+      ? String(opts.value).trim().toLowerCase()
+      : "#0f0f0f";
+    const bgHex = opts.bgHex || "#ececec";
+    const onChange = typeof opts.onChange === "function" ? opts.onChange : () => {};
+    const onClose = typeof opts.onClose === "function" ? opts.onClose : () => {};
+
+    const existing = document.getElementById("giparc-color-picker-layer");
+    if (existing) existing.remove();
+
+    const rgb0 = hexToRgb(initialHex);
+    let hsv = rgbToHsv(rgb0.r, rgb0.g, rgb0.b);
+    let currentHex = initialHex;
+
+    const quickPalette = ["#0f0f0f", "#ffffff", "#4a4a45", "#ececec", "#c7413d", "#3459d6", "#d86419", "#0f7883", "#f0e54a", "#a7df75"];
+    const recentColors = loadRecentColors();
+
+    const layer = document.createElement("div");
+    layer.id = "giparc-color-picker-layer";
+    layer.className = "gcp-layer";
+    layer.innerHTML = `
+      <div class="gcp-backdrop"></div>
+      <div class="gcp-panel" role="dialog" aria-modal="true" aria-label="Selettore colore personalizzato">
+        <div class="gcp-head">
+          <div class="gcp-handle" aria-hidden="true"></div>
+          <div class="gcp-head-row">
+            <div>
+              <div class="gcp-title">Colore testo personalizzato</div>
+              <div class="gcp-sub" id="gcp-contrast-label">Contrasto su sfondo: --</div>
+            </div>
+            <button type="button" class="adm-btn is-sm is-primary" id="gcp-done-btn">Applica</button>
+          </div>
+        </div>
+        <div class="gcp-body">
+          <div class="gcp-sv-box" id="gcp-sv-box" data-no-sheet-drag>
+            <div class="gcp-sv-white"></div>
+            <div class="gcp-sv-black"></div>
+            <div class="gcp-sv-thumb" id="gcp-sv-thumb"></div>
+          </div>
+
+          <div class="gcp-hue-wrap" data-no-sheet-drag>
+            <input type="range" class="gcp-hue-range" id="gcp-hue-range" min="0" max="360" step="1" value="${Math.round(hsv.h)}" aria-label="Tonalità colore">
+          </div>
+
+          <div class="gcp-hex-row">
+            <span class="gcp-preview-chip" id="gcp-preview-chip" style="background:${esc(currentHex)};"></span>
+            <input type="text" class="adm-input is-mono" id="gcp-hex-input" value="${esc(currentHex.toUpperCase())}" maxlength="7" autocomplete="off" aria-label="Codice colore HEX" style="flex:1;">
+            <button type="button" class="adm-btn is-sm" id="gcp-cancel-btn">Annulla</button>
+          </div>
+
+          ${recentColors.length ? `
+            <div class="gcp-swatch-sec">
+              <span class="gcp-swatch-kicker">Recenti (ultimi 6)</span>
+              <div class="gcp-swatch-row">
+                ${recentColors.map(hex => `<button type="button" class="gcp-swatch-btn" data-gcp-swatch="${esc(hex)}" style="background:${esc(hex)};" title="${esc(hex.toUpperCase())}"></button>`).join("")}
+              </div>
+            </div>
+          ` : ""}
+
+          <div class="gcp-swatch-sec">
+            <span class="gcp-swatch-kicker">Palette sito</span>
+            <div class="gcp-swatch-row">
+              ${quickPalette.map(hex => `<button type="button" class="gcp-swatch-btn" data-gcp-swatch="${esc(hex)}" style="background:${esc(hex)};" title="${esc(hex.toUpperCase())}"></button>`).join("")}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(layer);
+
+    const backdrop = layer.querySelector(".gcp-backdrop");
+    const panel = layer.querySelector(".gcp-panel");
+    const svBox = layer.querySelector("#gcp-sv-box");
+    const svThumb = layer.querySelector("#gcp-sv-thumb");
+    const hueRange = layer.querySelector("#gcp-hue-range");
+    const hexInput = layer.querySelector("#gcp-hex-input");
+    const previewChip = layer.querySelector("#gcp-preview-chip");
+    const contrastLabel = layer.querySelector("#gcp-contrast-label");
+
+    const syncUI = (emit = true) => {
+      currentHex = hsvToHex(hsv.h, hsv.s, hsv.v);
+      svBox.style.backgroundColor = hsvToHex(hsv.h, 1, 1);
+      svThumb.style.left = `${(hsv.s * 100).toFixed(1)}%`;
+      svThumb.style.top = `${((1 - hsv.v) * 100).toFixed(1)}%`;
+      hueRange.value = String(Math.round(hsv.h));
+      if (document.activeElement !== hexInput) hexInput.value = currentHex.toUpperCase();
+      previewChip.style.background = currentHex;
+      const ratio = getContrastRatio(bgHex, currentHex);
+      const level = ratio >= 7 ? "AAA Ottimo" : (ratio >= 4.5 ? "AA Buono" : "Contrasto basso");
+      contrastLabel.textContent = `Contrasto ${ratio.toFixed(1)}:1 · ${level}`;
+      if (emit) onChange(currentHex);
+    };
+
+    const pickSV = (clientX, clientY) => {
+      const r = svBox.getBoundingClientRect();
+      hsv.s = Math.max(0, Math.min(1, (clientX - r.left) / Math.max(1, r.width)));
+      hsv.v = Math.max(0, Math.min(1, 1 - (clientY - r.top) / Math.max(1, r.height)));
+      syncUI(true);
+    };
+
+    let svDragging = false;
+    svBox.addEventListener("pointerdown", (e) => {
+      svDragging = true;
+      if (svBox.setPointerCapture) try { svBox.setPointerCapture(e.pointerId); } catch (_) {}
+      pickSV(e.clientX, e.clientY);
+    });
+    svBox.addEventListener("pointermove", (e) => {
+      if (!svDragging) return;
+      pickSV(e.clientX, e.clientY);
+    });
+    const endSv = () => { svDragging = false; };
+    svBox.addEventListener("pointerup", endSv);
+    svBox.addEventListener("pointercancel", endSv);
+
+    hueRange.addEventListener("input", () => {
+      hsv.h = Number(hueRange.value) || 0;
+      syncUI(true);
+    });
+
+    hexInput.addEventListener("input", () => {
+      let v = hexInput.value.trim();
+      if (v && !v.startsWith("#")) v = `#${v}`;
+      if (/^#[0-9a-fA-F]{6}$/.test(v)) {
+        const rgb = hexToRgb(v);
+        hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
+        syncUI(true);
+      }
+    });
+
+    layer.querySelectorAll("[data-gcp-swatch]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const hex = btn.getAttribute("data-gcp-swatch");
+        const rgb = hexToRgb(hex);
+        hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
+        syncUI(true);
+      });
+    });
+
+    let closed = false;
+    const closePicker = (save = true, fromPop = false) => {
+      if (closed) return;
+      closed = true;
+      document.removeEventListener("keydown", onKey);
+      if (save) {
+        saveRecentColor(currentHex);
+      } else {
+        onChange(initialHex);
+      }
+      layer.classList.remove("is-open");
+      if (global.GiparcSheet) {
+        global.GiparcSheet.unlockBody();
+        global.GiparcSheet.popOverlay("color-picker", fromPop);
+      }
+      setTimeout(() => layer.remove(), 220);
+      onClose(save ? currentHex : initialHex);
+    };
+
+    const onKey = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); closePicker(false); }
+      else if (e.key === "Enter") { e.preventDefault(); closePicker(true); }
+    };
+    document.addEventListener("keydown", onKey);
+    backdrop.addEventListener("click", () => closePicker(true));
+    layer.querySelector("#gcp-done-btn")?.addEventListener("click", () => closePicker(true));
+    layer.querySelector("#gcp-cancel-btn")?.addEventListener("click", () => closePicker(false));
+
+    if (global.GiparcSheet) {
+      global.GiparcSheet.lockBody();
+      global.GiparcSheet.attachDrag({
+        panel,
+        backdrop,
+        scrollEl: () => layer.querySelector(".gcp-body"),
+        headerSelector: ".gcp-head",
+        isMobileFn: () => global.innerWidth <= 780,
+        onClose: () => closePicker(true, false)
+      });
+      global.GiparcSheet.pushOverlay("color-picker", (fromPop) => closePicker(true, fromPop));
+    }
+
+    syncUI(false);
+    requestAnimationFrame(() => layer.classList.add("is-open"));
+  }
+
+  /* ================= ADMIN HISTORY API (GESTIONE COMPLETA GESTO INDIETRO NATIVO) ================= */
+  const AdminHistory = (() => {
+    const overlays = []; // Priorità 1: { id, closeFn }
+    const subViews = []; // Priorità 2: { id, exitFn }
+    const tabStack = []; // Priorità 3: ["dashboard", "posts", ...]
+    let initialized = false;
+    let internalNavigating = false;
+    let allowRootExitUntil = 0;
+    let switchTabFn = null;
+    let hasDirtyFn = null;
+
+    function pushSentinel() {
+      try {
+        history.pushState({ giparcAdmin: true, t: Date.now() }, "", location.href);
+      } catch (_) {}
+    }
+
+    function init(opts = {}) {
+      if (initialized) return;
+      initialized = true;
+      switchTabFn = opts.switchTab || null;
+      hasDirtyFn = opts.hasDirty || (() => false);
+      const startTab = opts.initialTab || "dashboard";
+      tabStack.length = 0;
+      tabStack.push(startTab);
+
+      try {
+        history.replaceState({ giparcAdminRoot: true }, "", location.href);
+        pushSentinel();
+      } catch (_) {}
+
+      global.addEventListener("popstate", async () => {
+        if (internalNavigating) {
+          internalNavigating = false;
+          return;
+        }
+
+        // Priorità 1: chiudi l'overlay più in alto
+        if (overlays.length > 0) {
+          const top = overlays.pop();
+          pushSentinel();
+          try { top.closeFn(true); } catch (_) {}
+          return;
+        }
+
+        // Priorità 2: esci dalla sottovista attiva (es. Anteprima Live, Edit post da lista, Libreria SVG)
+        if (subViews.length > 0) {
+          const sub = subViews.pop();
+          pushSentinel();
+          try { sub.exitFn(true); } catch (_) {}
+          return;
+        }
+
+        // Priorità 3: torna alla tab Admin visitata in precedenza
+        if (tabStack.length > 1) {
+          tabStack.pop();
+          const prevTab = tabStack[tabStack.length - 1];
+          pushSentinel();
+          if (typeof switchTabFn === "function") {
+            switchTabFn(prevTab, { fromHistory: true });
+          }
+          return;
+        }
+
+        // Radice Admin raggiunta: proteggi da uscite accidentali
+        const dirty = typeof hasDirtyFn === "function" && hasDirtyFn();
+        if (dirty) {
+          pushSentinel();
+          const ok = await confirmDialog(
+            "Hai modifiche non salvate nello Studio Admin. Vuoi davvero uscire e tornare indietro?",
+            { title: "Modifiche non salvate", confirmLabel: "Esci comunque", cancelLabel: "Resta in Admin", danger: true }
+          );
+          if (ok) {
+            internalNavigating = true;
+            history.go(-2);
+          }
+          return;
+        }
+
+        const now = Date.now();
+        if (now <= allowRootExitUntil) {
+          // Secondo gesto indietro intenzionale entro 2.2s -> lascia uscire davvero
+          return;
+        }
+        allowRootExitUntil = now + 2200;
+        pushSentinel();
+        showToast("Ripeti indietro per uscire dallo Studio Admin");
+      });
+    }
+
+    function pushOverlay(id, closeFn) {
+      if (!initialized) return;
+      const idx = overlays.findIndex(x => x.id === id);
+      if (idx >= 0) overlays.splice(idx, 1);
+      overlays.push({ id, closeFn });
+    }
+
+    function popOverlay(id) {
+      const idx = overlays.findIndex(x => x.id === id);
+      if (idx >= 0) overlays.splice(idx, 1);
+    }
+
+    function pushSubView(id, exitFn) {
+      if (!initialized) return;
+      const idx = subViews.findIndex(x => x.id === id);
+      if (idx >= 0) subViews.splice(idx, 1);
+      subViews.push({ id, exitFn });
+    }
+
+    function popSubView(id) {
+      const idx = subViews.findIndex(x => x.id === id);
+      if (idx >= 0) subViews.splice(idx, 1);
+    }
+
+    function recordTab(tabId) {
+      if (!initialized || !tabId) return;
+      if (tabStack[tabStack.length - 1] !== tabId) {
+        tabStack.push(tabId);
+        if (tabStack.length > 20) tabStack.shift();
+      }
+    }
+
+    return {
+      get active() { return initialized; },
+      init,
+      pushOverlay,
+      popOverlay,
+      pushSubView,
+      popSubView,
+      recordTab
+    };
+  })();
+
+  /* ================= HELPER EXIF, GOOGLE MAPS URL & MEDIANA SPAZIALE ================= */
+  function parseGoogleMapsCoords(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return null;
+
+    const validPair = (a, b) => {
+      const lat = Number(a), lng = Number(b);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+      if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+      return { lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)) };
+    };
+
+    // Pattern Google Maps: !3dLAT!4dLNG (pin preciso)
+    const d34 = s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+    if (d34) {
+      const p = validPair(d34[1], d34[2]);
+      if (p) return p;
+    }
+    // Pattern @LAT,LNG
+    const atM = s.match(/@(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+    if (atM) {
+      const p = validPair(atM[1], atM[2]);
+      if (p) return p;
+    }
+    // Pattern query= / q= / ll= / destination=
+    const qM = s.match(/[?&](?:q|query|ll|destination|center)=(-?\d+\.\d+)(?:%2C|,)\s*(-?\d+\.\d+)/i);
+    if (qM) {
+      const p = validPair(qM[1], qM[2]);
+      if (p) return p;
+    }
+    // Coppia numerica semplice (es. "45.8124, 9.0852")
+    const plain = s.match(/(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)/);
+    if (plain) {
+      const p = validPair(plain[1], plain[2]);
+      if (p) return p;
+    }
+    return null;
+  }
+
+  function haversineKm(a, b) {
+    const R = 6371;
+    const toRad = d => (d * Math.PI) / 180;
+    const dLat = toRad(b.lat - a.lat);
+    const dLng = toRad(b.lng - a.lng);
+    const x = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+  }
+
+  function medianNum(arr) {
+    const sorted = arr.slice().sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  }
+
+  function computeMedianCoords(points) {
+    const valid = (Array.isArray(points) ? points : [])
+      .filter(p => p && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng)))
+      .map(p => ({ lat: Number(p.lat), lng: Number(p.lng) }));
+    if (!valid.length) return null;
+    if (valid.length <= 2) {
+      const lat = valid.reduce((s, p) => s + p.lat, 0) / valid.length;
+      const lng = valid.reduce((s, p) => s + p.lng, 0) / valid.length;
+      return { lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)), used: valid.length, filteredOut: 0 };
+    }
+
+    const roughCenter = {
+      lat: medianNum(valid.map(p => p.lat)),
+      lng: medianNum(valid.map(p => p.lng))
+    };
+    const dists = valid.map(p => haversineKm(p, roughCenter));
+    const medDist = medianNum(dists);
+    const maxAllowedKm = Math.max(15, medDist * 3.5);
+    const inliers = valid.filter((p, i) => dists[i] <= maxAllowedKm);
+    const pool = inliers.length ? inliers : valid;
+
+    return {
+      lat: Number(medianNum(pool.map(p => p.lat)).toFixed(5)),
+      lng: Number(medianNum(pool.map(p => p.lng)).toFixed(5)),
+      used: pool.length,
+      filteredOut: valid.length - pool.length
+    };
+  }
+
+  function formatExifDate(dt) {
+    if (!dt) return "";
+    const d = dt instanceof Date ? dt : new Date(dt);
+    if (Number.isNaN(d.getTime())) return String(dt).slice(0, 16);
+    const pad = n => String(n).padStart(2, "0");
+    return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function formatExposure(exp) {
+    const v = Number(exp);
+    if (!Number.isFinite(v) || v <= 0) return "";
+    if (v >= 1) return `${Number(v.toFixed(1))}s`;
+    const denom = Math.round(1 / v);
+    return denom > 1 ? `1/${denom}s` : `${v.toFixed(2)}s`;
+  }
+
+  async function extractExifMetaFromFile(file) {
+    const res = { lat: null, lng: null, meta: {} };
+    if (!file || !global.exifr) return res;
+    try {
+      const parsed = global.exifr.parse
+        ? await global.exifr.parse(file, {
+            gps: true,
+            exif: true,
+            tiff: true,
+            pick: [
+              "latitude", "longitude", "GPSLatitude", "GPSLongitude", "GPSLatitudeRef", "GPSLongitudeRef",
+              "DateTimeOriginal", "CreateDate", "Make", "Model", "LensModel", "LensMake",
+              "FocalLength", "FocalLengthIn35mmFormat", "FNumber", "ExposureTime", "ISO"
+            ]
+          })
+        : null;
+
+      if (parsed && Number.isFinite(parsed.latitude) && Number.isFinite(parsed.longitude)) {
+        res.lat = Number(parsed.latitude.toFixed(5));
+        res.lng = Number(parsed.longitude.toFixed(5));
+      } else if (global.exifr.gps) {
+        const g = await global.exifr.gps(file);
+        if (g && Number.isFinite(g.latitude) && Number.isFinite(g.longitude)) {
+          res.lat = Number(g.latitude.toFixed(5));
+          res.lng = Number(g.longitude.toFixed(5));
+        }
+      }
+
+      if (parsed) {
+        const dt = formatExifDate(parsed.DateTimeOriginal || parsed.CreateDate);
+        if (dt) res.meta.dateTime = dt;
+
+        const make = String(parsed.Make || "").trim();
+        const model = String(parsed.Model || "").trim();
+        if (model) {
+          res.meta.camera = (make && !model.toLowerCase().startsWith(make.toLowerCase()))
+            ? `${make} ${model}`
+            : model;
+        } else if (make) {
+          res.meta.camera = make;
+        }
+
+        const lens = String(parsed.LensModel || "").trim();
+        if (lens) res.meta.lens = lens;
+
+        const fl = Number(parsed.FocalLengthIn35mmFormat || parsed.FocalLength);
+        if (Number.isFinite(fl) && fl > 0) res.meta.focal = `${Math.round(fl)}mm`;
+
+        const fn = Number(parsed.FNumber);
+        if (Number.isFinite(fn) && fn > 0) res.meta.aperture = `f/${Number(fn.toFixed(1))}`;
+
+        const sh = formatExposure(parsed.ExposureTime);
+        if (sh) res.meta.shutter = sh;
+
+        const iso = Number(parsed.ISO);
+        if (Number.isFinite(iso) && iso > 0) res.meta.iso = `ISO ${Math.round(iso)}`;
+      }
+    } catch (_) {}
+    return res;
+  }
+
+  global.AdminHistory = AdminHistory;
+
   global.AdminCore = {
     DATA_PATHS,
     KANAL_COLORS,
@@ -1644,6 +2336,12 @@
     getPortfolioConfig,
     getCantiereConfig,
     showToast,
+    confirmDialog,
+    promptDialog,
+    openColorPicker,
+    parseGoogleMapsCoords,
+    computeMedianCoords,
+    extractExifMetaFromFile,
     DEFAULT_R2_API,
     SITE_PUBLIC_URL,
     loadCloudConfig,

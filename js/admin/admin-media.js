@@ -242,7 +242,9 @@
       return;
     }
 
-    wrap.innerHTML = list.map((v, idx) => `
+    wrap.innerHTML = list.map((v, idx) => {
+      const hasGps = Number.isFinite(Number(v.lat)) && Number.isFinite(Number(v.lng));
+      return `
       <div class="adm-media-row">
         <div class="adm-media-thumb">
           <video src="${esc(v.url)}" muted playsinline preload="metadata"></video>
@@ -250,15 +252,29 @@
         <div class="adm-media-fields">
           <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.78rem;" data-vid-title="${idx}" value="${esc(v.titolo || "")}" placeholder="Titolo video render (es. Animazione struttura)">
           <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.74rem;" data-vid-cap="${idx}" value="${esc(v.didascalia || "")}" placeholder="Didascalia opzionale...">
-          <div class="adm-card-sub" style="word-break:break-all;">${v.needsUpload ? `Pronto per Cloudflare R2: ${esc(v.filename)}` : esc(v.url)}</div>
+          <div class="adm-card-sub" style="word-break:break-all;">${v.needsUpload ? `Pronto per Cloudflare R2: ${esc(v.filename)}` : esc(v.url)}${hasGps ? ` · GPS ${Number(v.lat).toFixed(4)}, ${Number(v.lng).toFixed(4)}` : ""}</div>
         </div>
         <div class="adm-media-btns">
+          <button type="button" class="adm-btn is-sm" data-vid-meta="${idx}" title="Imposta posizione GPS, link Google Maps o data/dispositivo">${hasGps ? "GPS ·" : "GPS"}</button>
           <button type="button" class="adm-btn is-sm" data-vid-up="${idx}" ${idx === 0 ? "disabled" : ""}>↑</button>
           <button type="button" class="adm-btn is-sm" data-vid-dn="${idx}" ${idx === list.length - 1 ? "disabled" : ""}>↓</button>
           <button type="button" class="adm-btn is-sm is-danger" data-vid-del="${idx}">✕</button>
         </div>
       </div>
-    `).join("");
+    `;
+    }).join("");
+
+    wrap.querySelectorAll("[data-vid-meta]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.vidMeta);
+        const item = state.videos[i];
+        if (!item || !global.AdminUI || !global.AdminUI.openMediaMetaModal) return;
+        global.AdminUI.openMediaMetaModal(item, item.titolo || `Video #${i + 1}`, () => {
+          renderVideosUI();
+          notify(true);
+        });
+      });
+    });
 
     wrap.querySelectorAll("[data-vid-title]").forEach(inp => {
       inp.addEventListener("input", () => {

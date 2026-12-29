@@ -475,10 +475,20 @@
     }
     if (picker && !picker.dataset.bound) {
       picker.dataset.bound = "1";
-      picker.addEventListener("input", () => {
-        syncSmartTextColorUI(state.color, picker.value);
-        setDirty("editor", true);
-        Preview.renderPostPreview(true);
+      picker.addEventListener("click", () => {
+        const curHex = $("p-text-color")?.value || picker.dataset.value || "#0f0f0f";
+        const bgHex = Core.getBandHex ? Core.getBandHex(state.color) : "#ececec";
+        if (Core.openColorPicker) {
+          Core.openColorPicker({
+            value: curHex,
+            bgHex,
+            onChange: (hex) => {
+              syncSmartTextColorUI(state.color, hex);
+              setDirty("editor", true);
+              Preview.renderPostPreview(true);
+            }
+          });
+        }
       });
     }
   }
@@ -486,6 +496,7 @@
   function syncSmartTextColorUI(bandColorId, rawHex) {
     const hidden = $("p-text-color");
     const picker = $("p-text-color-picker");
+    const dot = $("p-text-color-dot");
     const badge = $("p-text-contrast-badge");
     const smartWrap = $("p-text-smart-swatches");
     const quickRow = $("p-text-quick-row");
@@ -494,13 +505,17 @@
       : "";
 
     if (hidden) hidden.value = cleanHex;
-    if (picker && cleanHex) picker.value = cleanHex;
+    if (picker && cleanHex) picker.dataset.value = cleanHex;
+    if (dot) dot.style.background = cleanHex || "#0f0f0f";
 
     if (quickRow) {
       quickRow.querySelectorAll("[data-text-preset]").forEach(btn => {
         const p = (btn.getAttribute("data-text-preset") || "").toLowerCase();
         btn.classList.toggle("is-active", p === cleanHex);
       });
+      if (picker) {
+        picker.classList.toggle("is-active", Boolean(cleanHex && cleanHex !== "#0f0f0f" && cleanHex !== "#ffffff"));
+      }
     }
 
     const bgHex = Core.getBandHex ? Core.getBandHex(bandColorId) : "#ececec";
@@ -590,8 +605,10 @@
   }
 
   let postsOrderSnapshot = null;
+  const dirtyFlags = { editor: false, site: false, portfolio: false };
 
   function setDirty(scope, isDirty) {
+    if (scope in dirtyFlags) dirtyFlags[scope] = Boolean(isDirty);
     const map = {
       editor: "editor-dirty-pill",
       site: "site-dirty-pill",
@@ -599,6 +616,10 @@
     };
     const pill = $(map[scope]);
     if (pill) pill.classList.toggle("is-hidden", !isDirty);
+  }
+
+  function hasAnyDirty() {
+    return Boolean(dirtyFlags.editor || dirtyFlags.site || dirtyFlags.portfolio);
   }
 
   function switchSiteSubtab(subId) {
@@ -619,7 +640,7 @@
     }
   }
 
-  function setMobilePane(viewId, pane) {
+  function setMobilePane(viewId, pane, fromHistory = false) {
     const section = $(viewId);
     if (!section) return;
     const ws = section.querySelector(".workstation");
@@ -629,6 +650,14 @@
       bar.querySelectorAll("[data-ws-pane]").forEach(b => {
         b.classList.toggle("is-active", b.dataset.wsPane === pane);
       });
+    }
+    if (window.AdminHistory) {
+      const subId = `mobile-preview-${viewId}`;
+      if (pane === "preview" && !fromHistory) {
+        window.AdminHistory.pushSubView(subId, () => setMobilePane(viewId, "edit", true));
+      } else if (pane === "edit" && !fromHistory) {
+        window.AdminHistory.popSubView(subId);
+      }
     }
     if (pane === "preview") {
       if (viewId === "view-editor") Preview.renderPostPreview(true);
@@ -712,6 +741,186 @@
     }
   }
 
+  function updateMediaMetaSummary() {
+    const allMedia = [...(state.gallery || []), ...(state.videos || [])];
+    const total = allMedia.length;
+    const withGps = allMedia.filter(m => Number.isFinite(Number(m.lat)) && Number.isFinite(Number(m.lng)) && !m.hideGps);
+    const withDate = allMedia.filter(m => m.meta && m.meta.dateTime);
+    const withCam = allMedia.filter(m => m.meta && (m.meta.camera || m.meta.lens || m.meta.focal));
+    const withAny = allMedia.filter(m =>
+      (Number.isFinite(Number(m.lat)) && Number.isFinite(Number(m.lng))) ||
+      (m.meta && (m.meta.dateTime || m.meta.camera || m.meta.lens || m.meta.focal))
+    );
+
+    const sumEl = $("media-meta-summary");
+    if (sumEl) {
+      if (!total) {
+        sumEl.textContent = "Nessun media caricato";
+      } else if (!withAny.length) {
+        sumEl.textContent = `0/${total} con metadati EXIF/GPS (puoi aggiungerli manualmente)`;
+      } else {
+        const kinds = [];
+        if (withGps.length) kinds.push(`GPS (${withGps.length})`);
+        if (withCam.length) kinds.push(`Dispositivo (${withCam.length})`);
+        if (withDate.length) kinds.push(`Data/Ora (${withDate.length})`);
+        sumEl.textContent = `Metadati su ${withAny.length}/${total}: ${kinds.join(", ")}`;
+      }
+    }
+
+    const calcBtn = $("btn-calc-coords-photos");
+    if (calcBtn) {
+      calcBtn.disabled = withGps.length === 0;
+      calcBtn.textContent = withGps.length > 0 ? `Calcola da foto (${withGps.length})` : "Calcola dalle foto";
+    }
+  }
+
+  function openMediaMetaModal(entry, itemLabel, onSaved) {
+    if (!entry) return;
+    const existing = document.getElementById("giparc-media-meta-modal");
+    if (existing) existing.remove();
+
+    const meta = entry.meta && typeof entry.meta === "object" ? entry.meta : {};
+    const latVal = Number.isFinite(Number(entry.lat)) ? String(Number(entry.lat).toFixed(5)) : "";
+    const lngVal = Number.isFinite(Number(entry.lng)) ? String(Number(entry.lng).toFixed(5)) : "";
+    const postLat = ($("p-lat")?.value || "").trim();
+    const postLng = ($("p-lng")?.value || "").trim();
+    const hasPostCoords = Number.isFinite(Number(postLat)) && Number.isFinite(Number(postLng)) && postLat !== "" && postLng !== "";
+
+    const wrap = document.createElement("div");
+    wrap.id = "giparc-media-meta-modal";
+    wrap.className = "adm-modal-backdrop is-open";
+    wrap.innerHTML = `
+      <div class="adm-modal-box" role="dialog" aria-modal="true" aria-labelledby="mm-title" style="max-width:480px;">
+        <div class="adm-modal-kicker">Metadati &amp; Posizione Media</div>
+        <h3 id="mm-title" style="margin:4px 0 10px;font-size:1rem;">${esc(itemLabel || "Dettagli scatto / video")}</h3>
+
+        <div class="field" style="margin-bottom:10px;">
+          <label for="mm-gmaps-url">Incolla link Google Maps (estrazione automatica coordinate)</label>
+          <div style="display:flex;gap:6px;">
+            <input type="text" class="adm-input" id="mm-gmaps-url" autocomplete="off" placeholder="https://www.google.com/maps/@45.8124,9.0852,17z...">
+            <button type="button" class="adm-btn is-sm" id="mm-parse-gmaps">Estrai</button>
+          </div>
+        </div>
+
+        <div class="field-grid-2" style="margin-bottom:8px;">
+          <div class="field">
+            <label for="mm-lat">Latitudine</label>
+            <input type="text" class="adm-input is-mono" id="mm-lat" value="${esc(latVal)}" placeholder="45.81240">
+          </div>
+          <div class="field">
+            <label for="mm-lng">Longitudine</label>
+            <input type="text" class="adm-input is-mono" id="mm-lng" value="${esc(lngVal)}" placeholder="9.08520">
+          </div>
+        </div>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+          <button type="button" class="adm-btn is-sm" id="mm-use-post" ${hasPostCoords ? "" : "disabled"} title="${hasPostCoords ? `Usa ${postLat}, ${postLng}` : "Imposta prima le coordinate del post"}">Usa coordinate del post</button>
+          <button type="button" class="adm-btn is-sm" id="mm-clear-gps">Rimuovi GPS</button>
+        </div>
+
+        <label class="switch-label" style="font-size:0.78rem;margin-bottom:12px;">
+          <input type="checkbox" id="mm-hide-gps" ${entry.hideGps ? "checked" : ""}>
+          <span>Nascondi GPS sul sito pubblico per questo singolo media (privacy)</span>
+        </label>
+
+        <div class="field-grid-2" style="margin-bottom:8px;">
+          <div class="field">
+            <label for="mm-dt">Data e ora scatto</label>
+            <input type="text" class="adm-input" id="mm-dt" value="${esc(meta.dateTime || "")}" placeholder="20.09.2026 · 14:35">
+          </div>
+          <div class="field">
+            <label for="mm-cam">Dispositivo / Fotocamera</label>
+            <input type="text" class="adm-input" id="mm-cam" value="${esc(meta.camera || "")}" placeholder="Es. Fujifilm X-T5">
+          </div>
+        </div>
+
+        <div class="field" style="margin-bottom:4px;">
+          <label for="mm-lens">Lente / Focale (opzionale)</label>
+          <input type="text" class="adm-input" id="mm-lens" value="${esc(meta.lens || "")}" placeholder="Es. XF 23mm f/2">
+        </div>
+
+        <div class="adm-modal-actions">
+          <button type="button" class="adm-btn" id="mm-cancel">Annulla</button>
+          <button type="button" class="adm-btn is-primary" id="mm-save">Salva dettagli</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(wrap);
+    if (window.GiparcSheet) window.GiparcSheet.lockBody();
+
+    const latInp = wrap.querySelector("#mm-lat");
+    const lngInp = wrap.querySelector("#mm-lng");
+    const gmInp = wrap.querySelector("#mm-gmaps-url");
+
+    const doParseMaps = () => {
+      const parsed = Core.parseGoogleMapsCoords ? Core.parseGoogleMapsCoords(gmInp.value) : null;
+      if (parsed) {
+        latInp.value = parsed.lat.toFixed(5);
+        lngInp.value = parsed.lng.toFixed(5);
+        showToast(`Coordinate estratte: ${parsed.lat.toFixed(5)}, ${parsed.lng.toFixed(5)}`, "ok");
+      } else if (gmInp.value.trim()) {
+        showToast("Link o coordinate non riconosciute. Incolla un URL Google Maps con @lat,lng o coordinate numeriche.", "error");
+      }
+    };
+    wrap.querySelector("#mm-parse-gmaps")?.addEventListener("click", doParseMaps);
+    gmInp?.addEventListener("paste", () => setTimeout(doParseMaps, 40));
+
+    wrap.querySelector("#mm-use-post")?.addEventListener("click", () => {
+      if (!hasPostCoords) return;
+      latInp.value = Number(postLat).toFixed(5);
+      lngInp.value = Number(postLng).toFixed(5);
+      showToast("Coordinate del post applicate", "ok");
+    });
+    wrap.querySelector("#mm-clear-gps")?.addEventListener("click", () => {
+      latInp.value = "";
+      lngInp.value = "";
+    });
+
+    let closed = false;
+    const close = (fromPop = false) => {
+      if (closed) return;
+      closed = true;
+      document.removeEventListener("keydown", onKey);
+      wrap.remove();
+      if (window.GiparcSheet) {
+        window.GiparcSheet.unlockBody();
+        window.GiparcSheet.popOverlay("media-meta-modal", fromPop);
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); close(false); }
+    };
+    document.addEventListener("keydown", onKey);
+    wrap.addEventListener("click", (e) => { if (e.target === wrap) close(false); });
+    wrap.querySelector("#mm-cancel")?.addEventListener("click", () => close(false));
+    wrap.querySelector("#mm-save")?.addEventListener("click", () => {
+      const latN = latInp.value.trim() !== "" ? Number(latInp.value.trim().replace(",", ".")) : NaN;
+      const lngN = lngInp.value.trim() !== "" ? Number(lngInp.value.trim().replace(",", ".")) : NaN;
+      if (Number.isFinite(latN) && Number.isFinite(lngN)) {
+        entry.lat = Number(latN.toFixed(5));
+        entry.lng = Number(lngN.toFixed(5));
+      } else {
+        entry.lat = null;
+        entry.lng = null;
+      }
+      entry.hideGps = Boolean(wrap.querySelector("#mm-hide-gps")?.checked);
+      entry.meta = {
+        ...(entry.meta || {}),
+        dateTime: (wrap.querySelector("#mm-dt")?.value || "").trim(),
+        camera: (wrap.querySelector("#mm-cam")?.value || "").trim(),
+        lens: (wrap.querySelector("#mm-lens")?.value || "").trim()
+      };
+      setDirty("editor", true);
+      updateMediaMetaSummary();
+      if (typeof onSaved === "function") onSaved();
+      close(false);
+    });
+
+    if (window.GiparcSheet) {
+      window.GiparcSheet.pushOverlay("media-meta-modal", (fromPop) => close(fromPop));
+    }
+  }
+
   async function handleImageFiles(fileList) {
     const files = Array.from(fileList || []).filter(f =>
       f.type.startsWith("image/") || f.type.startsWith("video/") || (AdminMedia && AdminMedia.isVideo(f.name))
@@ -721,6 +930,9 @@
 
     let added = 0;
     let totalBytes = 0;
+    let batchGpsCount = 0;
+    let batchMetaCount = 0;
+
     for (const file of files) {
       const isVid = file.type.startsWith("video/") || (AdminMedia && AdminMedia.isVideo(file.name));
       if (isVid) {
@@ -738,6 +950,8 @@
           caption: "",
           lat: null,
           lng: null,
+          hideGps: false,
+          meta: {},
           needsUpload: true,
           blob: file,
           contentType: file.type || "video/mp4",
@@ -748,15 +962,13 @@
         continue;
       }
 
-      let gps = null;
-      try {
-        if (window.exifr && window.exifr.gps) {
-          const g = await window.exifr.gps(file);
-          if (g && Number.isFinite(g.latitude) && Number.isFinite(g.longitude)) {
-            gps = { lat: g.latitude, lng: g.longitude };
-          }
-        }
-      } catch (_) {}
+      // Estrazione completa EXIF + GPS rigorosamente PRIMA della compressione
+      const exifRes = Core.extractExifMetaFromFile
+        ? await Core.extractExifMetaFromFile(file)
+        : { lat: null, lng: null, meta: {} };
+      const hasGps = Number.isFinite(exifRes.lat) && Number.isFinite(exifRes.lng);
+      if (hasGps) batchGpsCount++;
+      if (exifRes.meta && Object.keys(exifRes.meta).length) batchMetaCount++;
 
       const processed = await compressImageFile(file);
       const outSz = processed && processed.blob ? processed.blob.size : 0;
@@ -769,8 +981,10 @@
         _objUrl: processed._objUrl,
         tipo: "image",
         caption: "",
-        lat: gps ? gps.lat : null,
-        lng: gps ? gps.lng : null,
+        lat: hasGps ? exifRes.lat : null,
+        lng: hasGps ? exifRes.lng : null,
+        hideGps: false,
+        meta: exifRes.meta || {},
         needsUpload: true,
         blob: processed.blob,
         contentType: processed.contentType,
@@ -779,9 +993,9 @@
       totalBytes += outSz;
       added++;
 
-      if (gps && !$("p-lat").value.trim()) {
-        $("p-lat").value = gps.lat.toFixed(5);
-        $("p-lng").value = gps.lng.toFixed(5);
+      if (hasGps && !$("p-lat").value.trim()) {
+        $("p-lat").value = exifRes.lat.toFixed(5);
+        $("p-lng").value = exifRes.lng.toFixed(5);
       }
     }
 
@@ -789,7 +1003,9 @@
     if (AdminMedia) AdminMedia.renderCoverUI();
     Preview.renderPostPreview(true);
     if (added) {
-      if (typeof Core.showBatchPreUploadInfo === "function") {
+      if (batchGpsCount || batchMetaCount) {
+        showToast(`Caricati ${added} file · Metadati rilevati: ${batchGpsCount} GPS, ${batchMetaCount} EXIF`, "ok");
+      } else if (typeof Core.showBatchPreUploadInfo === "function") {
         Core.showBatchPreUploadInfo(totalBytes, added);
       } else {
         showToast(`${added} elementi pronti in Galleria`, "ok");
@@ -810,6 +1026,7 @@
   function renderGalleryUI() {
     $("gallery-count-pill").textContent = String(state.gallery.length);
     updateMediaSubtabBadge();
+    updateMediaMetaSummary();
     const list = $("gallery-list");
     if (!state.gallery.length) {
       list.innerHTML = `<div style="grid-column:1/-1;font-size:0.78rem;color:var(--muted);text-align:center;padding:8px 0;">Nessuna foto o video in Galleria.</div>`;
@@ -818,13 +1035,20 @@
 
     list.innerHTML = state.gallery.map((g, idx) => {
       const isVid = AdminMedia ? AdminMedia.isVideo(g.url, g.tipo) : false;
+      const hasGps = Number.isFinite(Number(g.lat)) && Number.isFinite(Number(g.lng));
+      const hasMeta = Boolean(g.meta && (g.meta.dateTime || g.meta.camera || g.meta.lens || g.meta.focal));
+      const gpsBadge = hasGps
+        ? `<span class="photo-badge-gps ${g.hideGps ? "is-muted" : ""}">${g.hideGps ? "GPS OFF" : "GPS"}</span>`
+        : "";
+      const metaBadge = hasMeta ? `<span class="photo-badge-meta">EXIF</span>` : "";
+
       return `
         <div class="adm-photo-card" draggable="true" data-gidx="${idx}">
           <div class="adm-photo-thumb">
             ${isVid
               ? `<video src="${esc(g.url)}" muted playsinline preload="metadata"></video><span class="photo-badge-cover">▶ VIDEO</span>`
               : `<img src="${esc(g.url)}" alt="">`}
-            ${Number.isFinite(g.lat) ? `<span class="photo-badge-gps">GPS</span>` : ""}
+            ${gpsBadge}${metaBadge}
           </div>
           <div class="adm-photo-body">
             <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.76rem;" data-cap-idx="${idx}" value="${esc(g.caption)}" placeholder="Didascalia...">
@@ -832,6 +1056,7 @@
               <div style="display:flex;gap:4px;">
                 <button type="button" class="adm-btn is-sm" data-gal-left="${idx}" ${idx === 0 ? "disabled" : ""} title="Sposta prima">←</button>
                 <button type="button" class="adm-btn is-sm" data-gal-right="${idx}" ${idx === state.gallery.length - 1 ? "disabled" : ""} title="Sposta dopo">→</button>
+                <button type="button" class="adm-btn is-sm" data-gal-meta="${idx}" title="Modifica GPS, link Google Maps e metadati">${hasGps || hasMeta ? "Info ·" : "GPS"}</button>
               </div>
               <button type="button" class="adm-btn is-sm is-danger" data-del-img="${idx}" title="Rimuovi elemento">✕</button>
             </div>
@@ -845,6 +1070,18 @@
         state.gallery[Number(inp.dataset.capIdx)].caption = e.target.value;
         setDirty("editor", true);
         Preview.renderPostPreview();
+      });
+    });
+
+    list.querySelectorAll("[data-gal-meta]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.galMeta);
+        const item = state.gallery[i];
+        if (!item) return;
+        openMediaMetaModal(item, `${item.tipo === "video" ? "Video" : "Foto"} #${i + 1}`, () => {
+          renderGalleryUI();
+          Preview.renderPostPreview(true);
+        });
       });
     });
 
@@ -1014,11 +1251,17 @@
     Preview.renderPostPreview(true);
   }
 
-  function resetPostForm(skipConfirm = false) {
+  async function resetPostForm(skipConfirm = false) {
     const msg = state.isEditingExisting
       ? "Vuoi uscire dalla modifica di questo post e iniziare un nuovo post?"
       : "Vuoi pulire tutti i campi del nuovo post?";
-    if (!skipConfirm && !confirm(msg)) return;
+    if (!skipConfirm) {
+      const ok = await Core.confirmDialog(msg, {
+        title: state.isEditingExisting ? "Esci dalla modifica" : "Pulisci editor",
+        confirmLabel: "Conferma"
+      });
+      if (!ok) return;
+    }
     const { mmYYYY, year } = Core.todayMMYYYY();
 
     state.isEditingExisting = false;
@@ -1059,6 +1302,9 @@
     if ($("p-all-photos-enabled")) $("p-all-photos-enabled").checked = false;
     $("p-lat").value = "";
     $("p-lng").value = "";
+    if ($("p-meta-gps")) $("p-meta-gps").checked = true;
+    if ($("p-meta-datetime")) $("p-meta-datetime").checked = true;
+    if ($("p-meta-camera")) $("p-meta-camera").checked = true;
 
     state.color = "grigio";
     state.cover = null;
@@ -1081,6 +1327,7 @@
       AdminMedia.renderAll();
       AdminMedia.syncFoldPanels();
     }
+    updateMediaMetaSummary();
     switchEditorSubtab("content");
     const firstCat = (Core.getCategoriesConfig()[0] && Core.getCategoriesConfig()[0].key) || "progetti";
     setMode(firstCat, true);
@@ -1151,8 +1398,10 @@
       url: g.url,
       tipo: g.tipo === "video" || (AdminMedia && AdminMedia.isVideo(g.url)) ? "video" : "image",
       caption: g.caption || "",
-      lat: Number.isFinite(g.lat) ? g.lat : null,
-      lng: Number.isFinite(g.lng) ? g.lng : null,
+      lat: Number.isFinite(Number(g.lat)) ? Number(g.lat) : null,
+      lng: Number.isFinite(Number(g.lng)) ? Number(g.lng) : null,
+      hideGps: Boolean(g.hideGps),
+      meta: g.meta && typeof g.meta === "object" ? Object.assign({}, g.meta) : null,
       needsUpload: false
     }));
 
@@ -1160,6 +1409,10 @@
       url: v.url || v.src || "",
       titolo: v.titolo || "",
       didascalia: v.didascalia || "",
+      lat: Number.isFinite(Number(v.lat)) ? Number(v.lat) : null,
+      lng: Number.isFinite(Number(v.lng)) ? Number(v.lng) : null,
+      hideGps: Boolean(v.hideGps),
+      meta: v.meta && typeof v.meta === "object" ? Object.assign({}, v.meta) : null,
       needsUpload: false
     }));
 
@@ -1199,6 +1452,11 @@
       $("p-all-photos-enabled").checked = Core.isItemInAllPhotos(item);
     }
 
+    const mv = item.metaVisibility && typeof item.metaVisibility === "object" ? item.metaVisibility : {};
+    if ($("p-meta-gps")) $("p-meta-gps").checked = mv.gps !== false;
+    if ($("p-meta-datetime")) $("p-meta-datetime").checked = mv.dateTime !== false;
+    if ($("p-meta-camera")) $("p-meta-camera").checked = mv.camera !== false;
+
     syncEditingContextUI(item.titolo);
     renderSpecPresetsUI();
     renderSpecRowsUI();
@@ -1209,6 +1467,7 @@
       AdminMedia.renderAll();
       AdminMedia.syncFoldPanels();
     }
+    updateMediaMetaSummary();
     switchEditorSubtab("content");
     setMode(tax.catKey, false);
     setDirty("editor", false);
@@ -1511,7 +1770,12 @@
       btn.addEventListener("click", async () => {
         const id = btn.dataset.delPost;
         const it = state.archivio.find(x => x.id === id);
-        if (!it || !confirm(`Eliminare definitivamente "${it.titolo}" e TUTTI i suoi file media da Cloudflare R2?`)) return;
+        if (!it) return;
+        const okDel = await Core.confirmDialog(
+          `Eliminare definitivamente "${it.titolo}" e TUTTI i suoi file media da Cloudflare R2?`,
+          { title: "Elimina post", confirmLabel: "Elimina definitivamente", danger: true }
+        );
+        if (!okDel) return;
 
         const prevArchivio = state.archivio.slice();
         const prevPins = state.viaggiPins.slice();
@@ -1753,10 +2017,15 @@
       });
     });
     wrap.querySelectorAll("[data-cv-sec-del]").forEach(btn => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const idx = Number(btn.dataset.cvSecDel);
         const secTitle = state.cvData.sezioni[idx]?.titolo_it || "questa sezione";
-        if (!confirm(`Eliminare la sezione "${secTitle}" dal CV?`)) return;
+        const ok = await Core.confirmDialog(`Eliminare la sezione "${secTitle}" dal CV?`, {
+          title: "Elimina sezione CV",
+          confirmLabel: "Elimina",
+          danger: true
+        });
+        if (!ok) return;
         state.cvData.sezioni.splice(idx, 1);
         setDirty("site", true);
         renderCvSectionsUI();
@@ -2034,7 +2303,12 @@
         const msg = pl.kind === "post"
           ? `Rimuovere "${pl.title}" dal Mappamondo 3D? (Il post resta intatto nell'Archivio)`
           : `Eliminare definitivamente il pin manuale "${pl.title}"?`;
-        if (!confirm(msg)) return;
+        const okDelPlace = await Core.confirmDialog(msg, {
+          title: "Rimuovi luogo",
+          confirmLabel: "Rimuovi",
+          danger: true
+        });
+        if (!okDelPlace) return;
         const prevPins = state.viaggiPins.slice();
         const prevArch = JSON.parse(JSON.stringify(state.archivio));
         if (pl.kind === "post") {
@@ -2080,10 +2354,13 @@
   }
 
   /* ================= 9. NAVIGAZIONE TAB & BINDING EVENTI ================= */
-  function switchTab(tabId) {
+  function switchTab(tabId, opts = {}) {
     document.querySelectorAll(".admin-tab").forEach(b => b.classList.toggle("is-active", b.dataset.tab === tabId));
     document.querySelectorAll("#mobile-bottom-nav .mbn-btn").forEach(b => b.classList.toggle("is-active", b.dataset.tab === tabId));
     document.querySelectorAll(".admin-view").forEach(v => v.classList.toggle("is-active", v.id === `view-${tabId}`));
+    if (!opts.fromHistory && window.AdminHistory) {
+      window.AdminHistory.recordTab(tabId);
+    }
     if (tabId === "dashboard" && window.AdminDashboard) {
       window.AdminDashboard.onTabOpen();
     }
@@ -2244,13 +2521,16 @@
     }
 
     if ($("btn-save-spec-preset")) {
-      $("btn-save-spec-preset").addEventListener("click", () => {
+      $("btn-save-spec-preset").addEventListener("click", async () => {
         const fields = (state.specRows || []).map(r => String(r.label || "").trim()).filter(Boolean);
         if (!fields.length) {
           showToast("Inserisci almeno una riga con etichetta prima di salvare il preset", "error");
           return;
         }
-        const name = window.prompt("Nome del nuovo preset scheda tecnica (es. Fotografia, Ricerca):", "");
+        const name = await Core.promptDialog("Nome del nuovo preset scheda tecnica:", "", {
+          title: "Salva preset scheda tecnica",
+          placeholder: "Es. Fotografia, Ricerca, Concorso..."
+        });
         if (!name || !name.trim()) return;
         const cleanName = name.trim();
         const list = Core.getSpecPresets();
@@ -2465,6 +2745,29 @@
       }
     });
 
+    // Helper: calcola coordinate post dalla mediana spaziale delle foto/video con GPS
+    $("btn-calc-coords-photos")?.addEventListener("click", () => {
+      const mediaPool = [...(state.gallery || []), ...(state.videos || [])];
+      const res = Core.computeMedianCoords(mediaPool);
+      if (!res) {
+        showToast("Nessuna foto o video di questo post contiene coordinate GPS", "error");
+        return;
+      }
+      $("p-lat").value = res.lat.toFixed(5);
+      $("p-lng").value = res.lng.toFixed(5);
+      setDirty("editor", true);
+      const outNote = res.filteredOut > 0 ? ` (${res.filteredOut} outlier scartati)` : "";
+      showToast(`Coordinate calcolate da ${res.used} scatti${outNote}`, "ok");
+    });
+
+    // Toggle visibilita metadati tecnici a livello di post
+    ["p-meta-gps", "p-meta-datetime", "p-meta-camera"].forEach(id => {
+      $(id)?.addEventListener("change", () => {
+        setDirty("editor", true);
+        Preview.renderPostPreview();
+      });
+    });
+
     // Download
     $("dl-file-input").addEventListener("change", (e) => {
       handleDownloadFiles(e.target.files);
@@ -2498,19 +2801,32 @@
     if ($("posts-sort-select")) $("posts-sort-select").addEventListener("change", renderPostsList);
 
     // Modal Connessione Cloudflare R2 & Spazio Archiviazione
+    const closeCloudModal = (fromPop = false) => {
+      const m = $("gh-modal");
+      if (!m || !m.classList.contains("is-open")) return;
+      m.classList.remove("is-open");
+      if (window.GiparcSheet) {
+        window.GiparcSheet.unlockBody();
+        window.GiparcSheet.popOverlay("gh-modal", fromPop);
+      }
+    };
     const openCloudModal = () => {
       const cfg = Core.loadCloudConfig();
       if ($("cf-admin-key")) $("cf-admin-key").value = cfg.key;
       if ($("cf-api-url")) $("cf-api-url").value = cfg.apiUrl;
       $("gh-modal").classList.add("is-open");
+      if (window.GiparcSheet) {
+        window.GiparcSheet.lockBody();
+        window.GiparcSheet.pushOverlay("gh-modal", (fromPop) => closeCloudModal(fromPop));
+      }
       if (cfg.key) {
         Core.r2Ping().catch(() => {});
       }
     };
     $("btn-gh-config").addEventListener("click", openCloudModal);
-    $("btn-close-gh").addEventListener("click", () => $("gh-modal").classList.remove("is-open"));
+    $("btn-close-gh").addEventListener("click", () => closeCloudModal(false));
     $("gh-modal").addEventListener("click", (e) => {
-      if (e.target === $("gh-modal")) $("gh-modal").classList.remove("is-open");
+      if (e.target === $("gh-modal")) closeCloudModal(false);
     });
     $("btn-save-gh").addEventListener("click", async () => {
       const clean = Core.saveCloudConfig({
@@ -2518,7 +2834,7 @@
         apiUrl: $("cf-api-url")?.value || Core.DEFAULT_R2_API
       });
       if ($("cf-api-url")) $("cf-api-url").value = clean.apiUrl;
-      $("gh-modal").classList.remove("is-open");
+      closeCloudModal(false);
       showToast("Chiave Cloudflare salvata", "ok");
       if (clean.key) {
         try {
@@ -2548,7 +2864,11 @@
       }
     });
     $("btn-r2-cleanup")?.addEventListener("click", async () => {
-      if (!confirm("Scansionare Cloudflare R2 ed eliminare tutti i file media orfani non più usati da nessun post o dal Portfolio?")) return;
+      const okClean = await Core.confirmDialog(
+        "Scansionare Cloudflare R2 ed eliminare tutti i file media orfani non più usati da nessun post o dal Portfolio?",
+        { title: "Pulizia file orfani R2", confirmLabel: "Avvia pulizia", danger: true }
+      );
+      if (!okClean) return;
       const btn = $("btn-r2-cleanup");
       btn.disabled = true;
       btn.textContent = "Pulizia...";
@@ -2593,6 +2913,8 @@
     switchTab,
     switchSiteSubtab,
     renderPostsList,
+    openMediaMetaModal,
+    updateMediaMetaSummary,
     openHeaviestPosts() {
       switchTab("posts");
       const sel = $("posts-sort-select");
@@ -2640,5 +2962,12 @@
   loadSiteForm();
   renderPostsList();
   renderPinsList();
+  if (window.AdminHistory) {
+    window.AdminHistory.init({
+      initialTab: "dashboard",
+      switchTab,
+      hasDirty: hasAnyDirty
+    });
+  }
   if (window.AdminDashboard) window.AdminDashboard.init();
 })();
