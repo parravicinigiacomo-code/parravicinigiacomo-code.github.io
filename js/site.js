@@ -630,30 +630,10 @@
 
   function buildDetailScoreRulerHTML(score) {
     if (score === null || score === undefined) return "";
-    const pct = Math.max(0, Math.min(100, (score / 10) * 100));
-    let ticks = "";
-    for (let i = 0; i <= 10; i++) {
-      const major = i === 0 || i === 5 || i === 10 ? " is-major" : "";
-      ticks += `<span class="${major.trim()}"></span>`;
-    }
     return `
-      <div class="dash-row is-score-row">
-        <div class="dash-score-head">
-          <span class="dash-label">Autovalutazione</span>
-          <span class="dash-score-readout notranslate">${score.toFixed(1)}<small>/ 10</small></span>
-        </div>
-        <div class="cad-quota" aria-label="Autovalutazione ${score.toFixed(1)} su 10">
-          <div class="cad-quota-rail">
-            <div class="cad-quota-base" aria-hidden="true"></div>
-            <div class="cad-quota-ticks" aria-hidden="true">${ticks}</div>
-            <div class="cad-quota-active" style="width:${pct.toFixed(2)}%"></div>
-            <div class="cad-quota-dot" style="left:${pct.toFixed(2)}%"></div>
-          </div>
-          <div class="cad-quota-scale notranslate" aria-hidden="true">
-            <span>0</span><span>5</span><span>10</span>
-          </div>
-        </div>
-        <span class="dash-score-note">Valutazione personale complessiva</span>
+      <div class="dash-row">
+        <span class="dash-label">Voto</span>
+        <span class="dash-val dash-score-inline notranslate">${score.toFixed(1)}<small>/10</small></span>
       </div>
     `;
   }
@@ -1496,24 +1476,12 @@
       const word = cnt === 1 ? "elemento" : "elementi";
       const activeNow = isActiveFn(d);
 
-      let rangeLabel = "Tutte le fasce";
-      if (d.votoChip === "8plus") rangeLabel = "8.0 - 10.0";
-      else if (d.votoChip === "6to79") rangeLabel = "6.0 - 7.9";
-      else if (d.votoChip === "under6") rangeLabel = "< 6.0";
-      else if (d.votoMin > 0) rangeLabel = `≥ ${d.votoMin.toFixed(1)} / 10`;
-
-      const dotsHTML = ratedScores.map(sc => {
-        const leftPct = Math.max(0, Math.min(100, (sc / 10) * 100));
-        const inRange = sc >= d.votoMin && sc <= d.votoMax;
-        return `<span class="score-dist-dot ${inRange ? "is-match" : ""}" style="left:${leftPct.toFixed(1)}%" title="${sc.toFixed(1)}/10"></span>`;
-      }).join("");
-
       scorePanelEl.innerHTML = `
         <div class="score-sheet-handle" id="score-sheet-handle" aria-hidden="true"></div>
         <div class="score-sheet-head">
-          <div>
-            <div class="score-sheet-title">Autovalutazione</div>
-            <div class="score-sheet-sub">Scala personale 0-10: processo, risultato e skill</div>
+          <div class="score-sheet-title-row">
+            <div class="score-sheet-title">Voto</div>
+            <span class="score-sheet-count notranslate">${cnt} ${word}</span>
           </div>
           <div class="score-sheet-head-actions">
             ${activeNow ? `<button type="button" class="score-reset-btn" id="score-btn-reset">Reset</button>` : ""}
@@ -1523,26 +1491,18 @@
 
         <div class="score-sec">
           <div class="score-sec-head">
-            <span class="score-sec-label">Ordinamento</span>
+            <span class="score-sec-label">Ordina</span>
           </div>
-          <div class="score-seg" role="group" aria-label="Ordinamento per voto">
+          <div class="score-seg" role="group" aria-label="Ordina per voto">
             <button type="button" class="score-seg-btn ${d.votoSort === "recent" ? "is-active" : ""}" data-score-sort="recent">Recenti</button>
-            <button type="button" class="score-seg-btn ${d.votoSort === "desc" ? "is-active" : ""}" data-score-sort="desc">Voto più alto</button>
-            <button type="button" class="score-seg-btn ${d.votoSort === "asc" ? "is-active" : ""}" data-score-sort="asc">Voto più basso</button>
+            <button type="button" class="score-seg-btn ${d.votoSort === "desc" ? "is-active" : ""}" data-score-sort="desc">Più alto</button>
+            <button type="button" class="score-seg-btn ${d.votoSort === "asc" ? "is-active" : ""}" data-score-sort="asc">Più basso</button>
           </div>
         </div>
 
         <div class="score-sec">
           <div class="score-sec-head">
-            <span class="score-sec-label">Soglia minima</span>
-            <span class="score-sec-val notranslate" id="score-range-readout">${rangeLabel}</span>
-          </div>
-          <div class="score-ruler-box">
-            <div class="score-dist-row" id="score-dist-row" aria-hidden="true">${dotsHTML}</div>
-            <input type="range" class="score-range-input" id="score-range-min" min="0" max="10" step="0.5" value="${d.votoChip === "under6" ? 0 : d.votoMin}" aria-label="Soglia minima autovalutazione">
-            <div class="score-ruler-marks notranslate" aria-hidden="true">
-              <span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span>
-            </div>
+            <span class="score-sec-label">Fascia</span>
           </div>
           <div class="score-chips">
             <button type="button" class="score-chip ${d.votoChip === "all" && d.votoMin === 0 && d.votoMax === 10 ? "is-active" : ""}" data-score-chip="all">Tutti</button>
@@ -1551,26 +1511,16 @@
             <button type="button" class="score-chip ${d.votoChip === "under6" ? "is-active" : ""}" data-score-chip="under6">&lt; 6.0</button>
           </div>
         </div>
-
-        <label class="score-switch-row">
-          <span class="score-switch-text">
-            <span class="score-switch-title">Solo progetti valutati</span>
-            <span class="score-switch-hint notranslate">${ratedScores.length} valutati su ${poolItems.length} in vista</span>
-          </span>
-          <input type="checkbox" class="score-switch-input" id="score-only-rated" ${d.votoOnlyRated ? "checked" : ""}>
-        </label>
-
-        <button type="button" class="score-apply-cta" id="score-btn-apply">Mostra ${cnt} ${word}</button>
       `;
 
-      const commitAndClose = () => {
+      const commitLive = () => {
         filterState.votoSort = scoreDraft.votoSort;
         filterState.votoMin = scoreDraft.votoMin;
         filterState.votoMax = scoreDraft.votoMax;
         filterState.votoChip = scoreDraft.votoChip;
         filterState.votoOnlyRated = scoreDraft.votoOnlyRated;
-        closeScoreFilterSheet();
         renderListView(section, true);
+        renderPanel();
       };
 
       const closeBtn = scorePanelEl.querySelector("#score-btn-close");
@@ -1580,14 +1530,14 @@
       if (resetBtn) {
         resetBtn.addEventListener("click", () => {
           scoreDraft = { votoSort: "recent", votoMin: 0, votoMax: 10, votoChip: "all", votoOnlyRated: false };
-          renderPanel();
+          commitLive();
         });
       }
 
       scorePanelEl.querySelectorAll("[data-score-sort]").forEach(btn => {
         btn.addEventListener("click", () => {
           scoreDraft.votoSort = btn.getAttribute("data-score-sort") || "recent";
-          renderPanel();
+          commitLive();
         });
       });
 
@@ -1598,57 +1548,26 @@
             scoreDraft.votoChip = "all";
             scoreDraft.votoMin = 0;
             scoreDraft.votoMax = 10;
+            scoreDraft.votoOnlyRated = false;
           } else if (c === "8plus") {
             scoreDraft.votoChip = "8plus";
             scoreDraft.votoMin = 8;
             scoreDraft.votoMax = 10;
+            scoreDraft.votoOnlyRated = true;
           } else if (c === "6to79") {
             scoreDraft.votoChip = "6to79";
             scoreDraft.votoMin = 6;
             scoreDraft.votoMax = 7.99;
+            scoreDraft.votoOnlyRated = true;
           } else if (c === "under6") {
             scoreDraft.votoChip = "under6";
             scoreDraft.votoMin = 0;
             scoreDraft.votoMax = 5.99;
             scoreDraft.votoOnlyRated = true;
           }
-          renderPanel();
+          commitLive();
         });
       });
-
-      const rangeEl = scorePanelEl.querySelector("#score-range-min");
-      if (rangeEl) {
-        rangeEl.addEventListener("input", () => {
-          const val = Number(rangeEl.value) || 0;
-          scoreDraft.votoMin = val;
-          scoreDraft.votoMax = 10;
-          scoreDraft.votoChip = val === 0 ? "all" : (val === 8 ? "8plus" : "custom");
-          const readout = scorePanelEl.querySelector("#score-range-readout");
-          if (readout) readout.textContent = val > 0 ? `≥ ${val.toFixed(1)} / 10` : "Tutte le fasce";
-          const nextCount = poolItems.filter(it => matchesFn(it, scoreDraft)).length;
-          const applyBtn = scorePanelEl.querySelector("#score-btn-apply");
-          if (applyBtn) applyBtn.textContent = `Mostra ${nextCount} ${nextCount === 1 ? "elemento" : "elementi"}`;
-          scorePanelEl.querySelectorAll(".score-dist-dot").forEach((dot, idx) => {
-            const sc = ratedScores[idx];
-            dot.classList.toggle("is-match", sc >= scoreDraft.votoMin && sc <= scoreDraft.votoMax);
-          });
-          scorePanelEl.querySelectorAll("[data-score-chip]").forEach(ch => {
-            const k = ch.getAttribute("data-score-chip");
-            ch.classList.toggle("is-active", (k === "all" && val === 0) || (k === "8plus" && val === 8));
-          });
-        });
-      }
-
-      const onlyChk = scorePanelEl.querySelector("#score-only-rated");
-      if (onlyChk) {
-        onlyChk.addEventListener("change", () => {
-          scoreDraft.votoOnlyRated = onlyChk.checked;
-          renderPanel();
-        });
-      }
-
-      const applyBtn = scorePanelEl.querySelector("#score-btn-apply");
-      if (applyBtn) applyBtn.addEventListener("click", commitAndClose);
     };
 
     renderPanel();

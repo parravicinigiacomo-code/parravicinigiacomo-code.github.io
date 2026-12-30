@@ -3772,6 +3772,199 @@ details.adm-fold[open] .adm-fold-chev { transform: rotate(90deg); color: var(--i
   letter-spacing: 0.04em;
 }
 
+/* ================= TOGGLE SWITCH ELASTICI GIP-ARC (TUTTE LE CHECKBOX ADMIN) ================= */
+.admin-body input[type="checkbox"]:not(.is-hidden) {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 38px !important;
+  height: 22px !important;
+  margin: 0;
+  border-radius: 999px;
+  background: #d9d9d2;
+  border: 1px solid rgba(15, 15, 15, 0.14);
+  cursor: pointer;
+  vertical-align: middle;
+  touch-action: pan-y;
+  outline: none;
+  transition:
+    background-color 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.24s ease,
+    box-shadow 0.2s ease;
+}
 
+.admin-body input[type="checkbox"]:not(.is-hidden)::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(15, 15, 15, 0.06);
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 0.38s cubic-bezier(0.34, 1.48, 0.64, 1),
+    width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, width;
+}
 
+.admin-body input[type="checkbox"]:not(.is-hidden):checked {
+  background: #0f0f0f;
+  border-color: #0f0f0f;
+}
 
+.admin-body input[type="checkbox"]:not(.is-hidden):checked::after {
+  transform: translate3d(16px, 0, 0);
+}
+
+/* Elastic stretch al press su desktop/mobile */
+.admin-body input[type="checkbox"]:not(.is-hidden):active::after {
+  width: 21px;
+}
+.admin-body input[type="checkbox"]:not(.is-hidden):checked:active::after {
+  transform: translate3d(11px, 0, 0);
+}
+
+/* Drag interattivo su PC: il cursore trascina e allunga elasticamente il pallino */
+.admin-body input[type="checkbox"]:not(.is-hidden).is-sw-dragging {
+  cursor: grabbing;
+}
+.admin-body input[type="checkbox"]:not(.is-hidden).is-sw-dragging::after {
+  transition: none !important;
+  width: var(--sw-w, 20px);
+  transform: translate3d(var(--sw-x, 0px), 0, 0);
+}
+
+/* Micro-bounce elastico al click/tap */
+@keyframes giparcSwitchStretchOn {
+  0%   { width: 16px; transform: translate3d(0, 0, 0); }
+  38%  { width: 22px; transform: translate3d(8px, 0, 0); }
+  74%  { width: 15px; transform: translate3d(17.5px, 0, 0); }
+  100% { width: 16px; transform: translate3d(16px, 0, 0); }
+}
+@keyframes giparcSwitchStretchOff {
+  0%   { width: 16px; transform: translate3d(16px, 0, 0); }
+  38%  { width: 22px; transform: translate3d(5px, 0, 0); }
+  74%  { width: 15px; transform: translate3d(-1.5px, 0, 0); }
+  100% { width: 16px; transform: translate3d(0, 0, 0); }
+}
+.admin-body input[type="checkbox"]:not(.is-hidden).is-sw-pop-on::after {
+  animation: giparcSwitchStretchOn 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.admin-body input[type="checkbox"]:not(.is-hidden).is-sw-pop-off::after {
+  animation: giparcSwitchStretchOff 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.admin-body input[type="checkbox"]:not(.is-hidden):focus-visible {
+  box-shadow: 0 0 0 3px rgba(15, 15, 15, 0.16);
+}
+
+/* ================= UPLOADER FILE CUSTOM & DETAILS MONOCROMATICI ================= */
+.adm-file-trigger {
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: #ffffff;
+  border: 1px solid #d4d4ce;
+  border-radius: 10px;
+  color: var(--ink, #0f0f0f);
+  font-family: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.adm-file-trigger:hover,
+.adm-file-trigger.is-dragover {
+  border-color: #0f0f0f;
+  background: #f6f6f3;
+}
+.adm-file-trigger-cta {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: #0f0f0f;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.adm-file-trigger-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.73rem;
+  color: #666660;
+}
+.adm-file-trigger.has-file .adm-file-trigger-name {
+  color: #0f0f0f;
+  font-weight: 600;
+}
+
+.adm-subfold {
+  border: 1px solid #dcdcd6;
+  border-radius: 12px;
+  background: #fafaf8;
+  padding: 12px 14px;
+}
+.adm-subfold > summary,
+.geko-lib-add-box > summary {
+  list-style: none;
+  cursor: pointer;
+  font-size: 0.83rem;
+  font-weight: 700;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.adm-subfold > summary::-webkit-details-marker,
+.geko-lib-add-box > summary::-webkit-details-marker {
+  display: none;
+}
+.adm-subfold-chev,
+.geko-lib-add-box > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-right: 1.8px solid #555550;
+  border-bottom: 1.8px solid #555550;
+  transform: rotate(45deg);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s ease;
+  margin-right: 2px;
+}
+.adm-subfold[open] .adm-subfold-chev,
+.geko-lib-add-box[open] > summary::after {
+  transform: rotate(225deg);
+  border-color: #0f0f0f;
+}
+
+.tax-tag-del-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #8a8a84;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 1px 4px;
+  line-height: 1;
+  border-radius: 4px;
+  transition: color 0.14s ease, background 0.14s ease;
+}
+.tax-tag-del-btn:hover {
+  color: #c7413d;
+  background: rgba(199, 65, 61, 0.09);
+}

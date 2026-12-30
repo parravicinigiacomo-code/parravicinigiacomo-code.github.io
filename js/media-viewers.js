@@ -720,7 +720,70 @@
     if (pdfZoomReadoutEl) pdfZoomReadoutEl.textContent = `${Math.round(pdfZoom * 100)}%`;
   }
 
+  let pdfInertiaRaf = 0;
+
+  function stopPdfInertia() {
+    if (pdfInertiaRaf) {
+      cancelAnimationFrame(pdfInertiaRaf);
+      pdfInertiaRaf = 0;
+    }
+  }
+
+  function startPdfInertia(vxInit, vyInit) {
+    stopPdfInertia();
+    if (!pdfScrollEl || !pdfContentEl || pdfZoom <= 1.03) return;
+    const maxSpeed = 3400;
+    let vx = Math.max(-maxSpeed, Math.min(maxSpeed, vxInit));
+    let vy = Math.max(-maxSpeed, Math.min(maxSpeed, vyInit));
+    if (Math.hypot(vx, vy) < 55) return;
+
+    let lastTs = performance.now();
+    const step = (now) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+      lastTs = now;
+      if (!pdfModalEl || !pdfModalEl.classList.contains("is-open") || pdfZoom <= 1.03) {
+        pdfInertiaRaf = 0;
+        return;
+      }
+
+      pdfPanX += vx * dt;
+      pdfPanY += vy * dt;
+
+      // Clamping indipendente su X e Y: se un asse tocca il bordo, l'altro continua a scivolare
+      const b = getPdfPanBounds(pdfZoom);
+      if (pdfPanX <= b.minX) {
+        pdfPanX = b.minX;
+        if (vx < 0) vx = 0;
+      } else if (pdfPanX >= b.maxX) {
+        pdfPanX = b.maxX;
+        if (vx > 0) vx = 0;
+      }
+      if (pdfPanY <= b.minY) {
+        pdfPanY = b.minY;
+        if (vy < 0) vy = 0;
+      } else if (pdfPanY >= b.maxY) {
+        pdfPanY = b.maxY;
+        if (vy > 0) vy = 0;
+      }
+
+      applyPdfTransform(false);
+
+      // Attrito esponenziale normalizzato su dt (sensazione identica su 60Hz e 120Hz)
+      const decay = Math.pow(0.935, dt * 60);
+      vx *= decay;
+      vy *= decay;
+
+      if (Math.hypot(vx, vy) < 12) {
+        pdfInertiaRaf = 0;
+        return;
+      }
+      pdfInertiaRaf = requestAnimationFrame(step);
+    };
+    pdfInertiaRaf = requestAnimationFrame(step);
+  }
+
   function zoomPdfAtPoint(targetZoom, clientX, clientY, animate = true) {
+    stopPdfInertia();
     if (!pdfScrollEl || !pdfContentEl) return;
     const rect = pdfScrollEl.getBoundingClientRect();
     const vx = clientX - rect.left;
@@ -751,6 +814,7 @@
   }
 
   function closePdfReaderUI() {
+    stopPdfInertia();
     clearTimeout(pdfHintTimer);
     if (pdfObserver) {
       pdfObserver.disconnect();
@@ -833,8 +897,36 @@
     let pinchDist0 = 1, pinchZoom0 = 1, pinchAnchorCx = 0, pinchAnchorCy = 0;
     let lastTapTs = 0, lastTapX = 0, lastTapY = 0;
     let singleTapTimer = 0;
+    let panSamples = [];
+    let suppressNextClick = false;
+
+    function recordPanSample(x, y) {
+      const now = performance.now();
+      panSamples.push({ x, y, t: now });
+      const cutoff = now - 85;
+      while (panSamples.length > 2 && panSamples[0].t < cutoff) {
+        panSamples.shift();
+      }
+      if (panSamples.length > 8) panSamples.shift();
+    }
+
+    function computeReleaseVelocity() {
+      const now = performance.now();
+      const recent = panSamples.filter(s => (now - s.t) <= 95);
+      if (recent.length < 2) return { vx: 0, vy: 0 };
+      const first = recent[0];
+      const last = recent[recent.length - 1];
+      const dtSec = (last.t - first.t) / 1000;
+      if (dtSec < 0.008) return { vx: 0, vy: 0 };
+      return {
+        vx: (last.x - first.x) / dtSec,
+        vy: (last.y - first.y) / dtSec
+      };
+    }
 
     pdfScrollEl.addEventListener("touchstart", (e) => {
+      stopPdfInertia();
+      panSamples = [];
       if (e.touches.length === 2) {
         clearTimeout(singleTapTimer);
         mode = "pinch";
@@ -858,6 +950,7 @@
         startPanY = pdfPanY;
         movedDist = 0;
         mode = pdfZoom > 1.03 ? "pan" : "tap";
+        if (mode === "pan") recordPanSample(pdfPanX, pdfPanY);
       }
     }, { passive: false });
 
@@ -894,6 +987,7 @@
           pdfPanY = startPanY + dy;
           clampPdfPan(pdfZoom);
           applyPdfTransform(false);
+          recordPanSample(pdfPanX, pdfPanY);
         }
       }
     }, { passive: false });
@@ -907,7 +1001,9 @@
         startPanX = pdfPanX;
         startPanY = pdfPanY;
         movedDist = 12; // evita falsi tap al rilascio del pinch
+        panSamples = [];
         mode = pdfZoom > 1.03 ? "pan" : "none";
+        if (mode === "pan") recordPanSample(pdfPanX, pdfPanY);
         return;
       }
       if (e.touches.length === 0) {
@@ -916,6 +1012,12 @@
         if (pdfZoom <= 1.05 && wasMode === "pinch") {
           const r = pdfScrollEl.getBoundingClientRect();
           zoomPdfAtPoint(1, r.left + r.width / 2, r.top + r.height / 2, true);
+          return;
+        }
+        if (wasMode === "pan" && movedDist >= 10 && pdfZoom > 1.03) {
+          const vel = computeReleaseVelocity();
+          panSamples = [];
+          startPdfInertia(vel.vx, vel.vy);
           return;
         }
         if (movedDist < 10 && e.changedTouches.length === 1) {
@@ -946,6 +1048,53 @@
       }
     }, { passive: true });
 
+    pdfScrollEl.addEventListener("touchcancel", () => {
+      stopPdfInertia();
+      mode = "none";
+      panSamples = [];
+    }, { passive: true });
+
+    // Pan cinetico con mouse su Desktop quando la pagina PDF è zoomata
+    let mouseDragging = false;
+    pdfScrollEl.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "touch" || e.button !== 0) return;
+      stopPdfInertia();
+      if (pdfZoom <= 1.03) return;
+      mouseDragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      startPanX = pdfPanX;
+      startPanY = pdfPanY;
+      movedDist = 0;
+      panSamples = [];
+      recordPanSample(pdfPanX, pdfPanY);
+      try { pdfScrollEl.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    pdfScrollEl.addEventListener("pointermove", (e) => {
+      if (!mouseDragging || e.pointerType === "touch") return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      movedDist = Math.max(movedDist, Math.hypot(dx, dy));
+      pdfPanX = startPanX + dx;
+      pdfPanY = startPanY + dy;
+      clampPdfPan(pdfZoom);
+      applyPdfTransform(false);
+      recordPanSample(pdfPanX, pdfPanY);
+    });
+    const finishMouseDrag = (e) => {
+      if (!mouseDragging || e.pointerType === "touch") return;
+      mouseDragging = false;
+      if (movedDist >= 6 && pdfZoom > 1.03) {
+        suppressNextClick = true;
+        setTimeout(() => { suppressNextClick = false; }, 120);
+        const vel = computeReleaseVelocity();
+        panSamples = [];
+        startPdfInertia(vel.vx, vel.vy);
+      }
+    };
+    pdfScrollEl.addEventListener("pointerup", finishMouseDrag);
+    pdfScrollEl.addEventListener("pointercancel", finishMouseDrag);
+
     pdfScrollEl.addEventListener("dblclick", (e) => {
       if ("ontouchstart" in window && window.innerWidth <= 820) return;
       if (e.target && e.target.closest("button")) return;
@@ -954,6 +1103,7 @@
     });
 
     pdfScrollEl.addEventListener("click", (e) => {
+      if (suppressNextClick) { suppressNextClick = false; return; }
       if ("ontouchstart" in window && window.innerWidth <= 820) return;
       if (e.target && e.target.closest("button")) return;
       pdfModalEl.classList.toggle("is-hud-hidden");

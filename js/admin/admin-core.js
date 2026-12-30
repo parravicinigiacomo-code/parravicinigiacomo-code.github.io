@@ -2301,6 +2301,112 @@
     return res;
   }
 
+  /* ================= TOGGLE SWITCH ELASTICI (DRAG + BOUNCE SU PC & MOBILE) ================= */
+  (function initElasticToggleSwitches() {
+    if (typeof document === "undefined") return;
+    let activeSw = null;
+    let startX = 0;
+    let initialChecked = false;
+    let didDrag = false;
+    let lastPos = 0;
+    let suppressClickTarget = null;
+
+    function triggerPop(sw, isOn) {
+      sw.classList.remove("is-sw-pop-on", "is-sw-pop-off");
+      void sw.offsetWidth;
+      const cls = isOn ? "is-sw-pop-on" : "is-sw-pop-off";
+      sw.classList.add(cls);
+      clearTimeout(sw._swPopTimer);
+      sw._swPopTimer = setTimeout(() => sw.classList.remove(cls), 390);
+    }
+
+    document.addEventListener("pointerdown", (e) => {
+      const sw = e.target && e.target.matches && e.target.matches('.admin-body input[type="checkbox"]:not(.is-hidden)')
+        ? e.target
+        : null;
+      if (!sw || sw.disabled || e.button === 2) return;
+      activeSw = sw;
+      startX = e.clientX;
+      initialChecked = sw.checked;
+      didDrag = false;
+      lastPos = initialChecked ? 16 : 0;
+      try { sw.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    document.addEventListener("pointermove", (e) => {
+      if (!activeSw) return;
+      const dx = e.clientX - startX;
+      if (!didDrag && Math.abs(dx) < 4) return;
+      if (!didDrag) {
+        didDrag = true;
+        activeSw.classList.remove("is-sw-pop-on", "is-sw-pop-off");
+        activeSw.classList.add("is-sw-dragging");
+      }
+      const base = initialChecked ? 16 : 0;
+      const raw = base + dx;
+      // Elastic resistance past bounds + tactile stretch proportional to pull
+      let clamped = Math.max(0, Math.min(16, raw));
+      let over = 0;
+      if (raw < 0) over = Math.max(-5, raw * 0.32);
+      else if (raw > 16) over = Math.min(5, (raw - 16) * 0.32);
+
+      const midStretch = Math.sin((clamped / 16) * Math.PI) * 4.5;
+      const stretch = Math.min(6.5, midStretch + Math.abs(over) * 0.9);
+      const w = 16 + stretch;
+      let x = clamped;
+      if (raw > 16) {
+        x = Math.max(0, 32 - w);
+      } else if (raw < 0) {
+        x = 0;
+      } else {
+        x = Math.max(0, Math.min(32 - w, clamped - stretch * 0.4));
+      }
+      lastPos = clamped;
+      activeSw.style.setProperty("--sw-w", `${w.toFixed(1)}px`);
+      activeSw.style.setProperty("--sw-x", `${x.toFixed(1)}px`);
+    });
+
+    function finishDrag() {
+      if (!activeSw) return;
+      const sw = activeSw;
+      activeSw = null;
+      if (!didDrag) return;
+
+      sw.classList.remove("is-sw-dragging");
+      sw.style.removeProperty("--sw-w");
+      sw.style.removeProperty("--sw-x");
+
+      const nextChecked = lastPos >= 8;
+      suppressClickTarget = sw;
+      setTimeout(() => { if (suppressClickTarget === sw) suppressClickTarget = null; }, 80);
+
+      if (nextChecked !== sw.checked) {
+        sw.checked = nextChecked;
+        sw.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    }
+
+    document.addEventListener("pointerup", finishDrag);
+    document.addEventListener("pointercancel", finishDrag);
+
+    document.addEventListener("click", (e) => {
+      if (suppressClickTarget && e.target === suppressClickTarget) {
+        e.preventDefault();
+        e.stopPropagation();
+        suppressClickTarget = null;
+      }
+    }, true);
+
+    document.addEventListener("change", (e) => {
+      const sw = e.target && e.target.matches && e.target.matches('.admin-body input[type="checkbox"]:not(.is-hidden)')
+        ? e.target
+        : null;
+      if (sw && !sw.classList.contains("is-sw-dragging")) {
+        triggerPop(sw, sw.checked);
+      }
+    });
+  })();
+
   global.AdminHistory = AdminHistory;
 
   global.AdminCore = {

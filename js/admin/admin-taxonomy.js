@@ -273,7 +273,7 @@
           ${tags.length ? tags.map((t, tIdx) => `
             <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 8px;background:#ffffff;border:1px solid #d4d4cf;border-radius:8px;font-size:0.78rem;font-weight:600;">
               <span>${esc(t)}</span>
-              <button type="button" data-tax-tag-del="${tIdx}" style="border:none;background:transparent;color:#c7413d;cursor:pointer;font-weight:700;padding:0 2px;line-height:1;" title="Rimuovi tag">✕</button>
+              <button type="button" class="tax-tag-del-btn" data-tax-tag-del="${tIdx}" title="Rimuovi tag">✕</button>
             </span>
           `).join("") : `<span style="font-size:0.78rem;color:var(--muted);">Nessun tag suggerito.</span>`}
         </div>

@@ -901,10 +901,11 @@
       for (let i = 1; i < N; i++) {
         let localTurn = 0;
         if (i <= 10) {
-          localTurn = (3.5 * Math.sin(i * 0.45)) * (Math.PI / 180);
+          localTurn = (3.0 * Math.sin(i * 0.45)) * (Math.PI / 180);
         } else {
           const u = (i - 10) / (N - 1 - 10);
-          localTurn = -(14 + 156 * Math.pow(u, 0.92)) * (Math.PI / 180);
+          // Curvatura positiva (+): segue naturalmente la scia della curva antioraria attorno alla "C"
+          localTurn = (12 + 126 * Math.pow(u, 0.94)) * (Math.PI / 180);
         }
         const a = backAngle + localTurn;
         const len = SEG * S * (i === 1 ? 0.95 : 1);
@@ -949,23 +950,24 @@
       this.tailPhase += dt * 1.1;
       const S = this.S;
       const sp = this.spine;
-      const k = Math.min(1, dt * 5.0);
+      const k = Math.min(1, dt * 4.6);
       this.pos.x = lerp(this.pos.x, x, k);
       this.pos.y = lerp(this.pos.y, y, k);
       this.heading += angDiff(this.heading, headAngle) * k;
-      this.speed *= Math.max(0, 1 - dt * 10);
-      this.baskCurl = lerp(this.baskCurl, 1, Math.min(1, dt * 3.2));
+      this.speed *= Math.max(0, 1 - dt * 9);
+      this.baskCurl = lerp(this.baskCurl, 1, Math.min(1, dt * 3.0));
 
       const backAngle = this.heading + Math.PI;
       const tmp = Array.from({ length: N }, () => ({ x: 0, y: 0 }));
       for (let i = 1; i < N; i++) {
         let localTurn = 0;
         if (i <= 10) {
-          localTurn = (3.5 * Math.sin(i * 0.45)) * (Math.PI / 180);
+          localTurn = (3.0 * Math.sin(i * 0.45)) * (Math.PI / 180);
         } else {
           const u = (i - 10) / (N - 1 - 10);
           const idleSway = Math.sin(this.tailPhase - u * 1.4) * 3.8 * u;
-          localTurn = -(14 + 156 * Math.pow(u, 0.92) + idleSway) * (Math.PI / 180);
+          // Curvatura coerente con la rotazione antioraria (coda che accompagna la curva senza piegare a destra)
+          localTurn = (12 + 126 * Math.pow(u, 0.94) + idleSway) * (Math.PI / 180);
         }
         const a = backAngle + localTurn;
         const len = SEG * S * (i === 1 ? 0.95 : 1);
@@ -975,7 +977,7 @@
       const offX = this.pos.x - tmp[HEAD].x;
       const offY = this.pos.y - tmp[HEAD].y;
       for (let i = 0; i < N; i++) {
-        const rate = i <= 10 ? k : Math.min(1, dt * (4.4 - (i - 10) * 0.13));
+        const rate = i <= 10 ? k : Math.min(1, dt * (3.8 - (i - 10) * 0.11));
         sp[i].x = lerp(sp[i].x, tmp[i].x + offX, rate);
         sp[i].y = lerp(sp[i].y, tmp[i].y + offY, rate);
       }
@@ -1563,9 +1565,42 @@
   let scanTimer = 99;
   const messedElements = new Map();
 
-  // Scala Hero desktop +25% (0.72 -> 0.90), mobile invariato (0.50)
+  // Scala Hero sempre proporzionale all'altezza reale renderizzata della lettera "C" di GIP-ARC (coerente Desktop & Mobile)
+  function getHeroLetterCRect() {
+    if (!heroSlotEl) return null;
+    const svg = heroSlotEl.querySelector(".giparc-logo");
+    if (!svg) return null;
+    const svgR = svg.getBoundingClientRect();
+    if (svgR.width < 40 || svgR.height < 12) return null;
+    const letters = svg.querySelectorAll(".giparc-letter");
+    const cEl = letters && letters.length >= 7 ? letters[6] : null;
+    if (cEl) {
+      const cr = cEl.getBoundingClientRect();
+      if (cr.width > 6 && cr.height > 10) return { svgR, cR: cr };
+    }
+    // Fallback geometrico esatto dal viewBox 442x104 ("C" occupa x: 366..440)
+    const cLeft = svgR.left + svgR.width * (366 / 442);
+    const cWidth = svgR.width * (74 / 442);
+    return {
+      svgR,
+      cR: {
+        left: cLeft,
+        right: cLeft + cWidth,
+        top: svgR.top,
+        bottom: svgR.bottom,
+        width: cWidth,
+        height: svgR.height
+      }
+    };
+  }
+
   function getHeroScale() {
-    return window.innerWidth <= 780 ? 0.50 : 0.90;
+    const geom = getHeroLetterCRect();
+    if (geom && geom.cR.height > 10) {
+      // Rapporto esatto (126.7px su desktop 560px -> S=0.90; 56.5px su mobile 250px -> S=0.40)
+      return clamp(geom.cR.height / 140, 0.34, 0.96);
+    }
+    return window.innerWidth <= 780 ? 0.42 : 0.90;
   }
 
   function getRoamScale() {
@@ -1660,47 +1695,58 @@
     return selectedMood === "auto" ? activeEmotion : selectedMood;
   }
 
-  /* ================= ANCORE HERO ("C" DI GIP-ARC COME ROCCIA) ================= */
+  /* ================= ANCORE HERO ("C" DI GIP-ARC COME PIETRA SUL FOGLIO) ================= */
   function getHeroAnchors() {
     if (!heroSlotEl || !heroStageEl) return null;
-    const svg = heroSlotEl.querySelector(".giparc-logo");
-    if (!svg) return null;
+    const geom = getHeroLetterCRect();
+    if (!geom) return null;
     const stageR = heroStageEl.getBoundingClientRect();
-    const svgR = svg.getBoundingClientRect();
-    if (svgR.width < 40) return null;
+    const { svgR, cR } = geom;
 
-    const isMobile = window.innerWidth <= 780;
     const S = getHeroScale();
 
-    const cClipX = (svgR.left - stageR.left) + svgR.width * 0.91;
-    const hideX = cClipX - 78 * S;
-    const hideY = (svgR.top - stageR.top) + svgR.height * 0.54;
+    // Taglio SOLO sul bordo sinistro esterno del tratto nero della "C" (così non spunta dietro la "R",
+    // ma attraversa liberamente lo spazio bianco interno della "C" passando fisicamente SOTTO i tratti neri!)
+    const cClipX = (cR.left - stageR.left) + cR.width * 0.08;
+    const cRightX = (cR.right - stageR.left);
+    const cCenterY = (cR.top - stageR.top) + cR.height * 0.56;
 
-    const baskOffset = isMobile ? 20 : 46;
-    const rawBaskX = (svgR.left - stageR.left) + svgR.width + baskOffset;
-    const maxBaskX = (window.innerWidth - stageR.left) - (isMobile ? 34 : 68);
+    const hideX = cClipX - 58 * S;
+    const hideY = cCenterY;
+
+    // Punto di uscita sull'apertura destra della "C" e punto di riposo (proporzionale alla "C" su Desktop e Mobile)
+    const apertureX = cRightX - cR.width * 0.06;
+    const apertureY = (cR.top - stageR.top) + cR.height * 0.54;
+
+    const rawBaskX = cRightX + 52 * S;
+    const maxBaskX = (window.innerWidth - stageR.left) - 42 * S;
     const baskX = Math.min(rawBaskX, maxBaskX);
-    const baskY = (svgR.top - stageR.top) + svgR.height * (isMobile ? 0.34 : 0.31);
+    const baskY = (cR.top - stageR.top) + cR.height * 0.31;
 
     return {
       cClipX,
-      cClipViewportX: svgR.left + svgR.width * 0.91,
+      cClipViewportX: cR.left + cR.width * 0.08,
+      cRightX,
+      cRightViewportX: cR.right,
+      apertureX,
+      apertureY,
       hideX,
       hideY,
-      hideViewportX: svgR.left + svgR.width * 0.91 - 85 * S,
-      hideViewportY: svgR.top + svgR.height * 0.54,
+      hideViewportX: cR.left + cR.width * 0.08 - 64 * S,
+      hideViewportY: cR.top + cR.height * 0.56,
       baskX,
       baskY,
       baskViewportX: stageR.left + baskX,
       baskViewportY: stageR.top + baskY,
-      svgRect: svgR
+      svgRect: svgR,
+      cRect: cR
     };
   }
 
   function applyHeroClip(active, cClipX) {
     if (!heroStageEl) return;
     if (active && typeof cClipX === "number") {
-      heroStageEl.style.clipPath = `inset(-120px -280px -140px ${f(cClipX)}px)`;
+      heroStageEl.style.clipPath = `inset(-140px -300px -160px ${f(cClipX)}px)`;
       heroStageEl.classList.remove("is-exposed");
     } else {
       heroStageEl.style.clipPath = "none";
@@ -2140,8 +2186,45 @@
     }
   }
 
-  function removeHudBar() {
+  let hudRevealTimer = 0;
+  let hudPulseTimer = 0;
+  let hudHintShowTimer = 0;
+  let hudHintHideTimer = 0;
+  let moodSheetBackdropEl = null;
+  let moodSheetLocked = false;
+  const DOCK_HINT_SESSION_KEY = "giparc_geko_dock_hint_seen";
+
+  function dismissDockHint() {
+    clearTimeout(hudHintShowTimer);
+    clearTimeout(hudHintHideTimer);
+    const hintEl = hudBarEl && hudBarEl.querySelector("#geko-dock-hint");
+    if (hintEl) hintEl.classList.remove("is-visible");
+  }
+
+  function closeMoodMenu(fromPop = false) {
+    if (!moodMenuOpen) return;
     moodMenuOpen = false;
+    if (moodSheetBackdropEl) moodSheetBackdropEl.classList.remove("is-open");
+    if (moodSheetLocked && window.GiparcSheet) {
+      window.GiparcSheet.unlockBody();
+      moodSheetLocked = false;
+    }
+    if (window.GiparcSheet) {
+      window.GiparcSheet.popOverlay("geko-mood-menu", fromPop);
+    }
+    updateHudState();
+  }
+
+  function removeHudBar() {
+    clearTimeout(hudRevealTimer);
+    clearTimeout(hudPulseTimer);
+    clearTimeout(hudHintShowTimer);
+    clearTimeout(hudHintHideTimer);
+    closeMoodMenu(false);
+    if (moodSheetBackdropEl) {
+      moodSheetBackdropEl.remove();
+      moodSheetBackdropEl = null;
+    }
     if (hudBarEl) {
       hudBarEl.remove();
       hudBarEl = null;
@@ -2159,13 +2242,14 @@
     const labelEl = hudBarEl.querySelector("#geko-mood-label");
     const menuEl = hudBarEl.querySelector("#geko-mood-menu");
     const countBadge = hudBarEl.querySelector("#geko-mess-badge");
+    const isMobile = window.innerWidth <= 780;
 
     if (dotEl) dotEl.style.background = safe ? MOOD_DEFS.curioso.dot : effDef.dot;
     if (labelEl) {
       if (safe) {
         labelEl.textContent = selectedMood === "quieto" ? "Quieto" : "Compagnia";
       } else if (selectedMood === "auto") {
-        labelEl.textContent = `Auto · ${effDef.label}`;
+        labelEl.textContent = isMobile ? effDef.label : `Auto · ${effDef.label}`;
       } else {
         labelEl.textContent = def.label;
       }
@@ -2177,6 +2261,9 @@
         btn.classList.toggle("is-active", m === selectedMood);
       });
     }
+    if (moodSheetBackdropEl) {
+      moodSheetBackdropEl.classList.toggle("is-open", moodMenuOpen && isMobile);
+    }
     if (countBadge) {
       const n = messedElements.size;
       countBadge.textContent = n > 0 ? String(n) : "";
@@ -2186,6 +2273,13 @@
 
   function showHudBar() {
     removeHudBar();
+
+    moodSheetBackdropEl = document.createElement("div");
+    moodSheetBackdropEl.className = "geko-mood-sheet-backdrop";
+    moodSheetBackdropEl.setAttribute("data-gecko-ignore", "1");
+    moodSheetBackdropEl.addEventListener("click", () => closeMoodMenu(false));
+    document.body.appendChild(moodSheetBackdropEl);
+
     hudBarEl = document.createElement("div");
     hudBarEl.className = "geko-hud-bar";
     hudBarEl.setAttribute("data-gecko-ignore", "1");
@@ -2203,45 +2297,116 @@
       `;
     }).join("");
 
+    const isTouchUi = (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || window.innerWidth <= 780;
+    const hintText = isTouchUi
+      ? "Cambia mood qui sotto · doppio tap sul Geko per farlo tornare"
+      : "Cambia mood qui sotto · doppio click sul Geko per farlo tornare";
+
+    let shouldShowHint = false;
+    try {
+      shouldShowHint = !sessionStorage.getItem(DOCK_HINT_SESSION_KEY);
+    } catch (_) {
+      shouldShowHint = false;
+    }
+
     hudBarEl.innerHTML = `
-      <div class="geko-mood-wrap">
-        <div class="geko-mood-menu" id="geko-mood-menu" role="menu">
-          ${optionsHTML}
+      ${shouldShowHint ? `<div class="geko-dock-hint" id="geko-dock-hint" role="status">${esc(hintText)}</div>` : ""}
+      <div class="geko-dock-shell" role="toolbar" aria-label="Controlli Geko">
+        <div class="geko-mood-wrap">
+          <div class="geko-mood-menu" id="geko-mood-menu" role="menu">
+            <div class="geko-mood-sheet-head">
+              <div class="geko-mood-sheet-handle" aria-hidden="true"></div>
+              <div class="geko-mood-sheet-title">
+                <span>Umore del Geko</span>
+                <button type="button" class="score-close-btn" id="geko-mood-close-btn" aria-label="Chiudi">×</button>
+              </div>
+            </div>
+            ${optionsHTML}
+          </div>
+          <button type="button" class="geko-dock-btn" id="geko-mood-btn" title="Cambia umore del Geko" aria-haspopup="menu">
+            <span class="geko-hud-dot" id="geko-mood-dot" aria-hidden="true"></span>
+            <span class="geko-dock-prefix">Mood:</span>
+            <span id="geko-mood-label">Auto</span>
+            <span class="geko-mood-caret notranslate" aria-hidden="true">▾</span>
+          </button>
         </div>
-        <button type="button" class="geko-mood-pill" id="geko-mood-btn" title="Cambia umore del Geko">
-          <span class="geko-hud-dot" id="geko-mood-dot" aria-hidden="true"></span>
-          <span id="geko-mood-label">Auto</span>
-          <span class="geko-mood-caret notranslate" aria-hidden="true">▾</span>
+        <span class="geko-dock-sep" aria-hidden="true"></span>
+        <button type="button" class="geko-dock-btn is-restore" id="geko-restore-btn" title="Rimetti a posto e richiama il Geko">
+          <span class="notranslate" aria-hidden="true">↺</span>
+          <span>Rimetti a posto</span>
+          <span class="geko-mess-badge notranslate" id="geko-mess-badge" style="display:none;"></span>
         </button>
       </div>
-      <button type="button" class="geko-recall-pill" id="geko-restore-btn" title="Rimetti tutto a posto e richiama il Geko">
-        <span class="notranslate" aria-hidden="true">↺</span>
-        <span class="geko-recall-text-full">Rimetti tutto a posto</span>
-        <span class="geko-recall-text-short">Rimetti a posto</span>
-        <span class="geko-mess-badge notranslate" id="geko-mess-badge" style="display:none;"></span>
-      </button>
     `;
+
+    const moodMenuEl = hudBarEl.querySelector("#geko-mood-menu");
+    if (moodMenuEl && window.GiparcSheet && typeof window.GiparcSheet.attachDrag === "function") {
+      window.GiparcSheet.attachDrag(moodMenuEl, {
+        headerSelector: ".geko-mood-sheet-head",
+        onClose: () => closeMoodMenu(false),
+        enabled: () => window.innerWidth <= 780 && moodMenuOpen
+      });
+    }
+
+    hudBarEl.querySelector("#geko-mood-close-btn")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeMoodMenu(false);
+    });
 
     hudBarEl.querySelector("#geko-mood-btn").addEventListener("click", (e) => {
       e.stopPropagation();
-      moodMenuOpen = !moodMenuOpen;
-      updateHudState();
+      dismissDockHint();
+      if (moodMenuOpen) {
+        closeMoodMenu(false);
+      } else {
+        moodMenuOpen = true;
+        if (window.innerWidth <= 780 && window.GiparcSheet) {
+          if (!moodSheetLocked) {
+            window.GiparcSheet.lockBody();
+            moodSheetLocked = true;
+          }
+          window.GiparcSheet.pushOverlay("geko-mood-menu", (fromPop) => closeMoodMenu(fromPop));
+        }
+        updateHudState();
+      }
     });
 
     hudBarEl.querySelectorAll("[data-geko-mood]").forEach(btn => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
+        dismissDockHint();
         setMood(btn.getAttribute("data-geko-mood"), false);
+        closeMoodMenu(false);
       });
     });
 
     hudBarEl.querySelector("#geko-restore-btn").addEventListener("click", (e) => {
       e.stopPropagation();
+      dismissDockHint();
+      closeMoodMenu(false);
       sendHome(true);
     });
 
     document.body.appendChild(hudBarEl);
     updateHudState();
+
+    // Coreografia di ingresso in 2 tempi: il Geko parte subito, il dock sale dopo 500ms con un singolo accento periferico
+    hudRevealTimer = setTimeout(() => {
+      if (!hudBarEl) return;
+      hudBarEl.classList.add("is-entered");
+      hudPulseTimer = setTimeout(() => {
+        if (hudBarEl) hudBarEl.classList.add("is-pulse");
+      }, 220);
+
+      if (shouldShowHint) {
+        try { sessionStorage.setItem(DOCK_HINT_SESSION_KEY, "1"); } catch (_) {}
+        hudHintShowTimer = setTimeout(() => {
+          const h = hudBarEl && hudBarEl.querySelector("#geko-dock-hint");
+          if (h) h.classList.add("is-visible");
+          hudHintHideTimer = setTimeout(dismissDockHint, 4200);
+        }, 180);
+      }
+    }, reducedMotion ? 20 : 500);
   }
 
   /* ================= DECISIONI CERVELLO PER I 4 MOOD ================= */
@@ -2654,6 +2819,8 @@
 
   function sendHome(restoreLayout = true) {
     if (mode !== "roaming" || !roamRig) return;
+    dismissDockHint();
+    closeMoodMenu(false);
     if (brain.action === "home") {
       finishRoamingImmediate();
       return;
@@ -2825,24 +2992,38 @@
       if (mode === "emerging") {
         heroPhaseT += dt;
         const S = heroRig.S;
-        // Prima fase: esce da sotto la C curvando morbidamente verso l'alto-destra,
-        // poi gira verso il punto basking già orientato verso l'alto (zero rotazione secca sul posto!)
-        const midX = a.baskX + 12 * S;
-        const midY = a.baskY + 14 * S;
-        const distFinal = Math.hypot(a.baskX - heroRig.pos.x, a.baskY - heroRig.pos.y);
+        const emergeDur = 1.48;
+        const uRaw = clamp(heroPhaseT / emergeDur, 0, 1);
 
-        if (heroPhaseT < 0.72) {
-          applyHeroClip(true, a.cClipX);
-          heroRig.step(dt, { x: midX, y: midY, speed: 0.92 });
-        } else if (distFinal > 8 * S && heroPhaseT < 1.65) {
-          const tailOut = heroRig.spine[N - 1].x > a.cClipX + 2;
-          applyHeroClip(!tailOut, a.cClipX);
-          heroRig.step(dt, { x: a.baskX, y: a.baskY, speed: 0.78 });
+        // Curva di Bézier cubica continua: esce dall'ansa della "C" curvando in senso antiorario fino al punto di riposo
+        const p0x = a.hideX, p0y = a.hideY;
+        const p1x = a.apertureX + 28 * S, p1y = a.apertureY + 6 * S;
+        const p2x = a.baskX + 24 * S, p2y = a.baskY + 22 * S;
+        const p3x = a.baskX, p3y = a.baskY;
+
+        const evalArc = (t) => {
+          const mt = 1 - t;
+          const mt2 = mt * mt;
+          const t2 = t * t;
+          return {
+            x: mt2 * mt * p0x + 3 * mt2 * t * p1x + 3 * mt * t2 * p2x + t2 * t * p3x,
+            y: mt2 * mt * p0y + 3 * mt2 * t * p1y + 3 * mt * t2 * p2y + t2 * t * p3y
+          };
+        };
+
+        const allClearOfC = heroRig.spine.every(pt => pt.x > a.cRightX + 2);
+        applyHeroClip(!allClearOfC, a.cClipX);
+
+        const distFinal = Math.hypot(a.baskX - heroRig.pos.x, a.baskY - heroRig.pos.y);
+        if (uRaw < 0.94 && distFinal > 9 * S) {
+          const lookT = Math.min(1, easeInOut(uRaw) + 0.14);
+          const targetPt = evalArc(lookT);
+          // Profilo di velocità morbido: accelera uscendo dalla "C", rallenta dolcemente all'arrivo
+          const spd = 0.62 + 0.36 * Math.sin(uRaw * Math.PI);
+          heroRig.step(dt, { x: targetPt.x, y: targetPt.y, speed: spd });
         } else {
-          const tailOut = heroRig.spine[N - 1].x > a.cClipX + 2;
-          if (tailOut) applyHeroClip(false);
           heroRig.relaxToBask(dt, a.baskX, a.baskY, -113 * Math.PI / 180);
-          if (heroPhaseT > 2.25) {
+          if (heroPhaseT > emergeDur + 0.72) {
             mode = "basking";
             applyHeroClip(false);
           }
@@ -2854,12 +3035,17 @@
         heroView.draw(heroRig.pose());
       } else if (mode === "retreating") {
         heroPhaseT += dt;
+        const S = heroRig.S;
         applyHeroClip(true, a.cClipX);
-        heroRig.step(dt, { x: a.hideX - 38 * heroRig.S, y: a.hideY, speed: 1.42 });
+        // Rientro morbido: prima imbocca l'apertura della "C", poi scivola sotto il tratto nero fino al riparo
+        const pastAperture = heroRig.pos.x < a.apertureX + 8 * S;
+        const tx = pastAperture ? (a.hideX - 44 * S) : a.apertureX;
+        const ty = pastAperture ? a.hideY : a.apertureY;
+        heroRig.step(dt, { x: tx, y: ty, speed: 1.32 });
         heroView.draw(heroRig.pose());
 
         const allUnderC = heroRig.spine.every(pt => pt.x < a.cClipX - 2);
-        if (allUnderC || heroPhaseT > 1.25) {
+        if (allUnderC || heroPhaseT > 1.35) {
           mode = "hidden";
           heroSvgEl.style.opacity = "0";
           heroStageEl.classList.add("is-tucked");
@@ -2912,7 +3098,42 @@
         if (ht.toHeroC && ht.phase === "approach") {
           const d = Math.hypot(ht.approachX - roamRig.pos.x, ht.approachY - roamRig.pos.y);
           stepTarget = { x: ht.approachX, y: ht.approachY, speed: 1.42 };
-          if (d < 26 * S || brain.t > 2.8) {
+          if (d < 28 * S || brain.t > 2.8) {
+            const aHero = getHeroAnchors();
+            if (aHero && heroRig && heroView && heroStageEl && heroSvgEl) {
+              const stageR = heroStageEl.getBoundingClientRect();
+              heroRig.setScale(getHeroScale());
+              heroRig.place(
+                roamRig.pos.x - stageR.left,
+                roamRig.pos.y - stageR.top,
+                roamRig.heading
+              );
+              heroSvgEl.style.opacity = "1";
+              heroStageEl.classList.remove("is-tucked");
+              applyHeroClip(true, aHero.cClipX);
+
+              syncBrandAwakeClass(false);
+              hideThought();
+              removeHudBar();
+              if (roamLayerEl) {
+                roamLayerEl.remove();
+                roamLayerEl = null;
+                roamSvgEl = null;
+                roamRig = null;
+                roamView = null;
+              }
+              mode = "retreating";
+              heroPhaseT = 0;
+              heroView.draw(heroRig.pose());
+              clearTimeout(emergeDelayTimer);
+              emergeDelayTimer = setTimeout(() => {
+                if (mode === "hidden" && currentRoute === "archivio" && window.scrollY <= 48) {
+                  startEmerge();
+                }
+              }, 1650);
+              rafId = requestAnimationFrame(tick);
+              return;
+            }
             ht.phase = "tuck";
             brain.t = 0;
             if (roamLayerEl) {
@@ -3111,8 +3332,7 @@
 
     window.addEventListener("click", (e) => {
       if (moodMenuOpen && hudBarEl && !hudBarEl.contains(e.target)) {
-        moodMenuOpen = false;
-        updateHudState();
+        closeMoodMenu(false);
       }
     });
 

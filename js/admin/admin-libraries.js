@@ -156,8 +156,11 @@
             ${fontsRowsHTML}
           </div>
 
-          <details style="border:1px solid #dcdcd6;border-radius:12px;background:#fafaf8;padding:12px;" open>
-            <summary style="cursor:pointer;font-size:0.84rem;font-weight:700;user-select:none;">+ Carica nuovo Font (Self-Hosted su Cloudflare R2)</summary>
+          <details class="adm-subfold" open>
+            <summary class="adm-subfold-summary">
+              <span>+ Carica nuovo Font (Self-Hosted su Cloudflare R2)</span>
+              <span class="adm-subfold-chev" aria-hidden="true"></span>
+            </summary>
             <div style="display:flex;flex-direction:column;gap:10px;margin-top:11px;">
               <div class="field-grid-2">
                 <div class="field">
@@ -165,8 +168,12 @@
                   <input type="text" class="adm-input" id="lib-font-name" autocomplete="off" data-lpignore="true" placeholder="Es. Neue Haas Grotesk Bold">
                 </div>
                 <div class="field">
-                  <label for="lib-font-file">File Font (.woff2 consigliato, anche .woff / .ttf / .otf)</label>
-                  <input type="file" class="adm-input" id="lib-font-file" accept=".woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf,font/otf">
+                  <label for="lib-font-file-trigger">File Font (.woff2 consigliato, anche .woff / .ttf / .otf)</label>
+                  <input type="file" class="is-hidden" id="lib-font-file" accept=".woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf,font/otf">
+                  <button type="button" class="adm-file-trigger" id="lib-font-file-trigger">
+                    <span class="adm-file-trigger-cta">Scegli file</span>
+                    <span class="adm-file-trigger-name" id="lib-font-file-name">Nessun file selezionato</span>
+                  </button>
                 </div>
               </div>
 
@@ -345,6 +352,44 @@
         Core().showToast(`Font "${f.label}" eliminato. Ricorda di salvare Sito & Aspetto.`, "ok");
       });
     });
+
+    const fileTrigger = mountEl.querySelector("#lib-font-file-trigger");
+    const fileInputEl = mountEl.querySelector("#lib-font-file");
+    const fileNameEl = mountEl.querySelector("#lib-font-file-name");
+    const updateFontFileUI = (f) => {
+      if (!fileTrigger || !fileNameEl) return;
+      if (f) {
+        fileTrigger.classList.add("has-file");
+        const sz = Core() && Core().formatBytes ? ` (${Core().formatBytes(f.size)})` : "";
+        fileNameEl.textContent = `${f.name}${sz}`;
+      } else {
+        fileTrigger.classList.remove("has-file");
+        fileNameEl.textContent = "Nessun file selezionato";
+      }
+    };
+    if (fileTrigger && fileInputEl) {
+      fileTrigger.addEventListener("click", () => fileInputEl.click());
+      fileInputEl.addEventListener("change", () => {
+        updateFontFileUI(fileInputEl.files && fileInputEl.files[0]);
+      });
+      fileTrigger.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        fileTrigger.classList.add("is-dragover");
+      });
+      fileTrigger.addEventListener("dragleave", () => fileTrigger.classList.remove("is-dragover"));
+      fileTrigger.addEventListener("drop", (e) => {
+        e.preventDefault();
+        fileTrigger.classList.remove("is-dragover");
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!f) return;
+        try {
+          const dt = new DataTransfer();
+          dt.items.add(f);
+          fileInputEl.files = dt.files;
+        } catch (_) {}
+        updateFontFileUI(f);
+      });
+    }
 
     const uploadBtn = mountEl.querySelector("#lib-font-upload-btn");
     if (uploadBtn) {

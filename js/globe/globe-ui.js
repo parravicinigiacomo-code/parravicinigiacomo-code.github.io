@@ -6,7 +6,7 @@
    ========================================================================== */
 
 import * as THREE from "three";
-import { latLngToMorph } from "./globe-atlas.js";
+import { latLngToMorph } from "./globe-atlas.js?v=12";
 
 const KANAL_HEX = {
   giallo: "#d6c900",
@@ -31,6 +31,31 @@ function esc(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function toTitleCasePlace(str) {
+  const raw = String(str || "").trim();
+  if (!raw) return "";
+  const letters = raw.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g, "");
+  // Normalizza in Title Case quando il titolo/luogo è tutto MAIUSCOLO (es. ANVERSA, BRUGGE, VAL D'AOSTA)
+  if (!letters || letters !== letters.toUpperCase()) return raw;
+  const minor = new Set(["di", "da", "de", "del", "della", "delle", "degli", "dei", "dello", "in", "su", "a", "al", "la", "le", "il", "lo", "e", "et", "of", "the", "sur", "en", "du", "des"]);
+  const words = raw.toLowerCase().split(/\s+/);
+  return words.map((w, idx) => {
+    // Gestisce apostrofi (es. d'aosta, l'aquila) e trattini (es. saint-tropez)
+    return w.split("-").map((seg, sIdx) => {
+      if (seg.includes("'")) {
+        const parts = seg.split("'");
+        return parts.map((p, pIdx) => {
+          if (!p) return "";
+          if (pIdx === 0 && idx > 0 && p.length <= 2) return p;
+          return p.charAt(0).toUpperCase() + p.slice(1);
+        }).join("'");
+      }
+      if (idx > 0 && sIdx === 0 && minor.has(seg)) return seg;
+      return seg.charAt(0).toUpperCase() + seg.slice(1);
+    }).join("-");
+  }).join(" ");
 }
 
 function resolvePinColor(col) {
@@ -116,15 +141,16 @@ function buildPostPins(rawPins, archivio) {
       ? post.copertina
       : ((mediaList.find(g => g && g.url && !isVideoUrl(g.url)) || {}).url || "");
 
+    const cleanTitle = toTitleCasePlace(post.titolo || post.luogo || "Senza titolo");
     postClusters.push({
       id: `post-${post.id}`,
       postId: post.id,
       lat,
       lng,
       color: resolvePinColor(post.colore),
-      title: post.titolo || "Senza titolo",
+      title: cleanTitle,
       date: post.data || "",
-      caption: post.abstract || post.sottotitolo || post.luogo || "",
+      caption: post.abstract || post.sottotitolo || toTitleCasePlace(post.luogo || ""),
       link: `index.html#item/${post.id}`,
       coverImg,
       photoCount
@@ -141,7 +167,7 @@ function buildPostPins(rawPins, archivio) {
       lat: Number(pin.lat),
       lng: Number(pin.lng),
       color: resolvePinColor(pin.colore),
-      title: pin.viaggio || pin.titolo || "Luogo",
+      title: toTitleCasePlace(pin.viaggio || pin.titolo || "Luogo"),
       date: pin.data || "",
       caption: pin.didascalia || "",
       link: resolveLink(pin),
@@ -204,18 +230,21 @@ export function initGlobeUI({ rawPins, archivio, onFlyToCluster, onUserInteract 
     allClusters.forEach(c => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "trip-chip" + (activeFilter === c.id ? " is-active" : "");
-      btn.innerHTML = `<span class="trip-chip-dot" style="background:${esc(c.color)}"></span><span>${esc(c.title)}</span>`;
+      btn.className = "hud-chip" + (activeFilter === c.id ? " is-active" : "");
+      btn.innerHTML = `<span class="hud-chip-dot" style="background:${esc(c.color)}"></span><span>${esc(c.title)}</span>`;
       btn.addEventListener("click", () => {
         onUserInteract();
         if (activeFilter === c.id) {
           activeFilter = "all";
+          closeCard();
         } else {
           activeFilter = c.id;
-          selectCluster(c, true);
         }
         renderTripChips();
         rebuildPinsDOM();
+        if (activeFilter === c.id) {
+          selectCluster(c, true);
+        }
       });
       chipsRow.appendChild(btn);
     });
@@ -227,7 +256,7 @@ export function initGlobeUI({ rawPins, archivio, onFlyToCluster, onUserInteract 
     pcaDate.textContent = c.date || "Mappa";
     pcaDate.style.display = c.date ? "" : "none";
     pcaCount.textContent = c.photoCount > 0
-      ? `${c.photoCount} ${c.photoCount === 1 ? "foto" : "foto"}`
+      ? `${c.photoCount} foto`
       : "Tappa";
 
     const latStr = `${Math.abs(c.lat).toFixed(3)}°${c.lat >= 0 ? "N" : "S"}`;
@@ -289,11 +318,17 @@ export function initGlobeUI({ rawPins, archivio, onFlyToCluster, onUserInteract 
     pinItems = visibleList.map(c => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "globe-pin" + (c.id === selectedClusterId ? " is-selected" : "");
+      btn.className = "map-pin" + (c.id === selectedClusterId ? " is-selected" : "");
       btn.dataset.clusterId = c.id;
       btn.style.setProperty("--pin-color", c.color);
       btn.setAttribute("aria-label", `${c.title}${c.date ? ` (${c.date})` : ""}`);
-      btn.innerHTML = `<span class="gp-dot"></span><span class="gp-label notranslate">${esc(c.title)}</span>`;
+      btn.innerHTML = `
+        <span class="map-pin-dot">
+          <span class="pin-ping" aria-hidden="true"></span>
+          <span class="pin-ping is-delay" aria-hidden="true"></span>
+        </span>
+        <span class="map-pin-label notranslate">${esc(c.title)}</span>
+      `;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         onUserInteract();
@@ -371,10 +406,11 @@ export function initGlobeUI({ rawPins, archivio, onFlyToCluster, onUserInteract 
     camDir.copy(camera.position).normalize();
 
     pinItems.forEach((p) => {
-      latLngToMorph(p.cluster.lat, p.cluster.lng, morph, worldVec);
+      const sample = latLngToMorph(p.cluster.lat, p.cluster.lng, morph, 0.012);
+      worldVec.copy(sample.position);
       let facing = 1;
       if (morph < 0.96) {
-        normalVec.copy(worldVec).normalize();
+        normalVec.copy(sample.normal);
         facing = normalVec.dot(camDir);
       }
 

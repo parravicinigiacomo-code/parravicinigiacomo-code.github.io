@@ -51,13 +51,13 @@
 <head>
   <meta charset="UTF-8">
   <base href="${baseHref}">
-  <link rel="stylesheet" href="css/styles.css?v=11">
-  <link rel="stylesheet" href="css/animations.css?v=11">
-  <link rel="stylesheet" href="css/cantiere.css?v=11">
-  <link rel="stylesheet" href="css/geko.css?v=11">
-  <link rel="stylesheet" href="css/media-viewers.css?v=11">
-  <link rel="stylesheet" href="css/portfolio-book.css?v=11">
-  <link rel="stylesheet" href="css/custom-select.css?v=11">
+  <link rel="stylesheet" href="css/styles.css?v=12">
+  <link rel="stylesheet" href="css/animations.css?v=12">
+  <link rel="stylesheet" href="css/cantiere.css?v=12">
+  <link rel="stylesheet" href="css/geko.css?v=12">
+  <link rel="stylesheet" href="css/media-viewers.css?v=12">
+  <link rel="stylesheet" href="css/portfolio-book.css?v=12">
+  <link rel="stylesheet" href="css/custom-select.css?v=12">
   <style>
     html, body {
       margin: 0 !important;
@@ -590,25 +590,10 @@
               const n = Number(String(rawV).replace(",", "."));
               if (!Number.isFinite(n)) return "";
               const sc = Math.max(0, Math.min(10, Math.round(n * 10) / 10));
-              const pct = (sc / 10) * 100;
-              let ticks = "";
-              for (let i = 0; i <= 10; i++) ticks += `<span class="${(i === 0 || i === 5 || i === 10) ? "is-major" : ""}"></span>`;
               return `
-                <div class="dash-row is-score-row">
-                  <div class="dash-score-head">
-                    <span class="dash-label">Autovalutazione</span>
-                    <span class="dash-score-readout notranslate">${sc.toFixed(1)}<small>/ 10</small></span>
-                  </div>
-                  <div class="cad-quota">
-                    <div class="cad-quota-rail">
-                      <div class="cad-quota-base" aria-hidden="true"></div>
-                      <div class="cad-quota-ticks" aria-hidden="true">${ticks}</div>
-                      <div class="cad-quota-active" style="width:${pct.toFixed(2)}%"></div>
-                      <div class="cad-quota-dot" style="left:${pct.toFixed(2)}%"></div>
-                    </div>
-                    <div class="cad-quota-scale notranslate" aria-hidden="true"><span>0</span><span>5</span><span>10</span></div>
-                  </div>
-                  <span class="dash-score-note">Valutazione personale complessiva</span>
+                <div class="dash-row">
+                  <span class="dash-label">Voto</span>
+                  <span class="dash-val dash-score-inline notranslate">${sc.toFixed(1)}<small>/10</small></span>
                 </div>
               `;
             })()}

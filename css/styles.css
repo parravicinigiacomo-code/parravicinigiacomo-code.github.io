@@ -193,6 +193,22 @@ svg:focus:not(:focus-visible) {
 .nav-links > a:first-child { margin-left: auto; }
 .nav-links > a:last-child { margin-right: auto; }
 
+/* Desktop Opzione B: nav ancorata sull'asse della "G" (28px) in cima alla Home,
+   scorre fluidamente a destra del mini-logo quando appare allo scroll o sulle pagine interne */
+@media (min-width: 861px) {
+  .topbar .nav-links {
+    padding: 0 12px 0 8px;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+  .topbar .nav-links > a:first-child { margin-left: 0; }
+  .topbar .nav-links > a:last-child { margin-right: 0; }
+  .topbar.hero-logo-visible .nav-links {
+    /* Compensa larghezza .brand (85px) + gap .topbar (20px) + padding-left (8px) -> esatto asse 28px della "G" */
+    transform: translate3d(-113px, 0, 0);
+  }
+}
+
 .nav-links a {
   position: relative;
   display: inline-flex;
@@ -780,110 +796,27 @@ svg:focus:not(:focus-visible) {
   margin-left: 1px;
 }
 
-/* ---- Blocco Autovalutazione in pagina dettaglio (Linea di quota architettonica CAD) ---- */
-.dashboard .dash-row.is-score-row {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-}
-.dash-score-head {
-  display: grid;
-  grid-template-columns: 130px 1fr;
-  gap: 16px;
-  align-items: baseline;
-}
-.dash-score-readout {
+/* ---- Riga tipografica pulita Voto in pagina dettaglio ---- */
+.dash-val.dash-score-inline,
+.dash-score-inline {
   font-family: "IBM Plex Mono", monospace;
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: #0f0f0f;
   letter-spacing: -0.02em;
   white-space: nowrap;
+  gap: 1px;
+  align-items: baseline;
 }
-.dash-score-readout small {
+.dash-score-inline small {
   font-size: 0.78rem;
   font-weight: 500;
   color: #7c7c75;
-  margin-left: 3px;
-}
-.cad-quota {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  width: 100%;
-  padding-top: 4px;
-}
-.cad-quota-rail {
-  position: relative;
-  height: 16px;
-  width: 100%;
-  display: flex;
-  align-items: center;
-}
-.cad-quota-base {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-  background: #c8c8c2;
-  transform: translateY(-50%);
-}
-.cad-quota-ticks {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  pointer-events: none;
-}
-.cad-quota-ticks span {
-  width: 1px;
-  height: 6px;
-  background: #c2c2bc;
-}
-.cad-quota-ticks span.is-major {
-  height: 12px;
-  background: #767670;
-}
-.cad-quota-active {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  height: 2.5px;
-  background: #0f0f0f;
-  transform: translateY(-50%);
-  border-radius: 2px;
-}
-.cad-quota-dot {
-  position: absolute;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #0f0f0f;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 0 0 2px #ffffff;
-}
-.cad-quota-scale {
-  display: flex;
-  justify-content: space-between;
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.66rem;
-  color: #7c7c75;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-.dash-score-note {
-  font-size: 0.75rem;
-  color: var(--muted);
-  line-height: 1.4;
-  width: 100%;
+  margin-left: 0;
 }
 
-/* ---- Pulsante & Pannello Filtro Autovalutazione (Popover Desktop / Bottom Sheet Mobile) ---- */
+/* ---- Pulsante & Pannello Filtro Voto (Popover Desktop / Bottom Sheet Mobile) ---- */
 .filter-score-btn {
   display: inline-flex;
   align-items: center;
@@ -931,9 +864,9 @@ svg:focus:not(:focus-visible) {
   box-shadow: 0 22px 54px rgba(15, 15, 15, 0.16);
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 18px 20px 20px;
-  width: min(370px, calc(100vw - 24px));
+  gap: 14px;
+  padding: 16px 18px 18px;
+  width: min(332px, calc(100vw - 24px));
   border-radius: 16px;
   opacity: 0;
   transform: translateY(8px);
@@ -950,21 +883,26 @@ svg:focus:not(:focus-visible) {
 }
 .score-sheet-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
+.score-sheet-title-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
 .score-sheet-title {
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.2;
 }
-.score-sheet-sub {
-  margin-top: 3px;
-  font-size: 0.74rem;
-  color: #6b6b64;
-  line-height: 1.35;
+.score-sheet-count {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  color: #7c7c75;
+  font-variant-numeric: tabular-nums;
 }
 .score-sheet-head-actions {
   display: inline-flex;
