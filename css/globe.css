@@ -636,11 +636,20 @@ body.globe-body {
   .hud-counter, .hud-hint { display: none; }
   .hud-back-pill { min-height: 40px; padding: 8px 13px; }
   .hud-chip { min-height: 40px; padding: 8px 14px; }
-  .globe-hud-bottom { left: 12px; right: 12px; bottom: 12px; }
-  .hud-controls { gap: 6px; flex-wrap: wrap; }
-  .hud-seg { height: 42px; padding: 3px; }
-  .hud-seg-btn { height: 34px; padding: 0 13px; font-size: 0.75rem; }
-  .hud-btn { height: 42px; padding: 0 12px; font-size: 0.74rem; }
+  .globe-hud-bottom { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .hud-controls {
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding: 2px 0;
+  }
+  .hud-controls::-webkit-scrollbar { display: none; }
+  .hud-seg { height: 42px; padding: 2px; flex-shrink: 0; }
+  .hud-seg-btn { height: 38px; padding: 0 12px; font-size: 0.75rem; }
+  .hud-btn { height: 42px; padding: 0 11px; font-size: 0.73rem; flex-shrink: 0; white-space: nowrap; }
 
   .pin-card-anchor {
     top: auto !important;

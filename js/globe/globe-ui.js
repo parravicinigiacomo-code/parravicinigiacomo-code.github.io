@@ -6,7 +6,7 @@
    ========================================================================== */
 
 import * as THREE from "three";
-import { latLngToMorph } from "./globe-atlas.js?v=13";
+import { latLngToMorph } from "./globe-atlas.js?v=14";
 
 const KANAL_HEX = {
   giallo: "#d6c900",
@@ -93,8 +93,17 @@ function buildPostPins(rawPins, archivio) {
   const pinsByPostId = new Map();
   const manualPins = [];
 
+  function hasValidCoordPair(lat, lng) {
+    if (lat === null || lat === undefined || lat === "" || lng === null || lng === undefined || lng === "") return false;
+    const la = Number(lat);
+    const lo = Number(lng);
+    if (!Number.isFinite(la) || !Number.isFinite(lo)) return false;
+    if (Math.abs(la) < 1e-6 && Math.abs(lo) < 1e-6) return false;
+    return la >= -90 && la <= 90 && lo >= -180 && lo <= 180;
+  }
+
   safePins.forEach((pin, idx) => {
-    if (!pin || !Number.isFinite(Number(pin.lat)) || !Number.isFinite(Number(pin.lng))) return;
+    if (!pin || !hasValidCoordPair(pin.lat, pin.lng)) return;
     const pid = extractPostIdFromPin(pin);
     if (pid && postById.has(pid)) {
       if (!pinsByPostId.has(pid)) pinsByPostId.set(pid, []);
@@ -109,7 +118,7 @@ function buildPostPins(rawPins, archivio) {
 
   safePosts.forEach(post => {
     const legacyPins = pinsByPostId.get(post.id) || [];
-    const hasPostCoords = Number.isFinite(Number(post.lat)) && Number.isFinite(Number(post.lng));
+    const hasPostCoords = hasValidCoordPair(post.lat, post.lng);
     const isMapped = typeof post.inMappa === "boolean"
       ? post.inMappa
       : (hasPostCoords || legacyPins.length > 0);
@@ -118,21 +127,21 @@ function buildPostPins(rawPins, archivio) {
     let lat = hasPostCoords ? Number(post.lat) : null;
     let lng = hasPostCoords ? Number(post.lng) : null;
 
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    if (!hasValidCoordPair(lat, lng)) {
       const explicitPin = legacyPins.find(p => p.kind === "post") || legacyPins[0];
-      if (explicitPin) {
+      if (explicitPin && hasValidCoordPair(explicitPin.lat, explicitPin.lng)) {
         lat = Number(explicitPin.lat);
         lng = Number(explicitPin.lng);
       } else {
         const galWithGps = (Array.isArray(post.galleria) ? post.galleria : [])
-          .filter(g => g && Number.isFinite(Number(g.lat)) && Number.isFinite(Number(g.lng)));
+          .filter(g => g && hasValidCoordPair(g.lat, g.lng));
         if (galWithGps.length) {
           lat = galWithGps.reduce((s, g) => s + Number(g.lat), 0) / galWithGps.length;
           lng = galWithGps.reduce((s, g) => s + Number(g.lng), 0) / galWithGps.length;
         }
       }
     }
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    if (!hasValidCoordPair(lat, lng)) return;
 
     seenPostIds.add(post.id);
     const mediaList = Array.isArray(post.galleria) ? post.galleria : [];

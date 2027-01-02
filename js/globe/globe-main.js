@@ -12,9 +12,9 @@ import {
   latLngToSphereDir,
   flatXYToLatLng,
   loadAtlasTexture
-} from "./globe-atlas.js?v=13";
-import { createMorphGlobe } from "./globe-shader.js?v=13";
-import { initGlobeUI } from "./globe-ui.js?v=13";
+} from "./globe-atlas.js?v=14";
+import { createMorphGlobe } from "./globe-shader.js?v=14";
+import { initGlobeUI } from "./globe-ui.js?v=14";
 
 /* ================= 0. BRAND, NAVBAR DINAMICA, CANTIERE & TRADUTTORE ================= */
 const siteCfg = window.SITE_CONFIG || {};

@@ -115,7 +115,7 @@
           </div>
           <div class="adm-cover-info">
             <div style="font-size:0.78rem;font-weight:700;word-break:break-all;">
-              ${cov.needsUpload ? `Pronto per Cloudflare R2: ${esc(cov.filename || "media")}` : esc(cov.url)}
+              ${cov.needsUpload ? `Pronto al salvataggio: ${esc(cov.filename || "media")}` : esc(cov.url)}
             </div>
             <div class="adm-card-sub">${vid ? "Video copertina in loop silenzioso automatico" : `Immagine copertina dedicata${qTag}`}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
@@ -243,7 +243,8 @@
     }
 
     wrap.innerHTML = list.map((v, idx) => {
-      const hasGps = Number.isFinite(Number(v.lat)) && Number.isFinite(Number(v.lng));
+      const coreRef = getCore();
+      const hasGps = coreRef && coreRef.hasValidCoordPair ? coreRef.hasValidCoordPair(v.lat, v.lng) : false;
       return `
       <div class="adm-media-row">
         <div class="adm-media-thumb">
@@ -252,7 +253,10 @@
         <div class="adm-media-fields">
           <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.78rem;" data-vid-title="${idx}" value="${esc(v.titolo || "")}" placeholder="Titolo video render (es. Animazione struttura)">
           <input type="text" class="adm-input" autocomplete="off" style="padding:5px 8px;font-size:0.74rem;" data-vid-cap="${idx}" value="${esc(v.didascalia || "")}" placeholder="Didascalia opzionale...">
-          <div class="adm-card-sub" style="word-break:break-all;">${v.needsUpload ? `Pronto per Cloudflare R2: ${esc(v.filename)}` : esc(v.url)}${hasGps ? ` · GPS ${Number(v.lat).toFixed(4)}, ${Number(v.lng).toFixed(4)}` : ""}</div>
+          <div class="adm-card-sub" style="display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;">
+            <span style="overflow-wrap:anywhere;">${v.needsUpload ? `Pronto al salvataggio: ${esc(v.filename)}` : esc(v.url)}</span>
+            ${hasGps ? `<span style="white-space:nowrap;">· GPS ${Number(v.lat).toFixed(4)}, ${Number(v.lng).toFixed(4)}</span>` : ""}
+          </div>
         </div>
         <div class="adm-media-btns">
           <button type="button" class="adm-btn is-sm" data-vid-meta="${idx}" title="Imposta posizione GPS, link Google Maps o data/dispositivo">${hasGps ? "GPS ·" : "GPS"}</button>

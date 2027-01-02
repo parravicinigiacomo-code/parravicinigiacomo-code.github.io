@@ -1604,7 +1604,7 @@
   }
 
   function getRoamScale() {
-    return window.innerWidth <= 780 ? 0.96 : 1.08;
+    return window.innerWidth <= 780 ? 0.74 : 0.94;
   }
 
   /* ================= SINCRONIA SCRITTA GIP-ARC <-> GEKO ================= */
@@ -2191,6 +2191,7 @@
   let hudHintShowTimer = 0;
   let hudHintHideTimer = 0;
   let moodSheetBackdropEl = null;
+  let moodMenuEl = null;
   let moodSheetLocked = false;
   const DOCK_HINT_SESSION_KEY = "giparc_geko_dock_hint_seen";
 
@@ -2201,10 +2202,31 @@
     if (hintEl) hintEl.classList.remove("is-visible");
   }
 
+  function positionDesktopMoodMenu() {
+    if (!moodMenuEl || !hudBarEl) return;
+    if (window.innerWidth <= 780) {
+      moodMenuEl.style.left = "";
+      moodMenuEl.style.bottom = "";
+      return;
+    }
+    const btn = hudBarEl.querySelector("#geko-mood-btn");
+    if (!btn) return;
+    const r = btn.getBoundingClientRect();
+    const menuW = Math.min(244, window.innerWidth - 24);
+    const left = clamp(r.left, 12, Math.max(12, window.innerWidth - menuW - 12));
+    const bottom = Math.max(70, window.innerHeight - r.top + 12);
+    moodMenuEl.style.left = `${Math.round(left)}px`;
+    moodMenuEl.style.bottom = `${Math.round(bottom)}px`;
+  }
+
   function closeMoodMenu(fromPop = false) {
     if (!moodMenuOpen) return;
     moodMenuOpen = false;
     if (moodSheetBackdropEl) moodSheetBackdropEl.classList.remove("is-open");
+    if (moodMenuEl) {
+      moodMenuEl.classList.remove("is-open");
+      moodMenuEl.style.transform = "";
+    }
     if (moodSheetLocked && window.GiparcSheet) {
       window.GiparcSheet.unlockBody();
       moodSheetLocked = false;
@@ -2221,6 +2243,10 @@
     clearTimeout(hudHintShowTimer);
     clearTimeout(hudHintHideTimer);
     closeMoodMenu(false);
+    if (moodMenuEl) {
+      moodMenuEl.remove();
+      moodMenuEl = null;
+    }
     if (moodSheetBackdropEl) {
       moodSheetBackdropEl.remove();
       moodSheetBackdropEl = null;
@@ -2240,7 +2266,6 @@
 
     const dotEl = hudBarEl.querySelector("#geko-mood-dot");
     const labelEl = hudBarEl.querySelector("#geko-mood-label");
-    const menuEl = hudBarEl.querySelector("#geko-mood-menu");
     const countBadge = hudBarEl.querySelector("#geko-mess-badge");
     const isMobile = window.innerWidth <= 780;
 
@@ -2254,9 +2279,10 @@
         labelEl.textContent = def.label;
       }
     }
-    if (menuEl) {
-      menuEl.classList.toggle("is-open", moodMenuOpen);
-      menuEl.querySelectorAll("[data-geko-mood]").forEach(btn => {
+    if (moodMenuEl) {
+      if (moodMenuOpen && !isMobile) positionDesktopMoodMenu();
+      moodMenuEl.classList.toggle("is-open", moodMenuOpen);
+      moodMenuEl.querySelectorAll("[data-geko-mood]").forEach(btn => {
         const m = btn.getAttribute("data-geko-mood");
         btn.classList.toggle("is-active", m === selectedMood);
       });
@@ -2280,10 +2306,6 @@
     moodSheetBackdropEl.addEventListener("click", () => closeMoodMenu(false));
     document.body.appendChild(moodSheetBackdropEl);
 
-    hudBarEl = document.createElement("div");
-    hudBarEl.className = "geko-hud-bar";
-    hudBarEl.setAttribute("data-gecko-ignore", "1");
-
     const optionsHTML = VALID_MOODS.map(k => {
       const m = MOOD_DEFS[k];
       return `
@@ -2296,6 +2318,28 @@
         </button>
       `;
     }).join("");
+
+    // Portal diretto su document.body (z-index 1136 > backdrop 1134) così su mobile non resta mai intrappolato dentro il transform del dock!
+    moodMenuEl = document.createElement("div");
+    moodMenuEl.className = "geko-mood-menu";
+    moodMenuEl.id = "geko-mood-menu";
+    moodMenuEl.setAttribute("role", "menu");
+    moodMenuEl.setAttribute("data-gecko-ignore", "1");
+    moodMenuEl.innerHTML = `
+      <div class="geko-mood-sheet-head">
+        <div class="geko-mood-sheet-handle" aria-hidden="true"></div>
+        <div class="geko-mood-sheet-title">
+          <span>Umore del Geko</span>
+          <button type="button" class="score-close-btn" id="geko-mood-close-btn" aria-label="Chiudi">×</button>
+        </div>
+      </div>
+      ${optionsHTML}
+    `;
+    document.body.appendChild(moodMenuEl);
+
+    hudBarEl = document.createElement("div");
+    hudBarEl.className = "geko-hud-bar";
+    hudBarEl.setAttribute("data-gecko-ignore", "1");
 
     const isTouchUi = (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || window.innerWidth <= 780;
     const hintText = isTouchUi
@@ -2313,16 +2357,6 @@
       ${shouldShowHint ? `<div class="geko-dock-hint" id="geko-dock-hint" role="status">${esc(hintText)}</div>` : ""}
       <div class="geko-dock-shell" role="toolbar" aria-label="Controlli Geko">
         <div class="geko-mood-wrap">
-          <div class="geko-mood-menu" id="geko-mood-menu" role="menu">
-            <div class="geko-mood-sheet-head">
-              <div class="geko-mood-sheet-handle" aria-hidden="true"></div>
-              <div class="geko-mood-sheet-title">
-                <span>Umore del Geko</span>
-                <button type="button" class="score-close-btn" id="geko-mood-close-btn" aria-label="Chiudi">×</button>
-              </div>
-            </div>
-            ${optionsHTML}
-          </div>
           <button type="button" class="geko-dock-btn" id="geko-mood-btn" title="Cambia umore del Geko" aria-haspopup="menu">
             <span class="geko-hud-dot" id="geko-mood-dot" aria-hidden="true"></span>
             <span class="geko-dock-prefix">Mood:</span>
@@ -2339,7 +2373,6 @@
       </div>
     `;
 
-    const moodMenuEl = hudBarEl.querySelector("#geko-mood-menu");
     if (moodMenuEl && window.GiparcSheet && typeof window.GiparcSheet.attachDrag === "function") {
       window.GiparcSheet.attachDrag(moodMenuEl, {
         headerSelector: ".geko-mood-sheet-head",
@@ -2348,7 +2381,7 @@
       });
     }
 
-    hudBarEl.querySelector("#geko-mood-close-btn")?.addEventListener("click", (e) => {
+    moodMenuEl.querySelector("#geko-mood-close-btn")?.addEventListener("click", (e) => {
       e.stopPropagation();
       closeMoodMenu(false);
     });
@@ -2366,12 +2399,14 @@
             moodSheetLocked = true;
           }
           window.GiparcSheet.pushOverlay("geko-mood-menu", (fromPop) => closeMoodMenu(fromPop));
+        } else {
+          positionDesktopMoodMenu();
         }
         updateHudState();
       }
     });
 
-    hudBarEl.querySelectorAll("[data-geko-mood]").forEach(btn => {
+    moodMenuEl.querySelectorAll("[data-geko-mood]").forEach(btn => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         dismissDockHint();
@@ -2841,7 +2876,9 @@
     roamRig.yawT = 0;
 
     const liveSlot = document.getElementById("hero-logo-slot");
+    const isMobileVp = window.innerWidth <= 780;
     const heroVisible =
+      !isMobileVp &&
       currentRoute === "archivio" &&
       liveSlot &&
       !liveSlot.classList.contains("is-hidden") &&
@@ -2852,9 +2889,12 @@
       if (heroSvgEl) heroSvgEl.style.opacity = "0";
       const a = getHeroAnchors();
       if (a) {
+        const stageR = heroStageEl.getBoundingClientRect();
         brain.homeTarget = {
           approachX: a.baskViewportX,
           approachY: a.baskViewportY,
+          apertureX: stageR.left + a.apertureX,
+          apertureY: stageR.top + a.apertureY,
           underX: a.hideViewportX,
           underY: a.hideViewportY,
           clipX: a.cClipViewportX,
@@ -2992,13 +3032,13 @@
       if (mode === "emerging") {
         heroPhaseT += dt;
         const S = heroRig.S;
-        const emergeDur = 1.48;
+        const emergeDur = 1.38;
         const uRaw = clamp(heroPhaseT / emergeDur, 0, 1);
 
-        // Curva di Bézier cubica continua: esce dall'ansa della "C" curvando in senso antiorario fino al punto di riposo
+        // Traiettoria Bézier cubica morbida dall'interno della "C" fino al punto di riposo
         const p0x = a.hideX, p0y = a.hideY;
-        const p1x = a.apertureX + 28 * S, p1y = a.apertureY + 6 * S;
-        const p2x = a.baskX + 24 * S, p2y = a.baskY + 22 * S;
+        const p1x = a.apertureX + 26 * S, p1y = a.apertureY + 5 * S;
+        const p2x = a.baskX + 20 * S, p2y = a.baskY + 18 * S;
         const p3x = a.baskX, p3y = a.baskY;
 
         const evalArc = (t) => {
@@ -3015,15 +3055,15 @@
         applyHeroClip(!allClearOfC, a.cClipX);
 
         const distFinal = Math.hypot(a.baskX - heroRig.pos.x, a.baskY - heroRig.pos.y);
-        if (uRaw < 0.94 && distFinal > 9 * S) {
-          const lookT = Math.min(1, easeInOut(uRaw) + 0.14);
+        if (uRaw < 0.96 && distFinal > 6 * S) {
+          const lookT = Math.min(1, easeInOut(uRaw) + 0.10);
           const targetPt = evalArc(lookT);
-          // Profilo di velocità morbido: accelera uscendo dalla "C", rallenta dolcemente all'arrivo
-          const spd = 0.62 + 0.36 * Math.sin(uRaw * Math.PI);
+          // Velocità fluida e naturale: decelera dolcemente avvicinandosi al punto di riposo
+          const spd = 0.72 + 0.24 * Math.sin(uRaw * Math.PI);
           heroRig.step(dt, { x: targetPt.x, y: targetPt.y, speed: spd });
         } else {
           heroRig.relaxToBask(dt, a.baskX, a.baskY, -113 * Math.PI / 180);
-          if (heroPhaseT > emergeDur + 0.72) {
+          if (heroPhaseT > emergeDur + 0.65) {
             mode = "basking";
             applyHeroClip(false);
           }
@@ -3037,15 +3077,15 @@
         heroPhaseT += dt;
         const S = heroRig.S;
         applyHeroClip(true, a.cClipX);
-        // Rientro morbido: prima imbocca l'apertura della "C", poi scivola sotto il tratto nero fino al riparo
-        const pastAperture = heroRig.pos.x < a.apertureX + 8 * S;
-        const tx = pastAperture ? (a.hideX - 44 * S) : a.apertureX;
-        const ty = pastAperture ? a.hideY : a.apertureY;
-        heroRig.step(dt, { x: tx, y: ty, speed: 1.32 });
+        // Curva fluida unica verso l'interno della "C" senza sterzate brusche
+        const u = clamp(heroPhaseT / 1.05, 0, 1);
+        const targetX = lerp(a.apertureX, a.hideX - 54 * S, easeInOut(u));
+        const targetY = lerp(a.apertureY, a.hideY, easeInOut(u));
+        heroRig.step(dt, { x: targetX, y: targetY, speed: 1.18 });
         heroView.draw(heroRig.pose());
 
         const allUnderC = heroRig.spine.every(pt => pt.x < a.cClipX - 2);
-        if (allUnderC || heroPhaseT > 1.35) {
+        if (allUnderC || heroPhaseT > 1.45) {
           mode = "hidden";
           heroSvgEl.style.opacity = "0";
           heroStageEl.classList.add("is-tucked");
@@ -3067,7 +3107,7 @@
 
       roamAgeSec += dt;
       roamRig.setScale(getRoamScale());
-      brain.popT = Math.min(1, brain.popT + dt / 0.42);
+      brain.popT = Math.min(1, brain.popT + dt / 0.52);
       scanTimer += dt;
       if (scanTimer > 0.55) scanTargets();
 
@@ -3096,44 +3136,12 @@
           return;
         }
         if (ht.toHeroC && ht.phase === "approach") {
-          const d = Math.hypot(ht.approachX - roamRig.pos.x, ht.approachY - roamRig.pos.y);
-          stepTarget = { x: ht.approachX, y: ht.approachY, speed: 1.42 };
-          if (d < 28 * S || brain.t > 2.8) {
-            const aHero = getHeroAnchors();
-            if (aHero && heroRig && heroView && heroStageEl && heroSvgEl) {
-              const stageR = heroStageEl.getBoundingClientRect();
-              heroRig.setScale(getHeroScale());
-              heroRig.place(
-                roamRig.pos.x - stageR.left,
-                roamRig.pos.y - stageR.top,
-                roamRig.heading
-              );
-              heroSvgEl.style.opacity = "1";
-              heroStageEl.classList.remove("is-tucked");
-              applyHeroClip(true, aHero.cClipX);
-
-              syncBrandAwakeClass(false);
-              hideThought();
-              removeHudBar();
-              if (roamLayerEl) {
-                roamLayerEl.remove();
-                roamLayerEl = null;
-                roamSvgEl = null;
-                roamRig = null;
-                roamView = null;
-              }
-              mode = "retreating";
-              heroPhaseT = 0;
-              heroView.draw(heroRig.pose());
-              clearTimeout(emergeDelayTimer);
-              emergeDelayTimer = setTimeout(() => {
-                if (mode === "hidden" && currentRoute === "archivio" && window.scrollY <= 48) {
-                  startEmerge();
-                }
-              }, 1650);
-              rafId = requestAnimationFrame(tick);
-              return;
-            }
+          const apX = typeof ht.apertureX === "number" ? ht.apertureX : ht.approachX;
+          const apY = typeof ht.apertureY === "number" ? ht.apertureY : ht.approachY;
+          const d = Math.hypot(apX - roamRig.pos.x, apY - roamRig.pos.y);
+          stepTarget = { x: apX, y: apY, speed: 1.24 };
+          // Attiva il clip sulla "C" appena il muso si avvicina all'apertura, mantenendo lo STESSO scheletro FABRIK continuo (zero scatti/zoom!)
+          if (d < 44 * S || brain.t > 2.6) {
             ht.phase = "tuck";
             brain.t = 0;
             if (roamLayerEl) {
@@ -3141,14 +3149,14 @@
             }
           }
         } else if (ht.toHeroC && ht.phase === "tuck") {
-          stepTarget = { x: ht.underX - 45 * S, y: ht.underY, speed: 1.32 };
+          stepTarget = { x: ht.underX - 58 * S, y: ht.underY, speed: 1.20 };
           const allUnder = roamRig.spine.every(pt => pt.x < ht.clipX - 2);
-          if (allUnder || brain.t > 1.45) {
+          if (allUnder || brain.t > 1.65) {
             finishRoamingImmediate();
             return;
           }
         } else {
-          stepTarget = { x: ht.underX, y: ht.underY, speed: 1.48 };
+          stepTarget = { x: ht.underX, y: ht.underY, speed: 1.32 };
           const allOut = roamRig.spine.every(pt => pt.x < -12 || pt.x > vw + 12 || pt.y < -12 || pt.y > vh + 12);
           if (allOut || brain.t > 2.7) {
             finishRoamingImmediate();
@@ -3331,17 +3339,22 @@
     }, { passive: true });
 
     window.addEventListener("click", (e) => {
-      if (moodMenuOpen && hudBarEl && !hudBarEl.contains(e.target)) {
+      if (moodMenuOpen && hudBarEl && !hudBarEl.contains(e.target) && (!moodMenuEl || !moodMenuEl.contains(e.target))) {
         closeMoodMenu(false);
       }
     });
 
+    window.addEventListener("resize", () => {
+      if (moodMenuOpen) positionDesktopMoodMenu();
+    }, { passive: true });
+
     // Mobile: tap fuori dal geco in mood Giocoso attira il geco verso il punto toccato
     window.addEventListener("touchend", (e) => {
-      if (mode !== "roaming") return;
+      if (mode !== "roaming" || moodMenuOpen) return;
       const touch = e.changedTouches && e.changedTouches[0];
       if (!touch) return;
       if (hudBarEl && hudBarEl.contains(e.target)) return;
+      if (moodMenuEl && moodMenuEl.contains(e.target)) return;
       if (roamLayerEl && roamLayerEl.contains(e.target)) return;
 
       pointer.x = touch.clientX;
@@ -3373,8 +3386,7 @@
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       if (moodMenuOpen) {
-        moodMenuOpen = false;
-        updateHudState();
+        closeMoodMenu(false);
         return;
       }
       if (isFullscreenViewerOpen()) return;

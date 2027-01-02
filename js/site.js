@@ -189,7 +189,11 @@
 
     const footerLeft = document.getElementById("footer-left");
     const footerRight = document.getElementById("footer-right");
-    if (footerLeft) footerLeft.textContent = (CONFIG.footerLeft || "").trim() || defaultLeft;
+    const rawLeft = (CONFIG.footerLeft || "").trim();
+    const freshLeft = rawLeft
+      ? rawLeft.replace(/©\s*20\d{2}\b/, `© ${CURRENT_YEAR}`).replace(/[–—]/g, "-")
+      : defaultLeft;
+    if (footerLeft) footerLeft.textContent = freshLeft;
     if (footerRight) footerRight.textContent = (CONFIG.footerRight || "").trim() || defaultRight;
   }
 
@@ -1143,7 +1147,7 @@
             <a href="#archivio" class="hero-brand-link giparc-trigger notranslate" id="hero-logo-inline" aria-label="GIP-ARC">${BRAND_SVG}</a>
           </div>
           <div class="archive-hero-copy">
-            <div class="archive-eyebrow notranslate">${escapeHtml(heroEyebrow)}</div>
+            <div class="archive-eyebrow notranslate">${escapeHtml(String(heroEyebrow || "").replace(/[–—]/g, "-"))}</div>
             ${introText ? `<p class="intro-text">${escapeHtml(introText)}</p>` : ""}
           </div>
         </div>
@@ -1250,14 +1254,14 @@
 
       <div class="filter-bar has-${filterCount}-filters">
         <select class="filter-select" id="f-anno" aria-label="Filtra per anno">
+          <option value="all" ${filterState.anno === "all" ? "selected" : ""}>Anno</option>
           ${years.map(y => `<option value="${escapeHtml(y)}" ${filterState.anno === y ? "selected" : ""}>${escapeHtml(y)}</option>`).join("")}
-          <option value="all" ${filterState.anno === "all" ? "selected" : ""}>Tutti gli anni</option>
         </select>
 
         ${secondFilterHTML}
 
         <select class="filter-select" id="f-tema" aria-label="Filtra per tema o tag">
-          <option value="all">Tema / Tag</option>
+          <option value="all">Tema</option>
           ${themes.map(th => `<option value="${escapeHtml(th)}" ${filterState.tema === th ? "selected" : ""}>${escapeHtml(th)}</option>`).join("")}
         </select>
 

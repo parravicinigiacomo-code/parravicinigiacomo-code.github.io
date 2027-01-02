@@ -1458,11 +1458,14 @@
     igListEl.innerHTML = items.map((entry, idx) => {
       const isVid = isVideoEntry(entry);
       const src = entry.url || entry.src || "";
-      const place = String(entry.luogo || entry.postTitle || title || "").trim();
+      const rawPlace = String(entry.luogo || "").trim();
       const date = String(entry.data || "").trim();
-      const subMeta = [date, entry.postTitle && entry.postTitle !== place ? entry.postTitle : ""]
-        .filter(Boolean)
-        .join(" · ");
+      const place = showPostLink
+        ? String(rawPlace || entry.postTitle || title || "Scatto").trim()
+        : (rawPlace && rawPlace.toLowerCase() !== String(title).trim().toLowerCase() ? rawPlace : (date || `Scatto ${idx + 1}`));
+      const subMeta = showPostLink
+        ? [date, entry.postTitle && entry.postTitle !== place ? entry.postTitle : ""].filter(Boolean).join(" · ")
+        : (place !== date ? date : "");
       const colorClass = entry.colore ? `bg-${entry.colore}` : "bg-nero";
       const nearTarget = Math.abs(idx - safeIdx) <= 3;
       const loadAttr = nearTarget ? `loading="eager" fetchpriority="high"` : `loading="lazy" decoding="async"`;

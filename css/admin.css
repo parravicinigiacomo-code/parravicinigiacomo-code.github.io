@@ -3968,3 +3968,194 @@ details.adm-fold[open] .adm-fold-chev { transform: rotate(90deg); color: var(--i
   color: #c7413d;
   background: rgba(199, 65, 61, 0.09);
 }
+
+/* ================= FASE 2 · ERGONOMIA WORKFLOW ADMIN (DESKTOP + MOBILE) ================= */
+.voto-field-row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.adm-field-hint {
+  font-size: 0.73rem;
+  line-height: 1.38;
+  color: var(--muted);
+}
+
+.editor-step-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #ffffff;
+  border: 1px solid var(--adm-border);
+  border-radius: 14px;
+  margin-top: 2px;
+}
+
+/* Chevron CSS pulito per tutti i pannelli collassabili (<details class="adm-fold">) */
+.adm-fold-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.adm-fold-chev {
+  width: 7px;
+  height: 7px;
+  border-right: 1.6px solid #6b6b64;
+  border-bottom: 1.6px solid #6b6b64;
+  transform: rotate(45deg);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s ease;
+  display: inline-block;
+  margin-top: -2px;
+}
+details.adm-fold[open] .adm-fold-chev {
+  transform: rotate(225deg);
+  border-color: var(--ink);
+  margin-top: 2px;
+}
+
+/* Miniatura video pulita nella lista "Post" (es. Background) */
+.post-row-thumb.is-video {
+  position: relative;
+  overflow: hidden;
+  background: #141414;
+}
+.post-row-thumb.is-video video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.post-thumb-vid-tag {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 15, 15, 0.28);
+  color: #ffffff;
+  font-size: 0.68rem;
+  pointer-events: none;
+}
+
+/* Toolbar lista Post su 1 sola riga pulita su Desktop */
+@media (min-width: 781px) {
+  #view-posts .list-toolbar {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 10px;
+  }
+  #view-posts .list-toolbar-filters {
+    display: grid;
+    grid-template-columns: minmax(220px, 1.8fr) 170px 190px;
+    gap: 8px;
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  #view-posts .list-toolbar-filters .adm-input,
+  #view-posts .list-toolbar-filters .gsel-wrap,
+  #view-posts .list-toolbar-filters .adm-select {
+    width: 100%;
+    max-width: none;
+  }
+  #view-posts #btn-new-from-list {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+/* Subtab Sito: sfumatura visibile sul bordo destro quando scorrono */
+.site-subtabs {
+  mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%);
+  padding-right: 32px;
+}
+
+/* Grafico visite Dashboard: 100% monocromatico svizzero (oggi nero pieno, giorni precedenti grigio neutro) */
+.dash-bar-fill {
+  background: #b5b5ae;
+}
+.dash-bar-col.is-today .dash-bar-fill {
+  background: #111111;
+}
+
+/* Notifiche compatte su desktop intermedio (1024-1360px) per lasciare spazio al badge STUDIO ADMIN */
+@media (min-width: 781px) and (max-width: 1360px) {
+  .notify-status-btn .notify-text {
+    display: none;
+  }
+  .notify-status-btn {
+    padding: 0 10px;
+  }
+}
+
+/* Mobile 390px: header Editor ultra-compatto (~100px risparmiati prima di Titolo) e touch target >= 40px */
+@media (max-width: 780px) {
+  .voto-field-row {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .mobile-ws-bar {
+    padding: 6px 10px;
+  }
+  .mws-btn {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+  }
+  .ws-left {
+    padding: 10px 12px 24px;
+    gap: 10px;
+  }
+  .post-action-bar {
+    padding: 8px 10px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .post-action-bar #editing-indicator {
+    display: none;
+  }
+  .editor-subtabs {
+    padding: 6px 12px;
+    gap: 5px;
+  }
+  .editor-subtabs .subtab-btn {
+    min-height: 36px;
+    font-size: 0.74rem;
+    padding: 0 8px;
+  }
+  .spec-row-item .adm-btn.is-sm,
+  .geko-flow-row .adm-btn.is-sm {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0 8px;
+  }
+  .admin-upload-close {
+    width: 38px;
+    height: 38px;
+  }
+  .editor-step-nav {
+    padding: 10px 12px;
+    flex-wrap: wrap;
+  }
+  .editor-step-nav .adm-btn {
+    min-height: 42px;
+  }
+  .dash-op-steps {
+    gap: 6px;
+  }
+  .dash-step-pill {
+    font-size: 0.72rem;
+    padding: 6px 8px;
+  }
+}
+

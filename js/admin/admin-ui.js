@@ -522,7 +522,7 @@
 
     if (badge && Core.getContrastRatio) {
       if (!cleanHex) {
-        badge.textContent = "Auto (Kanal)";
+        badge.textContent = "Automatico";
         badge.style.background = "";
         badge.style.color = "";
       } else {
@@ -744,11 +744,11 @@
   function updateMediaMetaSummary() {
     const allMedia = [...(state.gallery || []), ...(state.videos || [])];
     const total = allMedia.length;
-    const withGps = allMedia.filter(m => Number.isFinite(Number(m.lat)) && Number.isFinite(Number(m.lng)) && !m.hideGps);
+    const withGps = allMedia.filter(m => Core.hasValidCoordPair(m.lat, m.lng) && !m.hideGps);
     const withDate = allMedia.filter(m => m.meta && m.meta.dateTime);
     const withCam = allMedia.filter(m => m.meta && (m.meta.camera || m.meta.lens || m.meta.focal));
     const withAny = allMedia.filter(m =>
-      (Number.isFinite(Number(m.lat)) && Number.isFinite(Number(m.lng))) ||
+      Core.hasValidCoordPair(m.lat, m.lng) ||
       (m.meta && (m.meta.dateTime || m.meta.camera || m.meta.lens || m.meta.focal))
     );
 
@@ -757,7 +757,7 @@
       if (!total) {
         sumEl.textContent = "Nessun media caricato";
       } else if (!withAny.length) {
-        sumEl.textContent = `0/${total} con metadati EXIF/GPS (puoi aggiungerli manualmente)`;
+        sumEl.textContent = `0/${total} con metadati foto/GPS (puoi aggiungerli manualmente)`;
       } else {
         const kinds = [];
         if (withGps.length) kinds.push(`GPS (${withGps.length})`);
@@ -767,11 +767,13 @@
       }
     }
 
-    const calcBtn = $("btn-calc-coords-photos");
-    if (calcBtn) {
-      calcBtn.disabled = withGps.length === 0;
-      calcBtn.textContent = withGps.length > 0 ? `Calcola da foto (${withGps.length})` : "Calcola dalle foto";
-    }
+    ["btn-calc-coords-photos", "btn-calc-coords-media"].forEach(id => {
+      const calcBtn = $(id);
+      if (calcBtn) {
+        calcBtn.disabled = withGps.length === 0;
+        calcBtn.textContent = withGps.length > 0 ? `Calcola posizione da foto (${withGps.length})` : "Calcola posizione dalle foto";
+      }
+    });
   }
 
   function openMediaMetaModal(entry, itemLabel, onSaved) {
@@ -780,11 +782,12 @@
     if (existing) existing.remove();
 
     const meta = entry.meta && typeof entry.meta === "object" ? entry.meta : {};
-    const latVal = Number.isFinite(Number(entry.lat)) ? String(Number(entry.lat).toFixed(5)) : "";
-    const lngVal = Number.isFinite(Number(entry.lng)) ? String(Number(entry.lng).toFixed(5)) : "";
+    const hasEntryGps = Core.hasValidCoordPair(entry.lat, entry.lng);
+    const latVal = hasEntryGps ? String(Number(entry.lat).toFixed(5)) : "";
+    const lngVal = hasEntryGps ? String(Number(entry.lng).toFixed(5)) : "";
     const postLat = ($("p-lat")?.value || "").trim();
     const postLng = ($("p-lng")?.value || "").trim();
-    const hasPostCoords = Number.isFinite(Number(postLat)) && Number.isFinite(Number(postLng)) && postLat !== "" && postLng !== "";
+    const hasPostCoords = Core.hasValidCoordPair(postLat, postLng);
 
     const wrap = document.createElement("div");
     wrap.id = "giparc-media-meta-modal";
@@ -1035,7 +1038,7 @@
 
     list.innerHTML = state.gallery.map((g, idx) => {
       const isVid = AdminMedia ? AdminMedia.isVideo(g.url, g.tipo) : false;
-      const hasGps = Number.isFinite(Number(g.lat)) && Number.isFinite(Number(g.lng));
+      const hasGps = Core.hasValidCoordPair(g.lat, g.lng);
       const hasMeta = Boolean(g.meta && (g.meta.dateTime || g.meta.camera || g.meta.lens || g.meta.focal));
       const gpsBadge = hasGps
         ? `<span class="photo-badge-gps ${g.hideGps ? "is-muted" : ""}">${g.hideGps ? "GPS OFF" : "GPS"}</span>`
@@ -1394,27 +1397,33 @@
       : null;
 
     const existingGal = Array.isArray(item.galleria) ? item.galleria : [];
-    state.gallery = existingGal.map((g) => ({
-      url: g.url,
-      tipo: g.tipo === "video" || (AdminMedia && AdminMedia.isVideo(g.url)) ? "video" : "image",
-      caption: g.caption || "",
-      lat: Number.isFinite(Number(g.lat)) ? Number(g.lat) : null,
-      lng: Number.isFinite(Number(g.lng)) ? Number(g.lng) : null,
-      hideGps: Boolean(g.hideGps),
-      meta: g.meta && typeof g.meta === "object" ? Object.assign({}, g.meta) : null,
-      needsUpload: false
-    }));
+    state.gallery = existingGal.map((g) => {
+      const okGps = Core.hasValidCoordPair(g.lat, g.lng);
+      return {
+        url: g.url,
+        tipo: g.tipo === "video" || (AdminMedia && AdminMedia.isVideo(g.url)) ? "video" : "image",
+        caption: g.caption || "",
+        lat: okGps ? Number(g.lat) : null,
+        lng: okGps ? Number(g.lng) : null,
+        hideGps: Boolean(g.hideGps),
+        meta: g.meta && typeof g.meta === "object" ? Object.assign({}, g.meta) : null,
+        needsUpload: false
+      };
+    });
 
-    state.videos = (Array.isArray(item.videos) ? item.videos : []).map(v => ({
-      url: v.url || v.src || "",
-      titolo: v.titolo || "",
-      didascalia: v.didascalia || "",
-      lat: Number.isFinite(Number(v.lat)) ? Number(v.lat) : null,
-      lng: Number.isFinite(Number(v.lng)) ? Number(v.lng) : null,
-      hideGps: Boolean(v.hideGps),
-      meta: v.meta && typeof v.meta === "object" ? Object.assign({}, v.meta) : null,
-      needsUpload: false
-    }));
+    state.videos = (Array.isArray(item.videos) ? item.videos : []).map(v => {
+      const okGps = Core.hasValidCoordPair(v.lat, v.lng);
+      return {
+        url: v.url || v.src || "",
+        titolo: v.titolo || "",
+        didascalia: v.didascalia || "",
+        lat: okGps ? Number(v.lat) : null,
+        lng: okGps ? Number(v.lng) : null,
+        hideGps: Boolean(v.hideGps),
+        meta: v.meta && typeof v.meta === "object" ? Object.assign({}, v.meta) : null,
+        needsUpload: false
+      };
+    });
 
     state.tavole = (Array.isArray(item.tavole) ? item.tavole : []).map(t => ({
       url: t.url || t.src || "",
@@ -1440,8 +1449,10 @@
     }));
 
     const existingPin = state.viaggiPins.find(p => p.postId === item.id || (p.linkArchivio || "").includes(item.id));
-    const initLat = Number.isFinite(Number(item.lat)) ? item.lat : (existingPin ? existingPin.lat : "");
-    const initLng = Number.isFinite(Number(item.lng)) ? item.lng : (existingPin ? existingPin.lng : "");
+    const hasItemCoords = Core.hasValidCoordPair(item.lat, item.lng);
+    const hasPinCoords = existingPin && Core.hasValidCoordPair(existingPin.lat, existingPin.lng);
+    const initLat = hasItemCoords ? item.lat : (hasPinCoords ? existingPin.lat : "");
+    const initLng = hasItemCoords ? item.lng : (hasPinCoords ? existingPin.lng : "");
     $("p-lat").value = initLat !== "" ? String(initLat) : "";
     $("p-lng").value = initLng !== "" ? String(initLng) : "";
     const inMapFlag = typeof item.inMappa === "boolean"
@@ -1574,17 +1585,18 @@
       const linkArchivio = `#item/${postId}`;
       state.viaggiPins = state.viaggiPins.filter(p => !(p.postId === postId || (p.linkArchivio || "").includes(postId)));
 
-      const rawLat = parseFloat(($("p-lat").value || "").replace(",", "."));
-      const rawLng = parseFloat(($("p-lng").value || "").replace(",", "."));
-      let postLat = Number.isFinite(rawLat) ? Number(rawLat.toFixed(5)) : null;
-      let postLng = Number.isFinite(rawLng) ? Number(rawLng.toFixed(5)) : null;
+      const rawLat = ($("p-lat").value || "").trim().replace(",", ".");
+      const rawLng = ($("p-lng").value || "").trim().replace(",", ".");
+      let postLat = Core.hasValidCoordPair(rawLat, rawLng) ? Number(Number(rawLat).toFixed(5)) : null;
+      let postLng = Core.hasValidCoordPair(rawLat, rawLng) ? Number(Number(rawLng).toFixed(5)) : null;
 
-      // Se l'utente ha attivato Mappa senza inserire lat/lng ma ci sono foto con GPS, usa la media delle foto
+      // Se l'utente ha attivato Mappa senza inserire lat/lng ma ci sono foto con GPS valido, usa la mediana anti-outlier
       if (postObj.inMappa && (postLat === null || postLng === null)) {
-        const gpsPhotos = (postObj.galleria || []).filter(g => Number.isFinite(Number(g.lat)) && Number.isFinite(Number(g.lng)));
-        if (gpsPhotos.length) {
-          postLat = Number((gpsPhotos.reduce((s, g) => s + Number(g.lat), 0) / gpsPhotos.length).toFixed(5));
-          postLng = Number((gpsPhotos.reduce((s, g) => s + Number(g.lng), 0) / gpsPhotos.length).toFixed(5));
+        const gpsPhotos = (postObj.galleria || []).filter(g => Core.hasValidCoordPair(g.lat, g.lng) && !g.hideGps);
+        const med = Core.computeMedianCoords ? Core.computeMedianCoords(gpsPhotos) : null;
+        if (med && Core.hasValidCoordPair(med.lat, med.lng)) {
+          postLat = med.lat;
+          postLng = med.lng;
         }
       }
 
@@ -1615,15 +1627,16 @@
         });
       }
 
-      btn.textContent = "Pubblicazione...";
-      const saveRes = await Core.r2SaveContent({
+      btn.textContent = postObj.bozza ? "Salvataggio bozza..." : "Pubblicazione...";
+      await Core.r2SaveContent({
         deleteKeys,
-        openUrl: postObj.bozza ? `${Core.SITE_PUBLIC_URL}#archivio` : `${Core.SITE_PUBLIC_URL}#item/${postId}`,
+        isDraft: Boolean(postObj.bozza),
+        openUrl: postObj.bozza ? "" : `${Core.SITE_PUBLIC_URL}#item/${postId}`,
         actionMeta: {
           type: prevPost ? "edit" : "publish",
           label: postObj.bozza ? `Bozza salvata: ${title}` : `${prevPost ? "Modificato" : "Pubblicato"}: ${title}`,
-          detail: tasks.length ? `${tasks.length} nuovi file caricati` : " Scheda aggiornata",
-          stepLabel: `Salvataggio "${title}" su Cloudflare...`
+          detail: tasks.length ? `${tasks.length} nuovi file caricati` : "Scheda aggiornata",
+          stepLabel: `Salvataggio "${title}"...`
         }
       });
 
@@ -1637,14 +1650,6 @@
       renderGalleryUI();
       renderDownloadsUI();
       if (AdminMedia) AdminMedia.renderAll();
-
-      const cleanedMsg = saveRes.deletedCount ? ` (${saveRes.deletedCount} file vecchi rimossi)` : "";
-      showToast(
-        postObj.bozza
-          ? `Bozza salvata e verificata!${cleanedMsg}`
-          : `Ufficialmente online: "${title}" è sul sito!${cleanedMsg}`,
-        "ok"
-      );
 
       if (Notify) {
         Notify.notifyLiveSuccess({
@@ -1713,15 +1718,22 @@
       const metaParts = [item.data, tax.categoria, tax.sottotipo, item.tema].filter(Boolean);
       if (statoNorm !== "Completato") metaParts.push(statoNorm);
       const wInfo = getPostR2Weight(item);
-      const isHeavyPost = wInfo && wInfo.bytes >= 25 * 1024 * 1024;
-      const weightPill = wInfo
-        ? `<span class="post-weight-pill ${isHeavyPost ? "is-heavy" : ""}" title="${wInfo.count} file su Cloudflare R2">${esc(Core.formatBytes(wInfo.bytes || 0))}</span>`
+      const hasRealWeight = Boolean(wInfo && Number(wInfo.bytes) > 0);
+      const isHeavyPost = hasRealWeight && wInfo.bytes >= 25 * 1024 * 1024;
+      const weightPill = hasRealWeight
+        ? `<span class="post-weight-pill ${isHeavyPost ? "is-heavy" : ""}" title="${wInfo.count} file archiviati">${esc(Core.formatBytes(wInfo.bytes))}</span>`
         : "";
+      const isVideoCover = Boolean(item.copertina && (item.copertinaTipo === "video" || (AdminMedia && AdminMedia.isVideo(item.copertina))));
+      const thumbHtml = item.copertina
+        ? (isVideoCover
+            ? `<div class="post-row-thumb is-video"><video src="${esc(item.copertina)}" muted playsinline preload="metadata"></video><span class="post-thumb-vid-tag">▶</span></div>`
+            : `<img class="post-row-thumb" src="${esc(item.copertina)}" alt="">`)
+        : `<div class="post-row-thumb"></div>`;
 
       return `
         <div class="post-row">
           <span class="post-row-dot" style="background:${colObj.hex};" title="${colObj.label}"></span>
-          ${item.copertina ? `<img class="post-row-thumb" src="${item.copertina}" alt="">` : `<div class="post-row-thumb"></div>`}
+          ${thumbHtml}
           <div style="min-width:0;">
             <div class="post-row-title">
               <span>${esc(item.titolo)}</span>
@@ -2745,9 +2757,9 @@
       }
     });
 
-    // Helper: calcola coordinate post dalla mediana spaziale delle foto/video con GPS
-    $("btn-calc-coords-photos")?.addEventListener("click", () => {
-      const mediaPool = [...(state.gallery || []), ...(state.videos || [])];
+    // Helper: calcola coordinate post dalla mediana spaziale delle foto/video con GPS (disponibile sia in Contenuti che in Media)
+    const runCalcCoordsFromMedia = (autoEnableMap = false) => {
+      const mediaPool = [...(state.gallery || []), ...(state.videos || [])].filter(m => !m.hideGps);
       const res = Core.computeMedianCoords(mediaPool);
       if (!res) {
         showToast("Nessuna foto o video di questo post contiene coordinate GPS", "error");
@@ -2755,9 +2767,35 @@
       }
       $("p-lat").value = res.lat.toFixed(5);
       $("p-lng").value = res.lng.toFixed(5);
+      if (autoEnableMap && $("p-globe-enabled") && !$("p-globe-enabled").checked) {
+        $("p-globe-enabled").checked = true;
+        $("p-globe-enabled").dispatchEvent(new Event("change", { bubbles: true }));
+      }
       setDirty("editor", true);
       const outNote = res.filteredOut > 0 ? ` (${res.filteredOut} outlier scartati)` : "";
-      showToast(`Coordinate calcolate da ${res.used} scatti${outNote}`, "ok");
+      showToast(`Posizione calcolata da ${res.used} scatti: ${res.lat.toFixed(4)}, ${res.lng.toFixed(4)}${outNote}`, "ok");
+    };
+    $("btn-calc-coords-photos")?.addEventListener("click", () => runCalcCoordsFromMedia(false));
+    $("btn-calc-coords-media")?.addEventListener("click", () => runCalcCoordsFromMedia(true));
+
+    // Navigazione guidata step-by-step a fondo subtab (1 -> 2 -> 3)
+    document.querySelectorAll("[data-goto-subtab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-goto-subtab");
+        if (!target) return;
+        switchEditorSubtab(target);
+        const wsLeft = document.querySelector("#view-editor .ws-left");
+        if (wsLeft) wsLeft.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+    $("btn-publish-post-bottom")?.addEventListener("click", () => {
+      $("btn-publish-post")?.click();
+    });
+    $("btn-dash-new-post")?.addEventListener("click", () => {
+      resetEditor();
+      switchTab("editor");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     });
 
     // Toggle visibilita metadati tecnici a livello di post

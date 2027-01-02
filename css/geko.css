@@ -461,12 +461,13 @@
   justify-content: center;
 }
 
-/* Menu a comparsa dei 5 stati d'animo (Desktop ancorato sopra il dock) */
+/* Menu a comparsa dei 5 stati d'animo (portal su document.body per evitare bug stacking/fixed su mobile) */
 .geko-mood-menu {
-  position: absolute;
-  left: 0;
-  bottom: calc(100% + 12px);
-  width: min(236px, calc(100vw - 24px));
+  position: fixed;
+  left: 50%;
+  bottom: 78px;
+  z-index: 1136;
+  width: min(244px, calc(100vw - 24px));
   background: rgba(255, 255, 255, 0.98);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -629,18 +630,18 @@
   }
   .geko-mood-menu {
     position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    width: auto;
-    max-width: none;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    width: auto !important;
+    max-width: none !important;
     z-index: 1136;
     border-radius: 20px;
     padding: 10px 10px 12px;
     border: 1px solid rgba(15, 15, 15, 0.14);
     box-shadow: 0 22px 54px rgba(15, 15, 15, 0.24);
     transform-origin: 50% 100%;
-    transform: translate3d(0, 100%, 0);
+    transform: translate3d(0, calc(100% + 28px), 0);
   }
   .geko-mood-menu.is-open {
     transform: translate3d(0, 0, 0);

@@ -618,15 +618,16 @@
 
   function completeOperation(opts = {}) {
     clearTimeout(opHideTimer);
+    const hasExplicitOpenUrl = Object.prototype.hasOwnProperty.call(opts, "openUrl");
     currentOp = {
       ...currentOp,
       active: true,
       status: "online",
-      title: opts.title || "Ufficialmente online: ora puoi vederlo sul sito",
+      title: opts.title || "Online sul sito",
       detail: opts.detail || "Aggiornamento verificato e visibile sul sito pubblico",
       percent: 100,
       step: 4,
-      openUrl: opts.openUrl || currentOp.openUrl || `${SITE_PUBLIC_URL}#archivio`,
+      openUrl: hasExplicitOpenUrl ? (opts.openUrl || "") : (currentOp.openUrl || `${SITE_PUBLIC_URL}#archivio`),
       updatedAt: opts.updatedAt || new Date().toISOString()
     };
     emitOpChange();
@@ -635,7 +636,7 @@
         currentOp.active = false;
         emitOpChange();
       }
-    }, 6800);
+    }, 3600);
   }
 
   function failOperation(errMsg, meta = {}) {
@@ -1070,10 +1071,11 @@
         status: "ok"
       });
 
+      const isDraft = Boolean(opts && opts.isDraft);
       completeOperation({
-        title: "Ufficialmente online: ora puoi vederlo sul sito",
-        detail: `${actionMeta.label || "Modifica pubblicata"}${cleanedNote}`,
-        openUrl,
+        title: isDraft ? "Bozza salvata (nascosta sul sito)" : "Online sul sito",
+        detail: `${actionMeta.label || (isDraft ? "Bozza salvata" : "Modifica pubblicata")}${cleanedNote}`,
+        openUrl: isDraft ? "" : openUrl,
         updatedAt: ver.updatedAt
       });
 
@@ -1247,12 +1249,12 @@
     posts.forEach(post => {
       if (post.inMappa === false) return;
       const linked = pinsByPost.get(post.id) || [];
-      const hasPostCoords = Number.isFinite(Number(post.lat)) && Number.isFinite(Number(post.lng));
+      const hasPostCoords = hasValidCoordPair(post.lat, post.lng);
       if (!hasPostCoords && !linked.length) return;
       const lat = hasPostCoords ? Number(post.lat) : linked.reduce((s, x) => s + x.lat, 0) / linked.length;
       const lng = hasPostCoords ? Number(post.lng) : linked.reduce((s, x) => s + x.lng, 0) / linked.length;
       const gal = (Array.isArray(post.galleria) ? post.galleria : []).filter(g => g && g.tipo !== "video");
-      const gpsCount = gal.filter(g => Number.isFinite(Number(g.lat)) && Number.isFinite(Number(g.lng))).length;
+      const gpsCount = gal.filter(g => hasValidCoordPair(g.lat, g.lng)).length;
       const thumb = (post.copertina && post.copertinaTipo !== "video")
         ? post.copertina
         : ((gal[0] && gal[0].url) || (linked[0] && linked[0].img) || "");
@@ -2195,9 +2197,23 @@
     return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
   }
 
+  function toValidCoord(v) {
+    if (v === null || v === undefined || v === "") return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function hasValidCoordPair(lat, lng) {
+    const la = toValidCoord(lat);
+    const lo = toValidCoord(lng);
+    if (la === null || lo === null) return false;
+    if (Math.abs(la) < 1e-6 && Math.abs(lo) < 1e-6) return false;
+    return la >= -90 && la <= 90 && lo >= -180 && lo <= 180;
+  }
+
   function computeMedianCoords(points) {
     const valid = (Array.isArray(points) ? points : [])
-      .filter(p => p && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng)))
+      .filter(p => p && hasValidCoordPair(p.lat, p.lng))
       .map(p => ({ lat: Number(p.lat), lng: Number(p.lng) }));
     if (!valid.length) return null;
     if (valid.length <= 2) {
@@ -2244,27 +2260,24 @@
     const res = { lat: null, lng: null, meta: {} };
     if (!file || !global.exifr) return res;
     try {
+      // Nota: exifr-lite.umd.js lancia TypeError se si passa `pick: [...]` (setupGlobalFilters);
+      // passare solo i segmenti supportati `{ gps: true, exif: true, tiff: true }`.
       const parsed = global.exifr.parse
         ? await global.exifr.parse(file, {
             gps: true,
             exif: true,
-            tiff: true,
-            pick: [
-              "latitude", "longitude", "GPSLatitude", "GPSLongitude", "GPSLatitudeRef", "GPSLongitudeRef",
-              "DateTimeOriginal", "CreateDate", "Make", "Model", "LensModel", "LensMake",
-              "FocalLength", "FocalLengthIn35mmFormat", "FNumber", "ExposureTime", "ISO"
-            ]
+            tiff: true
           })
         : null;
 
-      if (parsed && Number.isFinite(parsed.latitude) && Number.isFinite(parsed.longitude)) {
-        res.lat = Number(parsed.latitude.toFixed(5));
-        res.lng = Number(parsed.longitude.toFixed(5));
+      if (parsed && hasValidCoordPair(parsed.latitude, parsed.longitude)) {
+        res.lat = Number(Number(parsed.latitude).toFixed(5));
+        res.lng = Number(Number(parsed.longitude).toFixed(5));
       } else if (global.exifr.gps) {
         const g = await global.exifr.gps(file);
-        if (g && Number.isFinite(g.latitude) && Number.isFinite(g.longitude)) {
-          res.lat = Number(g.latitude.toFixed(5));
-          res.lng = Number(g.longitude.toFixed(5));
+        if (g && hasValidCoordPair(g.latitude, g.longitude)) {
+          res.lat = Number(Number(g.latitude).toFixed(5));
+          res.lng = Number(Number(g.longitude).toFixed(5));
         }
       }
 
@@ -2446,6 +2459,8 @@
     promptDialog,
     openColorPicker,
     parseGoogleMapsCoords,
+    toValidCoord,
+    hasValidCoordPair,
     computeMedianCoords,
     extractExifMetaFromFile,
     DEFAULT_R2_API,
