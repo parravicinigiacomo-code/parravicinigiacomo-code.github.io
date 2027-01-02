@@ -402,7 +402,7 @@
   function syncFromInputs() {
     const pf = ensurePf();
     if ($("pf-titolo")) pf.titolo = $("pf-titolo").value.trim() || "Portfolio - Architettura & Ingegneria";
-    if ($("pf-anno")) pf.anno = $("pf-anno").value.trim() || "2026";
+    if ($("pf-anno")) pf.anno = $("pf-anno").value.trim() || String(new Date().getFullYear());
     if ($("pf-sottotitolo")) pf.sottotitolo = $("pf-sottotitolo").value.trim();
     if ($("pf-allow-download")) pf.allowDownload = $("pf-allow-download").checked;
   }

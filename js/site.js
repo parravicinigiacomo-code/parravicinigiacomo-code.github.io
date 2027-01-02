@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  const CURRENT_YEAR = "2026";
+  const CURRENT_YEAR = String(new Date().getFullYear());
   const CONFIG = window.SITE_CONFIG || {};
   const ALL_ITEMS = Array.isArray(window.ARCHIVIO) ? window.ARCHIVIO : [];
   const PUBLIC_ITEMS = ALL_ITEMS.filter(item => !item.bozza);
@@ -66,7 +66,7 @@
   }
 
   let filterState = {
-    anno: CURRENT_YEAR,
+    anno: "all",
     cat: "all",
     sottotipo: "all",
     tema: "all",
@@ -1128,7 +1128,7 @@
       filterState.votoSort
     );
 
-    const years = [...new Set([CURRENT_YEAR, ...getUnique(baseItems, i => i.anno)])].sort().reverse();
+    const years = [...new Set(getUnique(baseItems, i => i.anno))].sort().reverse();
     const subtypes = getUnique(baseItems, i => resolveTaxonomy(i).sottotipo);
     const themes = getUnique(baseItems, i => i.tema);
 
@@ -2170,7 +2170,7 @@
 
   function resetAllFilters() {
     filterState = {
-      anno: CURRENT_YEAR,
+      anno: "all",
       cat: "all",
       sottotipo: "all",
       tema: "all",
@@ -2262,7 +2262,7 @@
       renderListView("viaggi");
     } else if (cleanRoute === "wip" || CATEGORY_KEYS.includes(cleanRoute)) {
       if (cleanRoute === "viaggi") viaggiViewMode = "diari";
-      filterState = { anno: CURRENT_YEAR, cat: "all", sottotipo: "all", tema: "all", voto: "all", votoSort: "recent", votoMin: 0, votoMax: 10, votoChip: "all", votoOnlyRated: false };
+      filterState = { anno: "all", cat: "all", sottotipo: "all", tema: "all", voto: "all", votoSort: "recent", votoMin: 0, votoMax: 10, votoChip: "all", votoOnlyRated: false };
       renderListView(cleanRoute);
     } else {
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });

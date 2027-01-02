@@ -51,13 +51,13 @@
 <head>
   <meta charset="UTF-8">
   <base href="${baseHref}">
-  <link rel="stylesheet" href="css/styles.css?v=12">
-  <link rel="stylesheet" href="css/animations.css?v=12">
-  <link rel="stylesheet" href="css/cantiere.css?v=12">
-  <link rel="stylesheet" href="css/geko.css?v=12">
-  <link rel="stylesheet" href="css/media-viewers.css?v=12">
-  <link rel="stylesheet" href="css/portfolio-book.css?v=12">
-  <link rel="stylesheet" href="css/custom-select.css?v=12">
+  <link rel="stylesheet" href="css/styles.css?v=13">
+  <link rel="stylesheet" href="css/animations.css?v=13">
+  <link rel="stylesheet" href="css/cantiere.css?v=13">
+  <link rel="stylesheet" href="css/geko.css?v=13">
+  <link rel="stylesheet" href="css/media-viewers.css?v=13">
+  <link rel="stylesheet" href="css/portfolio-book.css?v=13">
+  <link rel="stylesheet" href="css/custom-select.css?v=13">
   <style>
     html, body {
       margin: 0 !important;
@@ -762,7 +762,7 @@
       </header>
     `;
 
-    const defaultFooterLeft = `© 2026 ${cfg.nome}${cfg.citta ? " - " + cfg.citta : ""}`;
+    const defaultFooterLeft = `© ${new Date().getFullYear()} ${cfg.nome}${cfg.citta ? " - " + cfg.citta : ""}`;
     const defaultFooterRight = cfg.email || "GIP-ARC · Archive & Playground";
     const fakeFooter = `
       <footer>

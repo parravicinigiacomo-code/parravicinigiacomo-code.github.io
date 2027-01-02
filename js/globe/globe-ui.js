@@ -6,7 +6,7 @@
    ========================================================================== */
 
 import * as THREE from "three";
-import { latLngToMorph } from "./globe-atlas.js?v=12";
+import { latLngToMorph } from "./globe-atlas.js?v=13";
 
 const KANAL_HEX = {
   giallo: "#d6c900",
